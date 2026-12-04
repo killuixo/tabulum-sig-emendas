@@ -2,14 +2,17 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { norm, tituloMunicipio, VotosEvolucao, textoEvolucaoMunicipio, BadgeRes } from './eleitoral.jsx';
 import { BadgeLeads } from './leads.jsx';
 import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
+import { BadgeCirculo, BadgeEvolucaoCirculo } from './estrategia.jsx';
 import {
-  fmtInt, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
-  MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, QUADRANTES_4, MATRIZ_3X3,
+  fmtInt, fmtDec, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
+  MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS,
+  CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO, QUADRANTES_4, MATRIZ_3X3,
 } from './motorUnificado.js';
 
 /* ==========================================================================
    TABULUM — Interface Unificada (Início, Mapa Único, Municípios e Agendas)
-   Linguagem natural voltada para a equipe de articuladores e estratégia.
+   Inclui Círculos Territoriais (3×3 e Balanço), Diárias, ROI ao vivo
+   (SC / Interior / Florianópolis) e exportações sempre sobre o recorte ativo.
    ========================================================================== */
 
 const obterDirCidade = (r) => {
@@ -59,7 +62,7 @@ function baixarSvgPng(container, nome) {
 }
 
 const corTextoSobre = (cor) =>
-  cor === '#f59e0b' || cor === '#facc15' || cor === '#fef08a' || cor === '#94a3b8' || cor === '#cbd5e1' || cor === '#e2e8f0'
+  cor === '#f59e0b' || cor === '#facc15' || cor === '#fef08a' || cor === '#38bdf8' || cor === '#94a3b8' || cor === '#cbd5e1' || cor === '#e2e8f0'
     ? '#0f172a'
     : '#ffffff';
 
@@ -229,36 +232,97 @@ function BarrasAnuais({ itens, cor = 'bg-pink-600' }) {
   );
 }
 
-/* ----------- barra de atalhos de conversão (Emendas + Agendas + Leads) ---- */
+/* ----- barra de atalhos (Círculos + Emendas + Agendas + Leads) ------------ */
 export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
   const [infoAberto, setInfoAberto] = useState(false);
   if (!dados || !dados.elBase || !dados.elComp) return null;
 
-  const toggleEmenda = (k) => {
-    const atual = filtros.resEmenda || [];
-    setFiltros({ resEmenda: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
-  };
-
-  const toggleAgenda = (k) => {
-    const atual = filtros.resAgenda || [];
-    setFiltros({ resAgenda: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
-  };
-
-  const toggleLeads = (k) => {
-    const atual = filtros.resLeads || [];
-    setFiltros({ resLeads: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
+  const toggleLista = (campo, k) => {
+    const atual = filtros[campo] || [];
+    setFiltros({ [campo]: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
   };
 
   const temAtalho =
+    (filtros.circulos && filtros.circulos.length > 0) ||
+    (filtros.evolucaoCirculo && filtros.evolucaoCirculo.length > 0) ||
     (filtros.resEmenda && filtros.resEmenda.length > 0) ||
     (filtros.resAgenda && filtros.resAgenda.length > 0) ||
     (filtros.resLeads && filtros.resLeads.length > 0) ||
     Boolean(filtros.quadrante4);
 
+  const limparAtalhos = () =>
+    setFiltros({ circulos: [], evolucaoCirculo: [], resEmenda: [], resAgenda: [], resLeads: [], quadrante4: '' });
+
   return (
     <div className="border-t border-slate-200 bg-slate-50/95 print:hidden">
       <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-2 space-y-1.5">
-        {/* Linha 1: Conversão das Emendas */}
+        {/* Linha 1: Círculos Territoriais (Semeadura / Expansão / Consolidação) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-extrabold uppercase text-amber-900 mr-1 min-w-[118px]">
+              Círculos ({dados.elBase.ano}):
+            </span>
+            {Object.values(CIRCULOS_TERRITORIAIS).map((c) => {
+              const ativo = (filtros.circulos || []).includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => toggleLista('circulos', c.id)}
+                  title={c.desc}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
+                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-amber-50'
+                  }`}
+                  style={ativo ? { background: c.cor, borderColor: c.cor, color: corTextoSobre(c.cor) } : undefined}
+                >
+                  {!ativo && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c.cor }} />}
+                  <span>{c.label}</span>
+                  <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
+                    {(dados.contagemCirculos && dados.contagemCirculos[c.id]) || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-3 relative">
+            {temAtalho && (
+              <button onClick={limparAtalhos} className="text-xs font-bold text-rose-700 hover:underline">
+                Limpar atalhos
+              </button>
+            )}
+            <button
+              onClick={() => setInfoAberto((v) => !v)}
+              className="text-xs font-semibold text-sky-800 hover:underline whitespace-nowrap"
+            >
+              Como funciona?
+            </button>
+
+            {infoAberto && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setInfoAberto(false)} />
+                <div className="absolute right-0 top-full mt-1.5 z-50 w-[min(92vw,460px)] bg-white border-2 border-slate-800 shadow-lg p-3.5 text-xs text-slate-700 space-y-2">
+                  <p className="font-bold text-slate-900 uppercase">Como ler os Círculos, Diárias e Conversão</p>
+                  <p>
+                    <strong>Círculos Territoriais:</strong> divide as cidades pela estratégia da pré-campanha —{' '}
+                    <strong>Semeadura</strong> (<100 votos), <strong>Expansão</strong> (100 a 400 votos) e{' '}
+                    <strong>Consolidação</strong> (>400 votos), preservando as apostas promovidas na planilha de Estratégia.
+                  </p>
+                  <p>
+                    <strong>Conversão ({dados.elBase.ano}→{dados.elComp.ano}):</strong> no estado inteiro os votos variaram{' '}
+                    <strong>{dados.crescEstado === null ? '—' : fmtSignedPct(dados.crescEstado)}</strong>. Uma cidade marca como{' '}
+                    <strong>Converteu / Cresceu</strong> quando teve atuação e cresceu{' '}
+                    {filtros.criterio === 'qualquer' ? 'qualquer quantidade de votos' : 'acima dessa média estadual'}.
+                  </p>
+                  <p>
+                    <strong>Diárias (Agenda):</strong> conta dias presenciais na cidade no período filtrado (até 4h = 0,5 diária; acima de 4h ou 3+ compromissos no mesmo dia = 1 diária).
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Linha 2: Conversão das Emendas */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] font-extrabold uppercase text-sky-900 mr-1 min-w-[118px]">
             Emendas ({dados.elBase.ano}→{dados.elComp.ano}):
@@ -268,7 +332,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
             return (
               <button
                 key={k}
-                onClick={() => toggleEmenda(k)}
+                onClick={() => toggleLista('resEmenda', k)}
                 title={r.desc}
                 className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
                   ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-amber-50'
@@ -285,134 +349,72 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
           })}
         </div>
 
-        {/* Linha 2: Conversão das Agendas + atalho Emenda sem visita */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Linha 3: Conversão das Agendas + Emenda sem visita */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-extrabold uppercase text-pink-700 mr-1 min-w-[118px]">
+            Agendas ({dados.elBase.ano}→{dados.elComp.ano}):
+          </span>
+          {Object.entries(RESULTADOS_AGENDAS).map(([k, r]) => {
+            const ativo = (filtros.resAgenda || []).includes(k);
+            return (
+              <button
+                key={k}
+                onClick={() => toggleLista('resAgenda', k)}
+                title={r.desc}
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
+                  ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-pink-50'
+                }`}
+                style={ativo ? { background: r.cor, borderColor: r.cor, color: corTextoSobre(r.cor) } : undefined}
+              >
+                {!ativo && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: r.cor }} />}
+                <span>{r.label}</span>
+                <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
+                  {dados.contagemAgendas[k] || 0}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            onClick={() => setFiltros({ quadrante4: filtros.quadrante4 === 'Q2' ? '' : 'Q2' })}
+            title="Municípios que receberam emendas, mas ainda não tiveram nenhuma visita no período"
+            className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold border rounded-xs transition-colors ${
+              filtros.quadrante4 === 'Q2'
+                ? 'bg-amber-400 border-slate-900 text-slate-900'
+                : 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
+            }`}
+          >
+            <span>Emenda sem visita</span>
+            <span className="text-[11px] font-extrabold">{dados.contagemQuadrantes.Q2 || 0}</span>
+          </button>
+        </div>
+
+        {/* Linha 4: Conversão dos Leads */}
+        {dados.temBaseLeads && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-extrabold uppercase text-pink-700 mr-1 min-w-[118px]">
-              Agendas ({dados.elBase.ano}→{dados.elComp.ano}):
+            <span className="text-[11px] font-extrabold uppercase text-sky-700 mr-1 min-w-[118px]">
+              Leads ({dados.elBase.ano}→{dados.elComp.ano}):
             </span>
-            {Object.entries(RESULTADOS_AGENDAS).map(([k, r]) => {
-              const ativo = (filtros.resAgenda || []).includes(k);
+            {Object.entries(RESULTADOS_LEADS).map(([k, r]) => {
+              const ativo = (filtros.resLeads || []).includes(k);
               return (
                 <button
                   key={k}
-                  onClick={() => toggleAgenda(k)}
+                  onClick={() => toggleLista('resLeads', k)}
                   title={r.desc}
                   className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
-                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-pink-50'
+                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-sky-50'
                   }`}
                   style={ativo ? { background: r.cor, borderColor: r.cor, color: corTextoSobre(r.cor) } : undefined}
                 >
                   {!ativo && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: r.cor }} />}
                   <span>{r.label}</span>
                   <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
-                    {dados.contagemAgendas[k] || 0}
+                    {(dados.contagemLeads && dados.contagemLeads[k]) || 0}
                   </span>
                 </button>
               );
             })}
-
-            <button
-              onClick={() => setFiltros({ quadrante4: filtros.quadrante4 === 'Q2' ? '' : 'Q2' })}
-              title="Municípios que receberam emendas, mas ainda não tiveram nenhuma visita no período"
-              className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold border rounded-xs transition-colors ${
-                filtros.quadrante4 === 'Q2'
-                  ? 'bg-amber-400 border-slate-900 text-slate-900'
-                  : 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
-              }`}
-            >
-              <span>Emenda sem visita</span>
-              <span className="text-[11px] font-extrabold">{dados.contagemQuadrantes.Q2 || 0}</span>
-            </button>
-          </div>
-
-          {!dados.temBaseLeads && (
-            <div className="flex items-center gap-3 relative">
-              {temAtalho && (
-                <button
-                  onClick={() => setFiltros({ resEmenda: [], resAgenda: [], resLeads: [], quadrante4: '' })}
-                  className="text-xs font-bold text-rose-700 hover:underline"
-                >
-                  Limpar atalhos
-                </button>
-              )}
-              <button
-                onClick={() => setInfoAberto((v) => !v)}
-                className="text-xs font-semibold text-sky-800 hover:underline whitespace-nowrap"
-              >
-                Como funciona?
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Linha 3: Conversão dos Leads + Limpar / Como funciona */}
-        {dados.temBaseLeads && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-extrabold uppercase text-sky-700 mr-1 min-w-[118px]">
-                Leads ({dados.elBase.ano}→{dados.elComp.ano}):
-              </span>
-              {Object.entries(RESULTADOS_LEADS).map(([k, r]) => {
-                const ativo = (filtros.resLeads || []).includes(k);
-                return (
-                  <button
-                    key={k}
-                    onClick={() => toggleLeads(k)}
-                    title={r.desc}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
-                      ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-sky-50'
-                    }`}
-                    style={ativo ? { background: r.cor, borderColor: r.cor, color: corTextoSobre(r.cor) } : undefined}
-                  >
-                    {!ativo && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: r.cor }} />}
-                    <span>{r.label}</span>
-                    <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
-                      {(dados.contagemLeads && dados.contagemLeads[k]) || 0}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-3 relative">
-              {temAtalho && (
-                <button
-                  onClick={() => setFiltros({ resEmenda: [], resAgenda: [], resLeads: [], quadrante4: '' })}
-                  className="text-xs font-bold text-rose-700 hover:underline"
-                >
-                  Limpar atalhos
-                </button>
-              )}
-              <button
-                onClick={() => setInfoAberto((v) => !v)}
-                className="text-xs font-semibold text-sky-800 hover:underline whitespace-nowrap"
-              >
-                Como funciona?
-              </button>
-
-              {infoAberto && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setInfoAberto(false)} />
-                  <div className="absolute right-0 top-full mt-1.5 z-50 w-[min(92vw,440px)] bg-white border-2 border-slate-800 shadow-lg p-3.5 text-xs text-slate-700 space-y-2">
-                    <p className="font-bold text-slate-900 uppercase">Como medimos se a atuação converteu em votos</p>
-                    <p>
-                      Comparamos os votos de cada cidade entre <strong>{dados.elBase.label}</strong> e{' '}
-                      <strong>{dados.elComp.label}</strong>. No estado inteiro, os votos variaram{' '}
-                      <strong>{dados.crescEstado === null ? '—' : fmtSignedPct(dados.crescEstado)}</strong>.
-                    </p>
-                    <p>
-                      Uma cidade aparece como <strong>Converteu</strong>, <strong>Visitado e cresceu</strong> ou{' '}
-                      <strong>Com leads e cresceu</strong> quando teve atuação/base local e cresceu{' '}
-                      {filtros.criterio === 'qualquer' ? 'qualquer quantidade de votos' : 'mais do que essa média do estado'}.
-                    </p>
-                    <p className="text-slate-500">
-                      Use esses botões para guiar visitas, captação de leads e reuniões: votos dependem de vários fatores além de emendas, agendas e leads.
-                    </p>
-                  </div>
-                </>
-              )}
-            </div>
           </div>
         )}
       </div>
@@ -423,6 +425,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
 /* --------------------- legenda da Matriz Bivariada 3x3 -------------------- */
 function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celulaAtiva, onSelectCelula }) {
   const [guiaAberto, setGuiaAberto] = useState(false);
+  const ehCirculo = modoInfo.campoY === 'circuloOrdem';
 
   return (
     <div className="bg-white border border-slate-300 p-3.5 space-y-3">
@@ -439,12 +442,11 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
         </button>
       </div>
 
-      {/* Quadrado 3x3: Rosa choque (topo direito), Amarelo (meios), Azul claro (base esquerda) */}
       <div className="flex items-center justify-center gap-3 py-1">
-        <div className="flex flex-col items-end justify-between h-[146px] text-[11px] font-bold text-slate-700 select-none w-20 text-right">
-          <span>+ {modoInfo.labelY}</span>
-          <span className="h-8 w-px bg-slate-400 mr-2" />
-          <span>− {modoInfo.labelY}</span>
+        <div className="flex flex-col items-end justify-between h-[146px] text-[11px] font-bold text-slate-700 select-none w-24 text-right">
+          <span>{ehCirculo ? 'Consolidação' : `+ ${modoInfo.labelY}`}</span>
+          <span className="text-[10px] text-slate-400 font-semibold">{ehCirculo ? 'Expansão' : '│'}</span>
+          <span>{ehCirculo ? 'Semeadura' : `− ${modoInfo.labelY}`}</span>
         </div>
 
         <div>
@@ -492,10 +494,9 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
         </div>
       )}
 
-      {/* Explicação simples das faixas */}
       <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-600 space-y-1">
         <p>
-          <strong>{modoInfo.tituloY}:</strong> Baixo ({faixasY.labels[0]}) • Médio ({faixasY.labels[1]}) • Alto ({faixasY.labels[2]})
+          <strong>{modoInfo.tituloY}:</strong> {faixasY.labels[0]} • {faixasY.labels[1]} • {faixasY.labels[2]}
         </p>
         <p>
           <strong>{metaX.label}:</strong> Baixo ({faixasX.labels[0]}) • Médio ({faixasX.labels[1]}) • Alto ({faixasX.labels[2]})
@@ -625,6 +626,10 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
   const obterCor = (r) => {
     if (!r) return { fill: '#e2e8f0', opacity: 0.45, stroke: '#94a3b8', sw: 0.55 };
 
+    if (modoMapa === 'conv_circulos') {
+      const c = EVOLUCAO_CIRCULO[r.evolucaoCirculo];
+      return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
+    }
     if (modoMapa === 'conv_emendas') {
       const c = RESULTADOS_EMENDAS[r.resEmenda];
       return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
@@ -701,9 +706,9 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
         <div
           className="fixed z-50 bg-white border-2 border-slate-900 shadow-lg p-3 text-xs pointer-events-none"
           style={{
-            left: Math.min(hover.x + 16, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 285),
+            left: Math.min(hover.x + 16, (typeof window !== 'undefined' ? window.innerWidth : 1200) - 295),
             top: Math.max(12, hover.y - 12),
-            width: 270,
+            width: 280,
           }}
         >
           <p className="font-extrabold text-slate-900 uppercase text-sm leading-tight">
@@ -714,6 +719,10 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
               {hover.r.regiao && <p className="text-[11px] text-slate-500 mb-1.5">{hover.r.regiao}</p>}
               <div className="space-y-1 border-t border-slate-200 pt-1.5 text-slate-800">
                 <p>
+                  <strong>Círculo:</strong> {CIRCULOS_TERRITORIAIS[hover.r.circulo]?.curto || '—'} →{' '}
+                  <strong>{CIRCULOS_TERRITORIAIS[hover.r.circuloAtual]?.curto || '—'}</strong>
+                </p>
+                <p>
                   <strong>Votos:</strong> {fmtInt(hover.r.vComp)}{' '}
                   <span className="text-slate-500">(antes: {fmtInt(hover.r.vBase)})</span>
                 </p>
@@ -721,10 +730,13 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                   <strong>Variação:</strong> <DeltaVotos v={hover.r.delta} pct={hover.r.deltaPct} />
                 </p>
                 <p>
-                  <strong>Agendas:</strong> {fmtInt(hover.r.agendas)} ({fmtHoras(hover.r.horas)})
+                  <strong>Agendas / Diárias:</strong> {fmtInt(hover.r.agendas)} ag. • <strong>{fmtDec(hover.r.diariasAgenda)}</strong> diárias
                 </p>
                 <p>
                   <strong>Emendas:</strong> {fmtInt(hover.r.emendasQtd)} • {fmtBRLCompact(hover.r.emendas)}
+                  {hover.r.roiAtual !== null ? (
+                    <span className="text-[11px] text-sky-800"> ({fmtBRL(hover.r.roiAtual)}/voto)</span>
+                  ) : null}
                 </p>
                 {dados.temBaseLeads && (
                   <p>
@@ -756,6 +768,8 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                   >
                     {MATRIZ_3X3[hover.r.celId].titulo}
                   </span>
+                ) : modoMapa === 'conv_circulos' ? (
+                  <BadgeEvolucaoCirculo evolucao={hover.r.evolucaoCirculo} />
                 ) : modoMapa === 'conv_emendas' ? (
                   <BadgeRes resultado={hover.r.resEmenda} />
                 ) : modoMapa === 'conv_agendas' ? (
@@ -779,7 +793,7 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
 }
 
 /* ==========================================================================
-   TELA 1: INÍCIO UNIFICADO (RESUMO, LEITURA NATURAL, MAPA ÚNICO, EQUIPE)
+   TELA 1: INÍCIO UNIFICADO (RESUMO, ROI, MAPA ÚNICO, CÍRCULOS, EQUIPE)
    ========================================================================== */
 export function InicioDashboard({
   dados, filtros, setFiltros,
@@ -795,42 +809,6 @@ export function InicioDashboard({
     setCelulaAtiva('');
   }, [modoMapa, metricaX]);
 
-  // Fallback seguro caso motorUnificado.js ainda não tenha sido atualizado com diretórios PSOL
-  const psolCalc = useMemo(() => {
-    if (!dados || !Array.isArray(dados.cidadesFiltradas)) return null;
-    const med = (arr) => {
-      if (!arr.length) return null;
-      const a = [...arr].sort((x, y) => x - y);
-      const mid = Math.floor(a.length / 2);
-      return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
-    };
-    const com = dados.cidadesFiltradas.filter((r) => Boolean(obterDirCidade(r)));
-    const sem = dados.cidadesFiltradas.filter((r) => !obterDirCidade(r));
-    const totalVotos = dados.cidadesFiltradas.reduce((s, r) => s + (r.vComp || 0), 0);
-    const votosCom = com.reduce((s, r) => s + (r.vComp || 0), 0);
-    const regCont = new Map();
-    com.forEach((r) => {
-      const k = norm(r.regiao || 'Sem região definida');
-      regCont.set(k, (regCont.get(k) || 0) + 1);
-    });
-    return {
-      comQtd: com.length,
-      semQtd: sem.length,
-      votosCom,
-      pctVotosCom: totalVotos > 0 ? (votosCom / totalVotos) * 100 : null,
-      votoMedianoCom: med(com.map((r) => r.vComp || 0)),
-      votoMedianoSem: med(sem.map((r) => r.vComp || 0)),
-      ganhoMedianoCom: med(com.map((r) => r.delta || 0)),
-      ganhoMedianoSem: med(sem.map((r) => r.delta || 0)),
-      crescTipicoCom: med(com.filter((r) => r.deltaPct !== null && r.deltaPct !== undefined).map((r) => r.deltaPct)),
-      crescTipicoSem: med(sem.filter((r) => r.deltaPct !== null && r.deltaPct !== undefined).map((r) => r.deltaPct)),
-      taxaCresceramCom: com.length ? (com.filter((r) => r.delta > 0).length / com.length) * 100 : null,
-      taxaCresceramSem: sem.length ? (sem.filter((r) => r.delta > 0).length / sem.length) * 100 : null,
-      votosSemDiretorio: [...sem].filter((r) => r.vComp > 0).sort((a, b) => b.vComp - a.vComp).slice(0, 8),
-      regCont,
-    };
-  }, [dados]);
-
   if (!dados) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12 text-center">
@@ -843,14 +821,29 @@ export function InicioDashboard({
 
   const R = dados.resumoGeral;
   const I = dados.insights;
-  const D = (I && I.diretoriosPsol) || psolCalc;
-  const qtdDiretorios = R.comDiretorioPsol !== undefined ? R.comDiretorioPsol : (psolCalc ? psolCalc.comQtd : 0);
-  const listaVotosSemDir = (dados.destaques && dados.destaques.votosSemDiretorio) || (psolCalc ? psolCalc.votosSemDiretorio : []);
+  const D = I && I.diretoriosPsol;
+  const roiRec = dados.roiRecortes;
+  const qtdDiretorios = R.comDiretorioPsol || 0;
+  const listaVotosSemDir = (dados.destaques && dados.destaques.votosSemDiretorio) || [];
+  const escopoAtual = dados.escopoFloripa || 'todos';
   const anoBase = dados.elBase ? dados.elBase.ano : '';
   const anoComp = dados.elComp ? dados.elComp.ano : '';
   const abrirMunicipio = (nome) => openEntityFicha('municipio', nome);
 
+  const selecionarEscopo = (escopo) => {
+    setFiltros({
+      recorteFloripa: escopo,
+      excluirFloripa: escopo === 'interior',
+    });
+  };
+
+  const toggleCirculo = (cid) => {
+    const atual = filtros.circulos || [];
+    setFiltros({ circulos: atual.includes(cid) ? atual.filter((x) => x !== cid) : [cid] });
+  };
+
   const badgeRelacao = (info) => {
+    if (!info) return null;
     const estilos = {
       pink: 'bg-pink-600 text-white',
       sky: 'bg-sky-700 text-white',
@@ -896,7 +889,7 @@ export function InicioDashboard({
     </Bloco>
   );
 
-  // Legenda alternativa quando o mapa não está no modo 3×3
+  // Legenda lateral do Mapa Único
   const renderLegendaLateral = () => {
     if (dados.modoInfo.tipo === 'matriz') {
       return (
@@ -913,7 +906,16 @@ export function InicioDashboard({
     }
 
     const itens =
-      modoMapa === 'conv_emendas'
+      modoMapa === 'conv_circulos'
+        ? Object.entries(EVOLUCAO_CIRCULO).map(([k, r]) => ({
+            k, label: r.label, desc: r.desc, cor: r.cor, qtd: (dados.contagemEvolucaoCirculo && dados.contagemEvolucaoCirculo[k]) || 0,
+            ativo: (filtros.evolucaoCirculo || []).includes(k),
+            onClick: () => {
+              const atual = filtros.evolucaoCirculo || [];
+              setFiltros({ evolucaoCirculo: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
+            },
+          }))
+        : modoMapa === 'conv_emendas'
         ? Object.entries(RESULTADOS_EMENDAS).map(([k, r]) => ({
             k, label: r.label, desc: r.desc, cor: r.cor, qtd: dados.contagemEmendas[k] || 0,
             ativo: (filtros.resEmenda || []).includes(k),
@@ -974,31 +976,58 @@ export function InicioDashboard({
     );
   };
 
+  const labelEscopo =
+    escopoAtual === 'interior'
+      ? ' (somente interior de SC)'
+      : escopoAtual === 'florianopolis'
+      ? ' (apenas Florianópolis)'
+      : ' de Santa Catarina';
+
   return (
     <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-4 space-y-5">
-      {/* Cabeçalho da Página Inicial */}
+      {/* Cabeçalho da Página Inicial + Seletor SC / Interior / Florianópolis */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h1 className="text-lg sm:text-xl font-extrabold uppercase text-slate-900 tracking-tight">
             Painel Estratégico do Mandato
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            Visão unificada de <strong>Votos</strong>, <strong>Emendas</strong>, <strong>Presença de Agenda</strong>
-            {dados.temBaseLeads ? <> e <strong>Leads</strong></> : null} em{' '}
-            <strong>{fmtInt(R.cidades)} municípios</strong>
-            {filtros.excluirFloripa ? ' (somente interior de SC)' : ' de Santa Catarina'}.
+            Visão unificada de <strong>Votos</strong>, <strong>Círculos Territoriais</strong>, <strong>Emendas (ROI)</strong>,{' '}
+            <strong>Diárias/Agendas</strong>{dados.temBaseLeads ? <> e <strong>Leads</strong></> : null} em{' '}
+            <strong>{fmtInt(R.cidades)} {R.cidades === 1 ? 'município' : 'municípios'}</strong>{labelEscopo}.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 text-xs font-bold text-pink-800 cursor-pointer hover:bg-pink-50">
-            <input
-              type="checkbox"
-              checked={filtros.excluirFloripa}
-              onChange={(e) => setFiltros({ excluirFloripa: e.target.checked })}
-            />
-            Ver só o interior (ocultar Florianópolis)
-          </label>
+          {/* Seletor universal: SC Inteira | Só Interior | Apenas Florianópolis */}
+          <div className="flex border border-slate-300 bg-white overflow-hidden">
+            {[
+              { id: 'todos', label: 'SC Inteira' },
+              { id: 'interior', label: 'Só Interior' },
+              { id: 'florianopolis', label: 'Apenas Florianópolis' },
+            ].map((opt, idx) => {
+              const ativo = escopoAtual === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => selecionarEscopo(opt.id)}
+                  className={`px-3 py-1.5 text-xs font-bold transition-colors ${
+                    idx > 0 ? 'border-l border-slate-300' : ''
+                  } ${ativo ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-pink-50'}`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            onClick={() => window.print()}
+            className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white"
+          >
+            Imprimir / PDF
+          </button>
           <button
             onClick={recarregarTudo}
             className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100"
@@ -1021,16 +1050,16 @@ export function InicioDashboard({
           }
         />
         <CartaoKpi
-          label="Emendas Destinadas"
+          label="Emendas & ROI Político"
           value={fmtBRLCompact(R.emendasVal)}
           destaque="rose"
-          sub={`${fmtInt(R.emendasQtd)} emendas em ${fmtInt(R.comEmenda)} cidades • Pago: ${fmtBRLCompact(R.emendasPago)}`}
+          sub={`${fmtInt(R.emendasQtd)} emendas em ${fmtInt(R.comEmenda)} cidades • ${R.roiAtual !== null ? `${fmtBRL(R.roiAtual)}/voto` : 'sem ROI'}`}
         />
         <CartaoKpi
-          label="Presença de Agenda"
-          value={`${fmtInt(R.agendasQtd)} agendas`}
+          label="Presença & Diárias (Agenda)"
+          value={`${fmtDec(R.diariasAgenda)} diárias`}
           destaque="pink"
-          sub={`${fmtInt(R.visitados)} cidades visitadas • ${fmtHoras(R.horas)} acumuladas`}
+          sub={`${fmtInt(R.agendasQtd)} agendas em ${fmtInt(R.visitados)} cidades • ${fmtHoras(R.horas)}`}
         />
         {dados.temBaseLeads && (
           <CartaoKpi
@@ -1048,12 +1077,77 @@ export function InicioDashboard({
         />
       </div>
 
+      {/* 1B. Faixa Comparativa de ROI Político: SC Inteira vs. Só Interior vs. Apenas Florianópolis */}
+      {roiRec && (
+        <div className="bg-white border border-slate-300 shadow-xs">
+          <div className="bg-slate-800 text-white px-3.5 py-2 flex flex-wrap justify-between items-center gap-2">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wide">
+                Retorno sobre Investimento Político (ROI = Emendas ÷ Votos)
+              </span>
+              <span className="text-[11px] text-slate-300 ml-2 hidden sm:inline">
+                Clique em qualquer bloco para alternar o recorte do painel inteiro
+              </span>
+            </div>
+            {dados.dataIniEfetiva || dados.dataFimEfetiva ? (
+              <span className="text-[11px] bg-amber-300 text-slate-900 px-2 py-0.5 font-bold">
+                Agendas filtradas: {fmtDataBr(dados.dataIniEfetiva)} até {fmtDataBr(dados.dataFimEfetiva)}
+              </span>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+            {[
+              { id: 'todos', titulo: 'Santa Catarina Inteira', dadosRoi: roiRec.sc },
+              { id: 'interior', titulo: 'Só Interior (sem Florianópolis)', dadosRoi: roiRec.interior },
+              { id: 'florianopolis', titulo: 'Apenas Florianópolis', dadosRoi: roiRec.florianopolis },
+            ].map((bl) => {
+              const ativo = escopoAtual === bl.id;
+              const d = bl.dadosRoi;
+              return (
+                <button
+                  key={bl.id}
+                  type="button"
+                  onClick={() => selecionarEscopo(bl.id)}
+                  className={`p-3.5 text-left transition-colors ${
+                    ativo ? 'bg-amber-50/90 ring-2 ring-inset ring-pink-600' : 'hover:bg-slate-50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className={`text-xs font-extrabold uppercase ${ativo ? 'text-pink-700' : 'text-slate-700'}`}>
+                      {bl.titulo}
+                    </span>
+                    {ativo && (
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-pink-600 text-white">
+                        Recorte ativo
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-extrabold text-sky-900">
+                      {d.roiAtual !== null ? `${fmtBRL(d.roiAtual)} / voto` : '—'}
+                    </span>
+                    <span className="text-[11px] text-slate-500">({anoComp})</span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 mt-1">
+                    Ref. {anoBase}: <strong>{d.roiBase !== null ? fmtBRL(d.roiBase) : '—'}</strong> • Por voto novo:{' '}
+                    <strong>{d.roiNovo !== null ? fmtBRL(d.roiNovo) : '—'}</strong>
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {fmtBRLCompact(d.emendas)} em emendas para {fmtInt(d.vComp)} votos ({fmtSigned(d.delta)})
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* 2. Mapa Único + Matriz 3×3 + Leitura em Linguagem Natural */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Bloco
           className="lg:col-span-8"
           title="Mapa Único de Santa Catarina"
-          subtitle="Clique em qualquer cidade para abrir a Ficha Completa com votos, visitas, emendas, leads e diretório PSOL"
+          subtitle="Clique em qualquer cidade para abrir a Ficha Completa com estratégia, votos, diárias, emendas, leads e PSOL"
           right={
             <div className="flex flex-wrap items-center gap-2 print:hidden">
               <button
@@ -1134,25 +1228,25 @@ export function InicioDashboard({
 
           <Bloco title="O que os dados mostram" subtitle="Resumo em linguagem direta para a estratégia">
             <div className="p-3.5 space-y-3 text-xs text-slate-800">
-              {/* Comparação prática 1: Presença */}
+              {/* Comparação 1: Diárias / Visitas no período */}
               <div className="p-2.5 bg-pink-50/70 border-l-4 border-pink-600 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold uppercase text-[11px] text-pink-900">Efeito das Visitas</span>
-                  {badgeRelacao(I.presenca)}
+                  <span className="font-bold uppercase text-[11px] text-pink-900">Efeito das Diárias / Visitas</span>
+                  {badgeRelacao(I.diarias || I.presenca)}
                 </div>
                 <p className="leading-snug">
-                  Cidades visitadas tiveram crescimento típico de{' '}
-                  <strong>{fmtSignedPct(I.crescTipicoVisitados)}</strong> nos votos, contra{' '}
-                  <strong>{fmtSignedPct(I.crescTipicoNaoVisitados)}</strong> nas não visitadas.
+                  Cidades com diárias no período tiveram ganho típico de{' '}
+                  <strong>{fmtSigned(I.ganhoMedianoComDiaria)} votos ({fmtSignedPct(I.crescTipicoComDiaria)})</strong>, contra{' '}
+                  <strong>{fmtSigned(I.ganhoMedianoSemDiaria)} ({fmtSignedPct(I.crescTipicoSemDiaria)})</strong> nas sem visitas.
                 </p>
-                {I.taxaCresceramVisitados !== null && (
+                {I.taxaCresceramDiaria !== null && (
                   <p className="text-[11px] text-slate-600">
-                    {fmtPct(I.taxaCresceramVisitados, 0)} das cidades visitadas aumentaram a votação.
+                    {fmtPct(I.taxaCresceramDiaria, 0)} das cidades visitadas aumentaram a votação.
                   </p>
                 )}
               </div>
 
-              {/* Comparação prática 2: Emendas */}
+              {/* Comparação 2: Emendas */}
               <div className="p-2.5 bg-sky-50/70 border-l-4 border-sky-600 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold uppercase text-[11px] text-sky-900">Efeito das Emendas</span>
@@ -1169,7 +1263,7 @@ export function InicioDashboard({
                 )}
               </div>
 
-              {/* Comparação prática 3: Leads */}
+              {/* Comparação 3: Leads */}
               {dados.temBaseLeads && I.leads && (
                 <div className="p-2.5 bg-sky-50/50 border-l-4 border-sky-500 space-y-1">
                   <div className="flex items-center justify-between gap-2">
@@ -1188,7 +1282,7 @@ export function InicioDashboard({
                 </div>
               )}
 
-              {/* Comparação prática 4: Diretórios do PSOL */}
+              {/* Comparação 4: Diretórios do PSOL */}
               {D && D.comQtd > 0 && D.semQtd > 0 && (
                 <div className="p-2.5 bg-purple-50/70 border-l-4 border-purple-800 space-y-1">
                   <div className="flex items-center justify-between gap-2">
@@ -1199,16 +1293,13 @@ export function InicioDashboard({
                   </div>
                   <p className="leading-snug">
                     As <strong>{fmtInt(D.comQtd)} cidades com diretório</strong> têm voto típico de{' '}
-                    <strong>{fmtInt(D.votoMedianoCom)}</strong> (contra <strong>{fmtInt(D.votoMedianoSem)}</strong> nas sem) e crescimento mediano de{' '}
+                    <strong>{fmtInt(D.votoMedianoCom)}</strong> (contra <strong>{fmtInt(D.votoMedianoSem)}</strong> nas sem) e crescimento típico de{' '}
                     <strong>{fmtSignedPct(D.crescTipicoCom)}</strong>.
-                  </p>
-                  <p className="text-[11px] text-slate-600">
-                    {fmtPct(D.taxaCresceramCom, 0)} cresceram (ganho típico: {fmtSigned(D.ganhoMedianoCom)} votos vs. {fmtSigned(D.ganhoMedianoSem)}).
                   </p>
                 </div>
               )}
 
-              {/* Comparação prática 5: Combinado */}
+              {/* Comparação 5: Combinado */}
               <div className="p-2.5 bg-amber-50/80 border-l-4 border-amber-400 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold uppercase text-[11px] text-amber-950">Visita + Emenda Juntas</span>
@@ -1221,26 +1312,22 @@ export function InicioDashboard({
                 </p>
               </div>
 
-              {/* Nota técnica recolhida (auditoria estatística) */}
+              {/* Nota técnica recolhida */}
               <details className="pt-1 text-[11px] text-slate-500">
                 <summary className="cursor-pointer font-semibold text-slate-600 hover:text-sky-800">
-                  Ver nota técnica (cálculos estatísticos)
+                  Ver nota técnica (cálculos detalhados)
                 </summary>
                 <div className="mt-2 p-2.5 bg-slate-50 border border-slate-200 space-y-1 text-[11px]">
-                  <p>Base analisada: <strong>{I.notaTecnica.n} municípios</strong> (crescimentos típicos usam mediana para não distorcer com Florianópolis).</p>
-                  <p>Correlação de Spearman (postos):</p>
+                  <p>Base analisada: <strong>{I.notaTecnica.n} municípios</strong> (valores típicos usam mediana para não distorcer com Florianópolis).</p>
+                  <p>Grau de acompanhamento (postos):</p>
                   <ul className="list-disc pl-4 space-y-0.5">
-                    <li>Agendas × Votos {anoComp}: <strong>{I.notaTecnica.rhoAgVotos !== null ? I.notaTecnica.rhoAgVotos.toFixed(2).replace('.', ',') : '—'}</strong></li>
+                    <li>Diárias × Variação de votos: <strong>{I.notaTecnica.rhoDiaDelta !== null ? I.notaTecnica.rhoDiaDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     <li>Agendas × Variação de votos: <strong>{I.notaTecnica.rhoAgDelta !== null ? I.notaTecnica.rhoAgDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
-                    <li>Emendas × Votos {anoComp}: <strong>{I.notaTecnica.rhoEmVotos !== null ? I.notaTecnica.rhoEmVotos.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     <li>Emendas × Variação de votos: <strong>{I.notaTecnica.rhoEmDelta !== null ? I.notaTecnica.rhoEmDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     {dados.temBaseLeads && (
-                      <>
-                        <li>Leads × Votos {anoComp}: <strong>{I.notaTecnica.rhoLdVotos !== null ? I.notaTecnica.rhoLdVotos.toFixed(2).replace('.', ',') : '—'}</strong></li>
-                        <li>Leads × Variação de votos: <strong>{I.notaTecnica.rhoLdDelta !== null ? I.notaTecnica.rhoLdDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
-                      </>
+                      <li>Leads × Variação de votos: <strong>{I.notaTecnica.rhoLdDelta !== null ? I.notaTecnica.rhoLdDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     )}
-                    <li>Índice Combinado × Variação: <strong>{I.notaTecnica.rhoCombDelta !== null ? I.notaTecnica.rhoCombDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
+                    <li>Atuação Total × Variação: <strong>{I.notaTecnica.rhoCombDelta !== null ? I.notaTecnica.rhoCombDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                   </ul>
                 </div>
               </details>
@@ -1249,7 +1336,7 @@ export function InicioDashboard({
         </div>
       </div>
 
-      {/* Se o usuário clicou em um quadrado da Matriz 3×3, exibe imediatamente a lista dessas cidades */}
+      {/* Se clicou em um quadrado da Matriz 3×3, exibe imediatamente a lista dessas cidades */}
       {celulaAtiva && (
         <Bloco
           title={`Cidades selecionadas na Matriz: ${MATRIZ_3X3[celulaAtiva].titulo} (${cidadesCelula.length})`}
@@ -1269,29 +1356,155 @@ export function InicioDashboard({
               { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800">{r.nome}</strong> },
               { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || '—' },
               {
-                key: 'psol',
-                label: 'PSOL',
-                align: 'center',
-                title: 'Diretório Municipal do PSOL',
+                key: 'circuloOrdem', label: 'Círculo', align: 'left',
+                render: (r) => <BadgeCirculo circulo={r.circulo} manual={r.circuloManual} />,
+              },
+              {
+                key: 'psol', label: 'PSOL', align: 'center',
                 sortValue: (r) => (obterDirCidade(r) ? 1 : 0),
                 render: (r) => (obterDirCidade(r) ? <span className="font-bold text-purple-900">Sim</span> : <span className="text-slate-300">—</span>),
               },
-              { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? <strong className="text-pink-700">{fmtInt(r.agendas)}</strong> : '0') },
+              { key: 'diariasAgenda', label: 'Diárias', align: 'right', render: (r) => (r.diariasAgenda ? <strong className="text-pink-700">{fmtDec(r.diariasAgenda)}</strong> : '0') },
+              { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => fmtInt(r.agendas) },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (r) => (r.emendas ? fmtBRLCompact(r.emendas) : '—') },
+              { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (r) => (r.roiAtual !== null ? fmtBRL(r.roiAtual) : '—') },
               ...(dados.temBaseLeads
                 ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-sky-700">{fmtInt(r.leads)}</strong> : '0') }]
                 : []),
               { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (r) => fmtInt(r.vBase) },
               { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (r) => <strong>{fmtInt(r.vComp)}</strong> },
               { key: 'delta', label: 'Variação', align: 'right', render: (r) => <DeltaVotos v={r.delta} pct={r.deltaPct} /> },
-              { key: 'articuladores', label: 'Articulação', align: 'left', render: (r) => r.articuladores || '—' },
             ]}
           />
         </Bloco>
       )}
 
-      {/* 3. Listas de ação prática (Emendas, Agendas, Leads e Diretórios PSOL) */}
+      {/* 3. BALANÇO DA ESTRATÉGIA: SEMEADURA, EXPANSÃO E CONSOLIDAÇÃO */}
+      {dados.resumoCirculos && dados.resumoCirculos.length > 0 && (
+        <Bloco
+          title="Nossa Estratégia Deu Certo? Balanço dos Círculos Territoriais"
+          subtitle={`Onde queríamos semear, germinou? Onde queríamos expandir, as raízes cresceram? Na consolidação, o jardim floresceu? (${anoBase}→${anoComp})`}
+          right={
+            <div className="flex flex-wrap gap-1.5 print:hidden">
+              <button
+                type="button"
+                onClick={() => setModoMapa('matriz_circulos')}
+                className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200"
+              >
+                Ver Círculos × Votos (3×3)
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoMapa('conv_circulos')}
+                className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-pink-100"
+              >
+                Ver mapa Evolução
+              </button>
+            </div>
+          }
+        >
+          <div className="p-4 space-y-4">
+            {/* 3 Cartões narrativos (Semeadura / Expansão / Consolidação) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              {dados.resumoCirculos.map((c) => {
+                const ativo = (filtros.circulos || []).includes(c.id);
+                const pergunta =
+                  c.id === 'semeadura'
+                    ? 'Onde queríamos semear, germinou?'
+                    : c.id === 'expansao'
+                    ? 'Onde queríamos expandir, espalhou raízes?'
+                    : 'Na consolidação, o jardim floresceu?';
+
+                const frase =
+                  c.id === 'semeadura'
+                    ? `${fmtInt(c.cresceram)} de ${fmtInt(c.cidades)} cidades cresceram (${fmtPct(c.pctCresceram, 0)}). ${fmtInt(c.subiramCirculo)} romperam 100 votos e subiram para Expansão${c.zeradasBase > 0 ? `; ${fmtInt(c.zeradasGerminaram)} de ${fmtInt(c.zeradasBase)} zeradas saíram do zero` : ''}.`
+                    : c.id === 'expansao'
+                    ? `${fmtInt(c.cresceram)} de ${fmtInt(c.cidades)} cidades cresceram (${fmtPct(c.pctCresceram, 0)}). ${fmtInt(c.subiramCirculo)} romperam 400 votos e já viraram Consolidação.`
+                    : `${fmtInt(c.cresceram)} de ${fmtInt(c.cidades)} bases consolidadas cresceram (${fmtPct(c.pctCresceram, 0)}), somando ${fmtSigned(c.delta)} votos (${fmtSignedPct(c.deltaPct)}).`;
+
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => toggleCirculo(c.id)}
+                    className={`text-left border p-3.5 transition-all ${
+                      ativo ? 'border-slate-900 ring-2 ring-pink-600 bg-amber-50/50' : 'border-slate-300 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <BadgeCirculo circulo={c.id} />
+                      <span className="text-xs font-extrabold text-slate-700">
+                        {fmtInt(c.cidades)} → {fmtInt(c.cidadesAgora)} cidades
+                      </span>
+                    </div>
+                    <p className="text-xs font-extrabold text-slate-900 mb-1">{pergunta}</p>
+                    <p className="text-xs text-slate-700 leading-snug mb-2">{frase}</p>
+                    <div className="pt-2 border-t border-slate-200 flex flex-wrap justify-between gap-2 text-[11px] text-slate-600">
+                      <span>Votos: <strong className="text-slate-900">{fmtInt(c.vBase)} → {fmtInt(c.vComp)}</strong></span>
+                      <span>ROI: <strong className="text-sky-800">{c.roiAtual !== null ? `${fmtBRL(c.roiAtual)}/voto` : '—'}</strong></span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tabela completa dos 3 Círculos (ordenável) */}
+            <TabelaSimples
+              rows={dados.resumoCirculos}
+              initialSort={{ key: 'ordem', dir: 'asc' }}
+              onRowClick={(c) => toggleCirculo(c.id)}
+              pageSize={10}
+              columns={[
+                { key: 'ordem', label: 'Círculo', align: 'left', render: (c) => <BadgeCirculo circulo={c.id} /> },
+                { key: 'cidades', label: `Cidades (${anoBase})`, align: 'center', render: (c) => fmtInt(c.cidades) },
+                { key: 'cidadesAgora', label: `Cidades (${anoComp})`, align: 'center', render: (c) => <strong>{fmtInt(c.cidadesAgora)}</strong> },
+                { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (c) => fmtInt(c.vBase) },
+                { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (c) => <strong>{fmtInt(c.vComp)}</strong> },
+                { key: 'delta', label: 'Variação', align: 'right', render: (c) => <DeltaVotos v={c.delta} pct={c.deltaPct} /> },
+                { key: 'pctCresceram', label: '% Cresceram', align: 'center', render: (c) => fmtPct(c.pctCresceram, 0) },
+                { key: 'diariasAgenda', label: 'Diárias (Ag.)', align: 'right', render: (c) => <strong className="text-pink-700">{fmtDec(c.diariasAgenda)}</strong> },
+                { key: 'emendas', label: 'Emendas', align: 'right', render: (c) => fmtBRLCompact(c.emendas) },
+                { key: 'roiAtual', label: `ROI (${anoComp})`, align: 'right', render: (c) => <strong className="text-sky-800">{c.roiAtual !== null ? fmtBRL(c.roiAtual) : '—'}</strong> },
+                ...(dados.temBaseLeads
+                  ? [{ key: 'leads', label: 'Leads', align: 'right', render: (c) => fmtInt(c.leads) }]
+                  : []),
+                { key: 'comDiretorio', label: 'PSOL', align: 'center', render: (c) => fmtInt(c.comDiretorio) },
+              ]}
+            />
+          </div>
+        </Bloco>
+      )}
+
+      {/* 4. Listas de ação prática */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {dados.destaques.germinaram && dados.destaques.germinaram.length > 0 &&
+          listaAcao(
+            'Germinou: Semeadura que rompeu 100 votos',
+            'Cidades que partiram abaixo de 100 votos e subiram para Expansão',
+            dados.destaques.germinaram,
+            (r) => (
+              <div>
+                <strong className="text-sky-800">{fmtInt(r.vBase)} → {fmtInt(r.vComp)} votos</strong>
+                <span className="block text-[11px] text-slate-600">
+                  {fmtDec(r.diariasAgenda)} diárias • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
+                </span>
+              </div>
+            )
+          )}
+
+        {dados.destaques.viraramConsolidacao && dados.destaques.viraramConsolidacao.length > 0 &&
+          listaAcao(
+            'Floresceu: Expansão que virou Consolidação (>400)',
+            'Cidades de Expansão que cruzaram 400 votos e viraram polos consolidados',
+            dados.destaques.viraramConsolidacao,
+            (r) => (
+              <div>
+                <strong className="text-pink-700">{fmtInt(r.vBase)} → {fmtInt(r.vComp)} votos</strong>
+                <span className="block text-[11px]"><DeltaVotos v={r.delta} pct={r.deltaPct} /></span>
+              </div>
+            )
+          )}
+
         {listaAcao(
           'Prioridade de visita: recebeu emenda, mas 0 agendas',
           'Cidades com recurso destinado onde vale agendar presença do mandato',
@@ -1359,21 +1572,6 @@ export function InicioDashboard({
           )}
 
         {listaAcao(
-          'Onde o trabalho cresceu mais nas urnas',
-          'Cidades com visita, emenda ou leads que tiveram maior ganho de votos',
-          dados.destaques.maioresGanhos,
-          (r) => (
-            <div>
-              <DeltaVotos v={r.delta} pct={r.deltaPct} />
-              <span className="block text-[11px] text-slate-600">
-                {r.agendas} ag. • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
-                {dados.temBaseLeads && r.leads ? ` • ${fmtInt(r.leads)} leads` : ''}
-              </span>
-            </div>
-          )
-        )}
-
-        {listaAcao(
           'Pontos de atenção: teve atuação, mas votos não subiram',
           'Cidades com emenda ou visita onde os votos ficaram estáveis ou caíram',
           dados.destaques.atencaoQueda,
@@ -1381,14 +1579,14 @@ export function InicioDashboard({
             <div>
               <DeltaVotos v={r.delta} pct={r.deltaPct} />
               <span className="block text-[11px] text-slate-600">
-                {r.agendas} ag. • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
+                {fmtDec(r.diariasAgenda)} diárias • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
               </span>
             </div>
           )
         )}
       </div>
 
-      {/* 4. Presença da Equipe (Articuladores) */}
+      {/* 5. Presença da Equipe (Articuladores) */}
       <Bloco
         title={`Atuação da Equipe de Articuladores (${dados.resumoArticuladores.length})`}
         subtitle="Soma as agendas acompanhadas e as emendas articuladas com o desempenho eleitoral nas cidades de cada articulador. Clique no nome para abrir a Ficha."
@@ -1415,7 +1613,7 @@ export function InicioDashboard({
         />
       </Bloco>
 
-      {/* 5. Resumo por Região + Evolução Anual das Agendas */}
+      {/* 6. Resumo por Região + Evolução Anual das Agendas */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <Bloco
           className="lg:col-span-8"
@@ -1439,25 +1637,18 @@ export function InicioDashboard({
               { key: 'nome', label: 'Região', align: 'left', render: (g) => <strong className={g.definida ? 'text-sky-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
               { key: 'munis', label: 'Cidades', align: 'center' },
               {
-                key: 'comDiretorio',
-                label: 'PSOL',
-                align: 'center',
-                title: 'Diretórios municipais do PSOL na região',
-                sortValue: (g) => (g.comDiretorio !== undefined ? g.comDiretorio : (psolCalc ? psolCalc.regCont.get(g.norm) || 0 : 0)),
-                render: (g) => {
-                  const q = g.comDiretorio !== undefined ? g.comDiretorio : (psolCalc ? psolCalc.regCont.get(g.norm) || 0 : 0);
-                  return q ? <strong className="text-purple-900">{q}</strong> : <span className="text-slate-300">0</span>;
-                },
+                key: 'comDiretorio', label: 'PSOL', align: 'center', title: 'Diretórios municipais do PSOL na região',
+                render: (g) => (g.comDiretorio ? <strong className="text-purple-900">{g.comDiretorio}</strong> : <span className="text-slate-300">0</span>),
               },
-              { key: 'visitados', label: 'Visitadas', align: 'center' },
-              { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => <strong className="text-pink-700">{fmtInt(g.agendas)}</strong> },
+              { key: 'diariasAgenda', label: 'Diárias', align: 'right', render: (g) => (g.diariasAgenda ? <strong className="text-pink-700">{fmtDec(g.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>) },
+              { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => fmtInt(g.agendas) },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (g) => (g.emendas ? fmtBRLCompact(g.emendas) : '—') },
+              { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (g) => (g.roiAtual !== null ? fmtBRL(g.roiAtual) : '—') },
               ...(dados.temBaseLeads
                 ? [{ key: 'leads', label: 'Leads', align: 'right', render: (g) => (g.leads ? <strong className="text-sky-700">{fmtInt(g.leads)}</strong> : '—') }]
                 : []),
               { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
               { key: 'delta', label: 'Variação', align: 'right', render: (g) => <DeltaVotos v={g.delta} pct={g.deltaPct} /> },
-              { key: 'share', label: '% dos votos', align: 'right', render: (g) => fmtPct(g.share) },
             ]}
           />
         </Bloco>
@@ -1484,7 +1675,7 @@ export function InicioDashboard({
 }
 
 /* ==========================================================================
-   TELA 2: MUNICÍPIOS (TABELA UNIFICADA: VOTOS + EMENDAS + AGENDAS + LEADS + PSOL)
+   TELA 2: MUNICÍPIOS (VOTOS + CÍRCULOS + DIÁRIAS + ROI + EMENDAS + LEADS + PSOL)
    ========================================================================== */
 export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, exportRows }) {
   const [mostrarTodasEleicoes, setMostrarTodasEleicoes] = useState(false);
@@ -1501,10 +1692,16 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
     { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800 hover:underline">{r.nome}</strong> },
     { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
     {
-      key: 'psol',
-      label: 'PSOL',
-      align: 'center',
-      title: 'Diretório Municipal do PSOL',
+      key: 'circuloOrdem', label: `Círculo (${anoBase})`, align: 'left',
+      render: (r) => <BadgeCirculo circulo={r.circulo} manual={r.circuloManual} />,
+    },
+    {
+      key: 'evolucaoCirculo', label: 'Evolução Estratégia', align: 'left',
+      sortValue: (r) => (EVOLUCAO_CIRCULO[r.evolucaoCirculo] ? EVOLUCAO_CIRCULO[r.evolucaoCirculo].label : ''),
+      render: (r) => <BadgeEvolucaoCirculo evolucao={r.evolucaoCirculo} />,
+    },
+    {
+      key: 'psol', label: 'PSOL', align: 'center', title: 'Diretório Municipal do PSOL',
       sortValue: (r) => (obterDirCidade(r) ? 1 : 0),
       render: (r) => {
         const dir = obterDirCidade(r);
@@ -1552,8 +1749,9 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
   }
 
   colunas.push(
-    { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? <strong className="text-pink-700">{fmtInt(r.agendas)}</strong> : <span className="text-slate-300">0</span>) },
-    { key: 'horas', label: 'Horas', align: 'right', render: (r) => (r.horas > 0 ? fmtHoras(r.horas) : <span className="text-slate-300">—</span>) },
+    { key: 'diariasAgenda', label: 'Diárias (Ag.)', align: 'right', title: 'Diárias calculadas pela Agenda no período filtrado', render: (r) => (r.diariasAgenda ? <strong className="text-pink-700">{fmtDec(r.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>) },
+    { key: 'diariasPlanilha', label: 'Diárias (Plan.)', align: 'right', title: 'Diárias registradas na planilha DADOS GERAIS', render: (r) => (r.diariasPlanilha ? fmtDec(r.diariasPlanilha) : <span className="text-slate-300">—</span>) },
+    { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? fmtInt(r.agendas) : <span className="text-slate-300">0</span>) },
     { key: 'ultimaVisita', label: 'Última visita', align: 'center', render: (r) => (r.ultimaVisita ? fmtDataBr(r.ultimaVisita) : <span className="text-slate-300">—</span>) },
     ...(dados.temBaseLeads
       ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-sky-700">{fmtInt(r.leads)}</strong> : <span className="text-slate-300">0</span>) }]
@@ -1561,6 +1759,8 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
     { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (r) => r.emendasQtd || <span className="text-slate-300">—</span> },
     { key: 'emendas', label: 'Destinado', align: 'right', render: (r) => (r.emendas ? fmtBRL(r.emendas) : <span className="text-slate-300">—</span>) },
     { key: 'pago', label: 'Pago', align: 'right', render: (r) => (r.pago ? fmtBRL(r.pago) : <span className="text-slate-300">—</span>) },
+    { key: 'roiAtual', label: `ROI (${anoComp})`, align: 'right', title: `Investimento em emendas dividido pelos votos de ${anoComp}`, render: (r) => (r.roiAtual !== null ? <strong className="text-sky-800">{fmtBRL(r.roiAtual)}</strong> : <span className="text-slate-300">—</span>) },
+    { key: 'roiBase', label: `ROI (${anoBase})`, align: 'right', title: `Fórmula da planilha: emendas divididas pelos votos de ${anoBase}`, render: (r) => (r.roiBase !== null ? fmtBRL(r.roiBase) : <span className="text-slate-300">—</span>) },
     { key: 'resEmenda', label: 'Emendas × Votos', align: 'left', render: (r) => <BadgeRes resultado={r.resEmenda} /> },
     { key: 'resAgenda', label: 'Agendas × Votos', align: 'left', render: (r) => <BadgeAgenda resultado={r.resAgenda} /> },
     ...(dados.temBaseLeads
@@ -1588,6 +1788,10 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
         return {
           Município: r.nome,
           Região: r.regiao,
+          [`Círculo Territorial (${anoBase})`]: CIRCULOS_TERRITORIAIS[r.circulo]?.label || '',
+          [`Círculo Atual (${anoComp})`]: CIRCULOS_TERRITORIAIS[r.circuloAtual]?.label || '',
+          'Evolução da Estratégia': EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '',
+          'Estratégia Planilha': r.estrategiaPlanilha || '',
           'Diretório PSOL': dir ? 'Sim' : 'Não',
           'Responsável PSOL': dir ? dir.responsavel : '',
           'Contato PSOL': dir ? dir.contato : '',
@@ -1597,6 +1801,9 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           'Variação de votos': r.delta,
           'Variação %': r.deltaPct === null ? '' : r.deltaPct.toFixed(1).replace('.', ','),
           'Evolução completa': textoEvolucaoMunicipio(eleitoral, r.nome),
+          'Diárias (Agenda filtrada)': r.diariasAgenda.toFixed(1).replace('.', ','),
+          'Dias visitados (Agenda)': r.diasVisitados,
+          'Diárias (Planilha histórica)': r.diariasPlanilha.toFixed(1).replace('.', ','),
           Agendas: r.agendas,
           Horas: r.horas.toFixed(1).replace('.', ','),
           'Última visita': fmtDataBr(r.ultimaVisita),
@@ -1604,6 +1811,9 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           'Emendas (qtd)': r.emendasQtd,
           'Valor destinado': dinheiroCsv(r.emendas),
           'Valor pago': dinheiroCsv(r.pago),
+          [`ROI R$/voto (${anoComp})`]: dinheiroCsv(r.roiAtual),
+          [`ROI R$/voto (${anoBase})`]: dinheiroCsv(r.roiBase),
+          'ROI R$/voto novo': dinheiroCsv(r.roiNovo),
           'Resultado Emendas': RESULTADOS_EMENDAS[r.resEmenda] ? RESULTADOS_EMENDAS[r.resEmenda].label : '',
           'Resultado Agendas': RESULTADOS_AGENDAS[r.resAgenda] ? RESULTADOS_AGENDAS[r.resAgenda].label : '',
           ...(dados.temBaseLeads ? { 'Resultado Leads': RESULTADOS_LEADS[r.resLeads] ? RESULTADOS_LEADS[r.resLeads].label : '' } : {}),
@@ -1611,7 +1821,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           Articuladores: r.articuladores,
         };
       }),
-      'tabulum_municipios_unificado.csv'
+      'tabulum_municipios_filtrados.csv'
     );
   };
 
@@ -1623,7 +1833,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
             Todos os Municípios ({fmtInt(dados.cidadesFiltradas.length)})
           </h2>
           <p className="text-xs text-slate-600">
-            Votos, diretórios PSOL, visitas de agenda, leads e emendas lado a lado. Clique em qualquer cidade para abrir a Ficha Completa.
+            Círculos territoriais, votos, diárias, ROI político, PSOL, leads e emendas lado a lado. Exportações refletem os filtros ativos.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1636,7 +1846,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
             {mostrarTodasEleicoes ? 'Voltar à visão resumida' : 'Mostrar todas as eleições'}
           </button>
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
-            Baixar CSV
+            Baixar CSV ({fmtInt(dados.cidadesFiltradas.length)})
           </button>
           <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
             PDF
@@ -1664,7 +1874,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
 }
 
 /* ==========================================================================
-   TELA 4: AGENDAS (BASE COMPLETA DAS AGENDAS FILTRADAS)
+   TELA 4: AGENDAS (BASE COMPLETA DAS AGENDAS FILTRADAS + DIÁRIAS)
    ========================================================================== */
 export function AgendasListaView({ dados, openEntityFicha, exportRows }) {
   const [buscaInterna, setBuscaInterna] = useState('');
@@ -1709,7 +1919,11 @@ export function AgendasListaView({ dados, openEntityFicha, exportRows }) {
             Base Completa de Agendas ({fmtInt(lista.length)})
           </h2>
           <p className="text-xs text-slate-600">
-            {fmtInt(presenciais)} presenciais • {fmtHoras(totalHoras)} acumuladas • {fmtInt(munisUnicos)} municípios diferentes.
+            {fmtInt(presenciais)} presenciais • <strong>{fmtDec(dados.resumoGeral.diariasAgenda)} diárias</strong> •{' '}
+            {fmtHoras(totalHoras)} acumuladas • {fmtInt(munisUnicos)} municípios
+            {dados.dataIniEfetiva || dados.dataFimEfetiva
+              ? ` • Período: ${fmtDataBr(dados.dataIniEfetiva)} a ${fmtDataBr(dados.dataFimEfetiva)}`
+              : ''}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1721,7 +1935,7 @@ export function AgendasListaView({ dados, openEntityFicha, exportRows }) {
             className="px-3 py-1.5 text-xs bg-white border border-slate-300 w-64 focus:outline-none focus:border-pink-600"
           />
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
-            Baixar CSV
+            Baixar CSV ({fmtInt(lista.length)})
           </button>
           <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
             PDF
