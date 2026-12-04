@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { norm, tituloMunicipio, VotosEvolucao, textoEvolucaoMunicipio, BadgeRes } from './eleitoral.jsx';
 import { BadgeLeads } from './leads.jsx';
+import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
 import {
   fmtInt, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
   MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, QUADRANTES_4, MATRIZ_3X3,
@@ -10,6 +11,12 @@ import {
    TABULUM — Interface Unificada (Início, Mapa Único, Municípios e Agendas)
    Linguagem natural voltada para a equipe de articuladores e estratégia.
    ========================================================================== */
+
+const obterDirCidade = (r) => {
+  if (!r) return null;
+  if (r.diretorioPsol) return r.diretorioPsol;
+  return DIRETORIO_POR_NORM.get(r.norm) || null;
+};
 
 function baixarSvgPng(container, nome) {
   const svg = container && container.querySelector('svg');
@@ -126,12 +133,15 @@ function TabelaSimples({ columns, rows, initialSort, onRowClick, pageSize = 80, 
     const arr = [...rows];
     arr.sort((a, b) => {
       const va = get(a), vb = get(b);
-      const na = va === null || va === undefined || Number.isNaN(va);
-      const nb = vb === null || vb === undefined || Number.isNaN(vb);
+      const na = va === null || va === undefined || va === '' || (typeof va === 'number' && Number.isNaN(va));
+      const nb = vb === null || vb === undefined || vb === '' || (typeof vb === 'number' && Number.isNaN(vb));
       if (na && nb) return 0;
       if (na) return 1;
       if (nb) return -1;
-      const cmp = typeof va === 'string' ? va.localeCompare(vb, 'pt-BR') : va - vb;
+      const cmp =
+        typeof va === 'number' && typeof vb === 'number'
+          ? va - vb
+          : String(va).localeCompare(String(vb), 'pt-BR', { sensitivity: 'base', numeric: true });
       return sort.dir === 'asc' ? cmp : -cmp;
     });
     return arr;
@@ -521,7 +531,7 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
 }
 
 /* --------------------- mapa único de Santa Catarina ----------------------- */
-function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio }) {
+function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol, onOpenMunicipio }) {
   const [hover, setHover] = useState(null);
 
   const geo = useMemo(() => {
@@ -541,7 +551,11 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
     const scale = Math.min(w / (maxX - minX), h / (maxY - minY)) * 0.95;
     const ox = (w - (maxX - minX) * scale) / 2;
     const oy = (h - (maxY - minY) * scale) / 2;
-    const pt = (c) => `${(c[0] - minX) * scale + ox},${h - (c[1] - minY) * scale - oy}`;
+    const proj = (c) => [(c[0] - minX) * scale + ox, h - (c[1] - minY) * scale - oy];
+    const pt = (c) => {
+      const p = proj(c);
+      return `${p[0]},${p[1]}`;
+    };
     const ring = (rg) => 'M' + rg.map(pt).join('L') + 'Z';
     const path = (g) =>
       g.type === 'Polygon'
@@ -549,14 +563,56 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
         : g.type === 'MultiPolygon'
         ? g.coordinates.map((p) => p.map(ring).join(' ')).join(' ')
         : '';
+
+    const ringCentroide = (rg) => {
+      let area = 0, cx = 0, cy = 0;
+      for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) {
+        const x0 = rg[j][0], y0 = rg[j][1];
+        const x1 = rg[i][0], y1 = rg[i][1];
+        const f = x0 * y1 - x1 * y0;
+        area += f;
+        cx += (x0 + x1) * f;
+        cy += (y0 + y1) * f;
+      }
+      area *= 0.5;
+      if (Math.abs(area) < 1e-9) {
+        let sx = 0, sy = 0;
+        rg.forEach((c) => { sx += c[0]; sy += c[1]; });
+        return { area: 0, x: sx / (rg.length || 1), y: sy / (rg.length || 1) };
+      }
+      return { area: Math.abs(area), x: cx / (6 * area), y: cy / (6 * area) };
+    };
+
+    const centroideGeo = (g) => {
+      if (g.type === 'Polygon' && g.coordinates[0]) {
+        const c = ringCentroide(g.coordinates[0]);
+        return proj([c.x, c.y]);
+      }
+      if (g.type === 'MultiPolygon' && g.coordinates.length) {
+        let best = null;
+        g.coordinates.forEach((p) => {
+          if (!p[0]) return;
+          const c = ringCentroide(p[0]);
+          if (!best || c.area > best.area) best = c;
+        });
+        if (best) return proj([best.x, best.y]);
+      }
+      return null;
+    };
+
     return {
       w,
       h,
-      feats: mapGeoJson.features.map((f) => ({
-        nome: f.properties.name,
-        n: norm(f.properties.name),
-        d: path(f.geometry),
-      })),
+      feats: mapGeoJson.features.map((f) => {
+        const c = centroideGeo(f.geometry);
+        return {
+          nome: f.properties.name,
+          n: norm(f.properties.name),
+          d: path(f.geometry),
+          cx: c ? c[0] : null,
+          cy: c ? c[1] : null,
+        };
+      }),
     };
   }, [mapGeoJson]);
 
@@ -597,6 +653,8 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
     return { fill, opacity: 1, stroke: '#334155', sw: 0.65 };
   };
 
+  const dirHover = hover && hover.r ? obterDirCidade(hover.r) : null;
+
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${geo.w} ${geo.h}`} className="w-full h-auto select-none" onClick={() => setHover(null)}>
@@ -622,6 +680,21 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
             />
           );
         })}
+
+        {/* Pins discretos dos Diretórios Municipais do PSOL */}
+        {mostrarPinsPsol &&
+          geo.feats.map((f, i) => {
+            const r = porNorm.get(f.n);
+            const dir = obterDirCidade(r);
+            if (!dir || f.cx === null || f.cy === null) return null;
+            const apagado = Boolean(celulaAtiva && r && r.celId !== celulaAtiva);
+            return (
+              <g key={`psol-${i}`} className="pointer-events-none" opacity={apagado ? 0.25 : 0.95}>
+                <circle cx={f.cx} cy={f.cy} r={4.4} fill="#581c87" stroke="#ffffff" strokeWidth="1.2" />
+                <circle cx={f.cx} cy={f.cy} r={1.6} fill="#fde047" />
+              </g>
+            );
+          })}
       </svg>
 
       {hover && (
@@ -661,6 +734,14 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
                     ) : null}
                   </p>
                 )}
+                <p className="text-[11px]">
+                  <strong className={dirHover ? 'text-purple-900' : 'text-slate-500'}>Diretório PSOL:</strong>{' '}
+                  {dirHover ? (
+                    <span className="text-purple-900 font-semibold">Sim ({dirHover.responsavel})</span>
+                  ) : (
+                    <span className="text-slate-400">Não</span>
+                  )}
+                </p>
                 {hover.r.articuladores && (
                   <p className="text-[11px] text-rose-700 truncate">
                     <strong>Articulação:</strong> {hover.r.articuladores}
@@ -707,11 +788,48 @@ export function InicioDashboard({
   recarregarTudo, atualizando,
 }) {
   const [celulaAtiva, setCelulaAtiva] = useState('');
+  const [mostrarPinsPsol, setMostrarPinsPsol] = useState(true);
   const mapaRef = useRef(null);
 
   useEffect(() => {
     setCelulaAtiva('');
   }, [modoMapa, metricaX]);
+
+  // Fallback seguro caso motorUnificado.js ainda não tenha sido atualizado com diretórios PSOL
+  const psolCalc = useMemo(() => {
+    if (!dados || !Array.isArray(dados.cidadesFiltradas)) return null;
+    const med = (arr) => {
+      if (!arr.length) return null;
+      const a = [...arr].sort((x, y) => x - y);
+      const mid = Math.floor(a.length / 2);
+      return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+    };
+    const com = dados.cidadesFiltradas.filter((r) => Boolean(obterDirCidade(r)));
+    const sem = dados.cidadesFiltradas.filter((r) => !obterDirCidade(r));
+    const totalVotos = dados.cidadesFiltradas.reduce((s, r) => s + (r.vComp || 0), 0);
+    const votosCom = com.reduce((s, r) => s + (r.vComp || 0), 0);
+    const regCont = new Map();
+    com.forEach((r) => {
+      const k = norm(r.regiao || 'Sem região definida');
+      regCont.set(k, (regCont.get(k) || 0) + 1);
+    });
+    return {
+      comQtd: com.length,
+      semQtd: sem.length,
+      votosCom,
+      pctVotosCom: totalVotos > 0 ? (votosCom / totalVotos) * 100 : null,
+      votoMedianoCom: med(com.map((r) => r.vComp || 0)),
+      votoMedianoSem: med(sem.map((r) => r.vComp || 0)),
+      ganhoMedianoCom: med(com.map((r) => r.delta || 0)),
+      ganhoMedianoSem: med(sem.map((r) => r.delta || 0)),
+      crescTipicoCom: med(com.filter((r) => r.deltaPct !== null && r.deltaPct !== undefined).map((r) => r.deltaPct)),
+      crescTipicoSem: med(sem.filter((r) => r.deltaPct !== null && r.deltaPct !== undefined).map((r) => r.deltaPct)),
+      taxaCresceramCom: com.length ? (com.filter((r) => r.delta > 0).length / com.length) * 100 : null,
+      taxaCresceramSem: sem.length ? (sem.filter((r) => r.delta > 0).length / sem.length) * 100 : null,
+      votosSemDiretorio: [...sem].filter((r) => r.vComp > 0).sort((a, b) => b.vComp - a.vComp).slice(0, 8),
+      regCont,
+    };
+  }, [dados]);
 
   if (!dados) {
     return (
@@ -725,6 +843,9 @@ export function InicioDashboard({
 
   const R = dados.resumoGeral;
   const I = dados.insights;
+  const D = (I && I.diretoriosPsol) || psolCalc;
+  const qtdDiretorios = R.comDiretorioPsol !== undefined ? R.comDiretorioPsol : (psolCalc ? psolCalc.comQtd : 0);
+  const listaVotosSemDir = (dados.destaques && dados.destaques.votosSemDiretorio) || (psolCalc ? psolCalc.votosSemDiretorio : []);
   const anoBase = dados.elBase ? dados.elBase.ano : '';
   const anoComp = dados.elComp ? dados.elComp.ano : '';
   const abrirMunicipio = (nome) => openEntityFicha('municipio', nome);
@@ -932,14 +1053,29 @@ export function InicioDashboard({
         <Bloco
           className="lg:col-span-8"
           title="Mapa Único de Santa Catarina"
-          subtitle="Clique em qualquer cidade para abrir a Ficha Completa com votos, visitas, emendas e leads"
+          subtitle="Clique em qualquer cidade para abrir a Ficha Completa com votos, visitas, emendas, leads e diretório PSOL"
           right={
-            <button
-              onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_${modoMapa}.png`)}
-              className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200 print:hidden"
-            >
-              Baixar imagem (PNG)
-            </button>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={() => setMostrarPinsPsol((v) => !v)}
+                title="Exibir ou ocultar os marcadores dos diretórios municipais do PSOL no mapa"
+                className={`px-2.5 py-1 text-xs font-bold border inline-flex items-center gap-1.5 transition-colors ${
+                  mostrarPinsPsol
+                    ? 'bg-purple-900 text-white border-purple-950'
+                    : 'bg-white text-slate-700 border-slate-400 hover:bg-purple-50'
+                }`}
+              >
+                <span className={`w-2.5 h-2.5 rounded-full border ${mostrarPinsPsol ? 'bg-amber-300 border-white' : 'bg-purple-900 border-amber-300'}`} />
+                <span>Diretórios PSOL ({fmtInt(qtdDiretorios)})</span>
+              </button>
+              <button
+                onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_${modoMapa}.png`)}
+                className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200"
+              >
+                Baixar imagem (PNG)
+              </button>
+            </div>
           }
         >
           {/* Botões para trocar a leitura do Mapa Único */}
@@ -986,6 +1122,7 @@ export function InicioDashboard({
               mapGeoJson={mapGeoJson}
               modoMapa={modoMapa}
               celulaAtiva={celulaAtiva}
+              mostrarPinsPsol={mostrarPinsPsol}
               onOpenMunicipio={abrirMunicipio}
             />
           </div>
@@ -1051,7 +1188,27 @@ export function InicioDashboard({
                 </div>
               )}
 
-              {/* Comparação prática 4: Combinado */}
+              {/* Comparação prática 4: Diretórios do PSOL */}
+              {D && D.comQtd > 0 && D.semQtd > 0 && (
+                <div className="p-2.5 bg-purple-50/70 border-l-4 border-purple-800 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase text-[11px] text-purple-950">Efeito do Diretório PSOL</span>
+                    <span className="inline-block px-2 py-0.5 text-[10px] font-bold uppercase bg-purple-900 text-amber-200">
+                      {fmtPct(D.pctVotosCom, 0)} dos votos
+                    </span>
+                  </div>
+                  <p className="leading-snug">
+                    As <strong>{fmtInt(D.comQtd)} cidades com diretório</strong> têm voto típico de{' '}
+                    <strong>{fmtInt(D.votoMedianoCom)}</strong> (contra <strong>{fmtInt(D.votoMedianoSem)}</strong> nas sem) e crescimento mediano de{' '}
+                    <strong>{fmtSignedPct(D.crescTipicoCom)}</strong>.
+                  </p>
+                  <p className="text-[11px] text-slate-600">
+                    {fmtPct(D.taxaCresceramCom, 0)} cresceram (ganho típico: {fmtSigned(D.ganhoMedianoCom)} votos vs. {fmtSigned(D.ganhoMedianoSem)}).
+                  </p>
+                </div>
+              )}
+
+              {/* Comparação prática 5: Combinado */}
               <div className="p-2.5 bg-amber-50/80 border-l-4 border-amber-400 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold uppercase text-[11px] text-amber-950">Visita + Emenda Juntas</span>
@@ -1111,6 +1268,14 @@ export function InicioDashboard({
             columns={[
               { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800">{r.nome}</strong> },
               { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || '—' },
+              {
+                key: 'psol',
+                label: 'PSOL',
+                align: 'center',
+                title: 'Diretório Municipal do PSOL',
+                sortValue: (r) => (obterDirCidade(r) ? 1 : 0),
+                render: (r) => (obterDirCidade(r) ? <span className="font-bold text-purple-900">Sim</span> : <span className="text-slate-300">—</span>),
+              },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? <strong className="text-pink-700">{fmtInt(r.agendas)}</strong> : '0') },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (r) => (r.emendas ? fmtBRLCompact(r.emendas) : '—') },
               ...(dados.temBaseLeads
@@ -1125,7 +1290,7 @@ export function InicioDashboard({
         </Bloco>
       )}
 
-      {/* 3. Listas de ação prática (Emendas, Agendas e Leads) */}
+      {/* 3. Listas de ação prática (Emendas, Agendas, Leads e Diretórios PSOL) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {listaAcao(
           'Prioridade de visita: recebeu emenda, mas 0 agendas',
@@ -1150,6 +1315,22 @@ export function InicioDashboard({
             </div>
           )
         )}
+
+        {listaVotosSemDir.length > 0 &&
+          listaAcao(
+            'Organização partidária: maior votação sem diretório PSOL',
+            'Cidades com base eleitoral relevante onde ainda não há diretório municipal no PSOL SC',
+            listaVotosSemDir,
+            (r) => (
+              <div>
+                <strong className="text-purple-900">{fmtInt(r.vComp)} votos</strong>
+                <span className="block text-[11px]">
+                  <DeltaVotos v={r.delta} pct={r.deltaPct} />
+                  {dados.temBaseLeads && r.leads ? ` • ${fmtInt(r.leads)} leads` : ''}
+                </span>
+              </div>
+            )
+          )}
 
         {dados.temBaseLeads &&
           listaAcao(
@@ -1257,6 +1438,17 @@ export function InicioDashboard({
             columns={[
               { key: 'nome', label: 'Região', align: 'left', render: (g) => <strong className={g.definida ? 'text-sky-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
               { key: 'munis', label: 'Cidades', align: 'center' },
+              {
+                key: 'comDiretorio',
+                label: 'PSOL',
+                align: 'center',
+                title: 'Diretórios municipais do PSOL na região',
+                sortValue: (g) => (g.comDiretorio !== undefined ? g.comDiretorio : (psolCalc ? psolCalc.regCont.get(g.norm) || 0 : 0)),
+                render: (g) => {
+                  const q = g.comDiretorio !== undefined ? g.comDiretorio : (psolCalc ? psolCalc.regCont.get(g.norm) || 0 : 0);
+                  return q ? <strong className="text-purple-900">{q}</strong> : <span className="text-slate-300">0</span>;
+                },
+              },
               { key: 'visitados', label: 'Visitadas', align: 'center' },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => <strong className="text-pink-700">{fmtInt(g.agendas)}</strong> },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (g) => (g.emendas ? fmtBRLCompact(g.emendas) : '—') },
@@ -1292,7 +1484,7 @@ export function InicioDashboard({
 }
 
 /* ==========================================================================
-   TELA 2: MUNICÍPIOS (TABELA UNIFICADA: VOTOS + EMENDAS + AGENDAS + LEADS)
+   TELA 2: MUNICÍPIOS (TABELA UNIFICADA: VOTOS + EMENDAS + AGENDAS + LEADS + PSOL)
    ========================================================================== */
 export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, exportRows }) {
   const [mostrarTodasEleicoes, setMostrarTodasEleicoes] = useState(false);
@@ -1308,6 +1500,26 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
   const colunas = [
     { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800 hover:underline">{r.nome}</strong> },
     { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
+    {
+      key: 'psol',
+      label: 'PSOL',
+      align: 'center',
+      title: 'Diretório Municipal do PSOL',
+      sortValue: (r) => (obterDirCidade(r) ? 1 : 0),
+      render: (r) => {
+        const dir = obterDirCidade(r);
+        return dir ? (
+          <span
+            className="inline-flex items-center px-1.5 py-0.5 bg-purple-100 text-purple-900 border border-purple-300 text-[10px] font-bold uppercase"
+            title={`Diretório PSOL — ${dir.responsavel} (${dir.contato})`}
+          >
+            Sim
+          </span>
+        ) : (
+          <span className="text-slate-300">—</span>
+        );
+      },
+    },
   ];
   if (temAssoc) {
     colunas.push({
@@ -1371,28 +1583,34 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
   const exportarCSV = () => {
     if (!exportRows) return;
     exportRows(
-      dados.cidadesFiltradas.map((r) => ({
-        Município: r.nome,
-        Região: r.regiao,
-        ...(temAssoc ? { Associação: r.associacao } : {}),
-        [`Votos ${anoBase}`]: r.vBase,
-        [`Votos ${anoComp}`]: r.vComp,
-        'Variação de votos': r.delta,
-        'Variação %': r.deltaPct === null ? '' : r.deltaPct.toFixed(1).replace('.', ','),
-        'Evolução completa': textoEvolucaoMunicipio(eleitoral, r.nome),
-        Agendas: r.agendas,
-        Horas: r.horas.toFixed(1).replace('.', ','),
-        'Última visita': fmtDataBr(r.ultimaVisita),
-        ...(dados.temBaseLeads ? { Leads: r.leads, 'Principal tema (Leads)': r.leadsTopTema } : {}),
-        'Emendas (qtd)': r.emendasQtd,
-        'Valor destinado': dinheiroCsv(r.emendas),
-        'Valor pago': dinheiroCsv(r.pago),
-        'Resultado Emendas': RESULTADOS_EMENDAS[r.resEmenda] ? RESULTADOS_EMENDAS[r.resEmenda].label : '',
-        'Resultado Agendas': RESULTADOS_AGENDAS[r.resAgenda] ? RESULTADOS_AGENDAS[r.resAgenda].label : '',
-        ...(dados.temBaseLeads ? { 'Resultado Leads': RESULTADOS_LEADS[r.resLeads] ? RESULTADOS_LEADS[r.resLeads].label : '' } : {}),
-        'Matriz 3x3': MATRIZ_3X3[r.celId].titulo,
-        Articuladores: r.articuladores,
-      })),
+      dados.cidadesFiltradas.map((r) => {
+        const dir = obterDirCidade(r);
+        return {
+          Município: r.nome,
+          Região: r.regiao,
+          'Diretório PSOL': dir ? 'Sim' : 'Não',
+          'Responsável PSOL': dir ? dir.responsavel : '',
+          'Contato PSOL': dir ? dir.contato : '',
+          ...(temAssoc ? { Associação: r.associacao } : {}),
+          [`Votos ${anoBase}`]: r.vBase,
+          [`Votos ${anoComp}`]: r.vComp,
+          'Variação de votos': r.delta,
+          'Variação %': r.deltaPct === null ? '' : r.deltaPct.toFixed(1).replace('.', ','),
+          'Evolução completa': textoEvolucaoMunicipio(eleitoral, r.nome),
+          Agendas: r.agendas,
+          Horas: r.horas.toFixed(1).replace('.', ','),
+          'Última visita': fmtDataBr(r.ultimaVisita),
+          ...(dados.temBaseLeads ? { Leads: r.leads, 'Principal tema (Leads)': r.leadsTopTema } : {}),
+          'Emendas (qtd)': r.emendasQtd,
+          'Valor destinado': dinheiroCsv(r.emendas),
+          'Valor pago': dinheiroCsv(r.pago),
+          'Resultado Emendas': RESULTADOS_EMENDAS[r.resEmenda] ? RESULTADOS_EMENDAS[r.resEmenda].label : '',
+          'Resultado Agendas': RESULTADOS_AGENDAS[r.resAgenda] ? RESULTADOS_AGENDAS[r.resAgenda].label : '',
+          ...(dados.temBaseLeads ? { 'Resultado Leads': RESULTADOS_LEADS[r.resLeads] ? RESULTADOS_LEADS[r.resLeads].label : '' } : {}),
+          'Matriz 3x3': MATRIZ_3X3[r.celId].titulo,
+          Articuladores: r.articuladores,
+        };
+      }),
       'tabulum_municipios_unificado.csv'
     );
   };
@@ -1405,7 +1623,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
             Todos os Municípios ({fmtInt(dados.cidadesFiltradas.length)})
           </h2>
           <p className="text-xs text-slate-600">
-            Votos, visitas de agenda, leads e emendas lado a lado. Clique em qualquer cidade para abrir a Ficha Completa.
+            Votos, diretórios PSOL, visitas de agenda, leads e emendas lado a lado. Clique em qualquer cidade para abrir a Ficha Completa.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
