@@ -3,6 +3,7 @@ import {
   fmtInt, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
 } from './motorUnificado.js';
 import { baixarSvgPng } from './utilitarios.js';
+import { useFonteDados } from './useFonteDados.js';
 import {
   FILTROS_FLORIPA_PADRAO, MODOS_MAPA_FLORIPA, METRICAS_ELEITORAIS,
   RESULTADOS_MOBILIZACAO, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_EMENDAS,
@@ -77,40 +78,13 @@ const POLOS_ROTULO = new Set([
 
 /* ---------------------------- hook de dados ------------------------------- */
 export function useFloripaData() {
-  const [state, setState] = useState({ status: 'loading', payload: null, erro: '' });
+  const { payload, status, erro, recarregar } = useFonteDados({
+    url: '/api/floripa',
+    chaveCache: CACHE_DATA_KEY,
+    validar: (p) => Array.isArray(p.bairros),
+    msgInvalida: 'Resposta inesperada dos dados de Florianópolis',
+  });
   const [malha, setMalha] = useState(null);
-
-  const carregar = useCallback(async () => {
-    setState((s) => ({ ...s, status: s.payload ? 'atualizando' : 'loading', erro: '' }));
-    try {
-      const r = await fetch('/api/floripa');
-      if (!r.ok) {
-        let msg = '';
-        try { msg = (await r.json()).erro || ''; } catch (e) { /* sem JSON */ }
-        throw new Error(msg || `HTTP ${r.status}`);
-      }
-      const payload = await r.json();
-      if (!payload || !Array.isArray(payload.bairros)) {
-        throw new Error('Resposta inesperada dos dados de Florianópolis');
-      }
-      try { localStorage.setItem(CACHE_DATA_KEY, JSON.stringify(payload)); } catch (e) { /* opcional */ }
-      setState({ status: 'ok', payload, erro: '' });
-    } catch (e) {
-      setState((s) => ({
-        status: s.payload ? 'ok-cache' : 'erro',
-        payload: s.payload,
-        erro: String((e && e.message) || e),
-      }));
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const c = localStorage.getItem(CACHE_DATA_KEY);
-      if (c) setState({ status: 'atualizando', payload: JSON.parse(c), erro: '' });
-    } catch (e) { /* ignora cache corrompido */ }
-    carregar();
-  }, [carregar]);
 
   useEffect(() => {
     try {
@@ -129,11 +103,11 @@ export function useFloripaData() {
   }, []);
 
   return {
-    floripaData: state.payload,
+    floripaData: payload,
     floripaGeoJson: malha,
-    status: state.status,
-    erro: state.erro,
-    recarregar: carregar,
+    status,
+    erro,
+    recarregar,
   };
 }
 
