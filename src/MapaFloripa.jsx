@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   fmtInt, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
 } from './motorUnificado.js';
+import { baixarSvgPng } from './utilitarios.js';
 import {
   FILTROS_FLORIPA_PADRAO, MODOS_MAPA_FLORIPA, METRICAS_ELEITORAIS,
   RESULTADOS_MOBILIZACAO, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_EMENDAS,
@@ -204,45 +205,6 @@ function gerarCelulasVoronoi(pontos, W, H) {
   });
 }
 
-function baixarSvgPng(container, nome) {
-  const svg = container && container.querySelector('svg');
-  if (!svg) return;
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const w = (vb && vb.width) || 520;
-  const h = (vb && vb.height) || 740;
-  const clone = svg.cloneNode(true);
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', w);
-  clone.setAttribute('height', h);
-  const fundo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  fundo.setAttribute('width', '100%');
-  fundo.setAttribute('height', '100%');
-  fundo.setAttribute('fill', '#f0f9ff');
-  clone.insertBefore(fundo, clone.firstChild);
-  const xml = new XMLSerializer().serializeToString(clone);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    const esc = 2;
-    c.width = w * esc;
-    c.height = h * esc;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#f0f9ff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = nome;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    });
-  };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-}
 
 /* --------------------------- helpers visuais ------------------------------ */
 const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
@@ -1500,7 +1462,7 @@ export function FloripaDashboard({
                 {mostrarNomes ? 'Ocultar nomes' : 'Mostrar nomes'}
               </button>
               <button
-                onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_floripa_${modoMapa}.png`)}
+                onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_floripa_${modoMapa}.png`, { largura: 520, altura: 740, fundo: '#f0f9ff' })}
                 className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200"
               >
                 Baixar imagem (PNG)
