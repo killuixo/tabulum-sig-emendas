@@ -8,6 +8,7 @@ import {
   MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS,
   CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO, QUADRANTES_4, MATRIZ_3X3,
 } from './motorUnificado.js';
+import { baixarSvgPng, corTextoSobre } from './utilitarios.js';
 
 /* ==========================================================================
    TABULUM — Interface Unificada (Início, Mapa Único, Municípios e Agendas)
@@ -21,50 +22,7 @@ const obterDirCidade = (r) => {
   return DIRETORIO_POR_NORM.get(r.norm) || null;
 };
 
-function baixarSvgPng(container, nome) {
-  const svg = container && container.querySelector('svg');
-  if (!svg) return;
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const w = (vb && vb.width) || 820;
-  const h = (vb && vb.height) || 580;
-  const clone = svg.cloneNode(true);
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', w);
-  clone.setAttribute('height', h);
-  const fundo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  fundo.setAttribute('width', '100%');
-  fundo.setAttribute('height', '100%');
-  fundo.setAttribute('fill', '#ffffff');
-  clone.insertBefore(fundo, clone.firstChild);
-  const xml = new XMLSerializer().serializeToString(clone);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    const esc = 2;
-    c.width = w * esc;
-    c.height = h * esc;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = nome;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    });
-  };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-}
 
-const corTextoSobre = (cor) =>
-  cor === '#f59e0b' || cor === '#facc15' || cor === '#fef08a' || cor === '#38bdf8' || cor === '#94a3b8' || cor === '#cbd5e1' || cor === '#e2e8f0'
-    ? '#0f172a'
-    : '#ffffff';
 
 /* --------------------------- componentes visuais -------------------------- */
 const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
