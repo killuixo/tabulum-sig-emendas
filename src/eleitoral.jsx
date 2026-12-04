@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useContext, useRef, createContext } from 'react';
+import { baixarSvgPng, corTextoSobre } from './utilitarios.js';
 
 /* ==========================================================================
    TABULUM — Módulo Eleitoral
@@ -876,38 +877,6 @@ export function VotosEvolucao({ eleitoral, municipio, onClick }) {
 }
 
 /* --------------------------- PNG de gráficos/mapas ----------------------- */
-function baixarSvgPng(container, nome) {
-  const svg = container && container.querySelector('svg');
-  if (!svg) return;
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const w = (vb && vb.width) || 800;
-  const h = (vb && vb.height) || 600;
-  const clone = svg.cloneNode(true);
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', w);
-  clone.setAttribute('height', h);
-  const fundo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  fundo.setAttribute('width', '100%'); fundo.setAttribute('height', '100%'); fundo.setAttribute('fill', '#ffffff');
-  clone.insertBefore(fundo, clone.firstChild);
-  const xml = new XMLSerializer().serializeToString(clone);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    const esc = 2;
-    c.width = w * esc; c.height = h * esc;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = nome;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    });
-  };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-}
 
 /* ------------------------------ controles --------------------------------- */
 const Chip = ({ ativo, onClick, children }) => (
@@ -921,7 +890,6 @@ const Chip = ({ ativo, onClick, children }) => (
 
 const OPCOES_CORTE = [['50', '50% (metade)'], ['67', '33% (um terço)'], ['75', '25% (um quarto)']];
 const dinheiroCsv = (n) => (n || 0).toFixed(2).replace('.', ',');
-const corTextoSobre = (cor) => (cor === '#f59e0b' || cor === '#94a3b8' ? '#0f172a' : '#ffffff');
 
 /* --------------- faixa fixa de conversão (fica na barra superior do app) --------------- */
 export function BarraEleitoral({ eleitoral, cruz, cfg, setCfg, resultadosSel, setResultadosSel }) {
@@ -1452,7 +1420,7 @@ export function EleitoralModule({
         {aba === 'mapa' && (
           <Card
             title={`Mapa de Santa Catarina — ${elBase.ano} → ${elComp.ano}`}
-            right={<button onClick={() => baixarSvgPng(mapaRef.current, 'eleitoral_mapa.png')} className="text-[11px] font-semibold px-2 py-0.5 border border-slate-400 bg-white hover:bg-amber-100 print:hidden">Baixar imagem (PNG)</button>}
+            right={<button onClick={() => baixarSvgPng(mapaRef.current, 'eleitoral_mapa.png', { largura: 800, altura: 600 })} className="text-[11px] font-semibold px-2 py-0.5 border border-slate-400 bg-white hover:bg-amber-100 print:hidden">Baixar imagem (PNG)</button>}
           >
             <div ref={mapaRef}>
               <MapaEleitoral rows={rowsF} mapGeoJson={mapGeoJson} onOpen={abrirMunicipio} foraDoFiltro={foraDoFiltro} />
@@ -1466,7 +1434,7 @@ export function EleitoralModule({
             right={
               <div className="flex items-center gap-2">
                 <span className="text-[10px] text-slate-500">Linhas tracejadas: ≥ {fmtInt(A.cortes.votos)} votos • ≥ {fmtBRLCompact(A.cortes.emenda)} em emendas</span>
-                <button onClick={() => baixarSvgPng(matrizRef.current, 'eleitoral_matriz.png')} className="text-[11px] font-semibold px-2 py-0.5 border border-slate-400 bg-white hover:bg-amber-100 print:hidden">Baixar imagem (PNG)</button>
+                <button onClick={() => baixarSvgPng(matrizRef.current, 'eleitoral_matriz.png', { largura: 800, altura: 600 })} className="text-[11px] font-semibold px-2 py-0.5 border border-slate-400 bg-white hover:bg-amber-100 print:hidden">Baixar imagem (PNG)</button>
               </div>
             }
           >
