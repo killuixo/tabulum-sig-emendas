@@ -1,7 +1,8 @@
 import { norm, tituloMunicipio, chavesPadrao, RESULTADOS } from './eleitoral.jsx';
+import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
 
 /* ==========================================================================
-   TABULUM — Motor Unificado (Emendas × Agendas × Leads × Votos)
+   TABULUM — Motor Unificado (Emendas × Agendas × Leads × Diretórios PSOL × Votos)
    Sem dados sensíveis. Toda a lógica de cruzamento, matriz 3×3, regiões,
    articuladores, leads anonimizados e tradução em linguagem natural fica aqui.
    ========================================================================== */
@@ -51,9 +52,24 @@ export const dinheiroCsv = (n) => (n || 0).toFixed(2).replace('.', ',');
 
 export function parseCurrency(v) {
   if (v === null || v === undefined || v === '') return 0;
-  if (typeof v === 'number') return v;
-  const c = String(v).replace(/[R$\s.]/g, '').replace(',', '.');
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  const s = String(v).trim();
+  if (/^[+-]?\d+(?:\.\d+)?e[+-]?\d+$/i.test(s)) return parseFloat(s) || 0;
+  const c = s.replace(/[R$\s.]/g, '').replace(',', '.');
   return parseFloat(c) || 0;
+}
+
+export function compararValores(va, vb, dir = 'desc') {
+  const vazioA = va === null || va === undefined || va === '' || (typeof va === 'number' && Number.isNaN(va));
+  const vazioB = vb === null || vb === undefined || vb === '' || (typeof vb === 'number' && Number.isNaN(vb));
+  if (vazioA && vazioB) return 0;
+  if (vazioA) return 1;
+  if (vazioB) return -1;
+  const cmp =
+    typeof va === 'number' && typeof vb === 'number'
+      ? va - vb
+      : String(va).localeCompare(String(vb), 'pt-BR', { sensitivity: 'base', numeric: true });
+  return dir === 'asc' ? cmp : -cmp;
 }
 
 /* --------------------- constantes de filtros e modos ---------------------- */
@@ -63,6 +79,7 @@ export const FILTROS_PADRAO = {
   associacoes: [],
   municipios: [],
   excluirFloripa: false,
+  diretorioPsol: 'todos', // 'todos' | 'com' | 'sem'
   // Presença & Equipe
   articuladores: [],
   periodoAgenda: '2023_2026', // '2023_2026' | '2025_2026' | '2019_2022' | 'todos' | 'custom'
@@ -486,11 +503,14 @@ export function calcularPainelUnificado({
   const clsSet = new Set(f.classesAgenda || []);
   const temasLeadSet = new Set(f.temasLeads || []);
   const origensLeadSet = new Set(f.origensLeads || []);
+  const dirFiltro = f.diretorioPsol || 'todos';
   const buscaNorm = norm(f.busca);
   const buscaLower = String(f.busca || '').trim().toLowerCase();
 
   const passaTerritorio = (k, regFallback = '') => {
     if (f.excluirFloripa && k === 'FLORIANOPOLIS') return false;
+    if (dirFiltro === 'com' && !DIRETORIO_POR_NORM.has(k)) return false;
+    if (dirFiltro === 'sem' && DIRETORIO_POR_NORM.has(k)) return false;
     if (mSet.size && !mSet.has(k)) return false;
     const reg = regiaoMap.get(k) || regFallback || '';
     if (rSet.size && !rSet.has(norm(reg))) return false;
@@ -502,7 +522,11 @@ export function calcularPainelUnificado({
   // 1) Filtragem das EMENDAS
   const emendasBase = (emendasTodas || []).filter((e) => {
     const k = norm(e['MUNICÍPIO']);
-    if (k && !SEM_MUNICIPIO.has(k) && !passaTerritorio(k, e.REGIÃO)) return false;
+    if (k && !SEM_MUNICIPIO.has(k)) {
+      if (!passaTerritorio(k, e.REGIÃO)) return false;
+    } else if (dirFiltro === 'com') {
+      return false;
+    }
     if (f.excluirFloripa && k === 'FLORIANOPOLIS') return false;
     if (mSet.size && !mSet.has(k)) return false;
     if (rSet.size && !rSet.has(norm(regiaoMap.get(k) || e.REGIÃO || ''))) return false;
@@ -542,7 +566,7 @@ export function calcularPainelUnificado({
 
     if (ev.norm) {
       if (!passaTerritorio(ev.norm)) return false;
-    } else if (mSet.size || rSet.size || aSet.size) {
+    } else if (mSet.size || rSet.size || aSet.size || dirFiltro === 'com') {
       return false;
     }
 
@@ -563,7 +587,7 @@ export function calcularPainelUnificado({
     if (origensLeadSet.size && !origensLeadSet.has(g.origem)) return false;
     if (g.norm) {
       if (!passaTerritorio(g.norm)) return false;
-    } else if (mSet.size || rSet.size || aSet.size) {
+    } else if (mSet.size || rSet.size || aSet.size || dirFiltro === 'com') {
       return false;
     }
     if (buscaNorm) {
@@ -682,12 +706,23 @@ export function calcularPainelUnificado({
     const em = emMap.get(k);
     const ag = agMap.get(k);
     const ld = ldMap.get(k);
+    const dirPsol = DIRETORIO_POR_NORM.get(k) || null;
 
     if (filtroEquipe && !em && !ag) return;
     if (filtroEmendaEspecifico && !em) return;
     if (filtroAgendaEspecifico && !ag) return;
     if (filtroLeadsEspecifico && !ld) return;
-    if (buscaNorm && !em && !ag && !ld && !k.includes(buscaNorm) && !norm(regiaoMap.get(k) || '').includes(buscaNorm)) return;
+    if (
+      buscaNorm &&
+      !em &&
+      !ag &&
+      !ld &&
+      !k.includes(buscaNorm) &&
+      !norm(regiaoMap.get(k) || '').includes(buscaNorm) &&
+      !(dirPsol && norm(dirPsol.responsavel).includes(buscaNorm))
+    ) {
+      return;
+    }
 
     const xb = m && baseKey ? m.v[baseKey] : null;
     const xc = m && compKey ? m.v[compKey] : null;
@@ -746,6 +781,8 @@ export function calcularPainelUnificado({
       nome: (em && em.nome) || (m && tituloMunicipio(m.nome)) || (ag && ag.nome) || (ld && ld.nome) || tituloMunicipio(k),
       regiao: regiaoMap.get(k) || '',
       associacao: assocMap.get(k) || '',
+      diretorioPsol: dirPsol,
+      temDiretorioPsol: Boolean(dirPsol),
       v: m ? m.v : {},
       vBase,
       vComp,
@@ -864,6 +901,8 @@ export function calcularPainelUnificado({
   const semEmenda = cidadesFiltradas.filter((r) => r.emendas === 0);
   const comLeads = cidadesFiltradas.filter((r) => r.leads > 0);
   const semLeads = cidadesFiltradas.filter((r) => r.leads === 0);
+  const comDirPsol = cidadesFiltradas.filter((r) => r.temDiretorioPsol);
+  const semDirPsol = cidadesFiltradas.filter((r) => !r.temDiretorioPsol);
   const comAmbos = cidadesFiltradas.filter((r) => r.quad4 === 'Q1');
   const semNenhum = cidadesFiltradas.filter((r) => r.quad4 === 'Q4');
 
@@ -886,6 +925,22 @@ export function calcularPainelUnificado({
     ? (comLeads.filter((r) => r.delta > 0).length / comLeads.length) * 100
     : null;
 
+  const votosComDir = comDirPsol.reduce((s, r) => s + r.vComp, 0);
+  const diretoriosPsolInsight = {
+    comQtd: comDirPsol.length,
+    semQtd: semDirPsol.length,
+    votosCom: votosComDir,
+    pctVotosCom: totalVotosComp > 0 ? (votosComDir / totalVotosComp) * 100 : null,
+    votoMedianoCom: median(comDirPsol.map((r) => r.vComp)),
+    votoMedianoSem: median(semDirPsol.map((r) => r.vComp)),
+    ganhoMedianoCom: median(comDirPsol.map((r) => r.delta)),
+    ganhoMedianoSem: median(semDirPsol.map((r) => r.delta)),
+    crescTipicoCom: median(comDirPsol.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct)),
+    crescTipicoSem: median(semDirPsol.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct)),
+    taxaCresceramCom: comDirPsol.length ? (comDirPsol.filter((r) => r.delta > 0).length / comDirPsol.length) * 100 : null,
+    taxaCresceramSem: semDirPsol.length ? (semDirPsol.filter((r) => r.delta > 0).length / semDirPsol.length) * 100 : null,
+  };
+
   const rhoAgVotos = spearman(cidadesFiltradas.map((r) => r.agendas), cidadesFiltradas.map((r) => r.vComp));
   const rhoAgDelta = spearman(cidadesFiltradas.map((r) => r.agendas), cidadesFiltradas.map((r) => r.delta));
   const rhoEmVotos = spearman(cidadesFiltradas.map((r) => r.emendas), cidadesFiltradas.map((r) => r.vComp));
@@ -899,6 +954,7 @@ export function calcularPainelUnificado({
     emendas: descreverRelacao(rhoEmDelta, 'recursos de emendas'),
     leads: descreverRelacao(rhoLdDelta, 'leads cadastrados'),
     combinado: descreverRelacao(rhoCombDelta, 'visitas, emendas e leads juntos'),
+    diretoriosPsol: diretoriosPsolInsight,
     crescTipicoVisitados,
     crescTipicoNaoVisitados,
     crescTipicoComEmenda,
@@ -933,6 +989,7 @@ export function calcularPainelUnificado({
         nome: k,
         definida: Boolean(r.regiao),
         munis: 0,
+        comDiretorio: 0,
         visitados: 0,
         comEmenda: 0,
         comLeads: 0,
@@ -949,6 +1006,7 @@ export function calcularPainelUnificado({
       regAggMap.set(k, g);
     }
     g.munis += 1;
+    if (r.temDiretorioPsol) g.comDiretorio += 1;
     if (r.agendas > 0) g.visitados += 1;
     if (r.emendas > 0) g.comEmenda += 1;
     if (r.leads > 0) g.comLeads += 1;
@@ -1057,6 +1115,10 @@ export function calcularPainelUnificado({
       .filter((r) => r.agendas === 0 && r.vComp > 0)
       .sort((a, b) => b.vComp - a.vComp)
       .slice(0, 8),
+    votosSemDiretorio: cidadesFiltradas
+      .filter((r) => !r.temDiretorioPsol && r.vComp > 0)
+      .sort((a, b) => b.vComp - a.vComp)
+      .slice(0, 8),
     votosSemLeads: cidadesFiltradas
       .filter((r) => r.leads === 0 && r.vComp > 0)
       .sort((a, b) => b.vComp - a.vComp)
@@ -1111,6 +1173,7 @@ export function calcularPainelUnificado({
     metaX,
     resumoGeral: {
       cidades: cidadesFiltradas.length,
+      comDiretorioPsol: comDirPsol.length,
       visitados: visitados.length,
       comEmenda: comEmenda.length,
       comLeads: comLeads.length,
