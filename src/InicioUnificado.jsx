@@ -429,7 +429,6 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
         </button>
       </div>
 
-      {/* Quadrado 3x3: Rosa choque (topo direito), Amarelo (meios), Azul claro (base esquerda) */}
       <div className="flex items-center justify-center gap-3 py-1">
         <div className="flex flex-col items-end justify-between h-[146px] text-[11px] font-bold text-slate-700 select-none w-20 text-right">
           <span>+ {modoInfo.labelY}</span>
@@ -482,7 +481,6 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
         </div>
       )}
 
-      {/* Explicação simples das faixas */}
       <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-600 space-y-1">
         <p>
           <strong>{modoInfo.tituloY}:</strong> Baixo ({faixasY.labels[0]}) • Médio ({faixasY.labels[1]}) • Alto ({faixasY.labels[2]})
@@ -521,7 +519,7 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
 }
 
 /* --------------------- mapa único de Santa Catarina ----------------------- */
-function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio }) {
+function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol, onOpenMunicipio }) {
   const [hover, setHover] = useState(null);
 
   const geo = useMemo(() => {
@@ -541,7 +539,11 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
     const scale = Math.min(w / (maxX - minX), h / (maxY - minY)) * 0.95;
     const ox = (w - (maxX - minX) * scale) / 2;
     const oy = (h - (maxY - minY) * scale) / 2;
-    const pt = (c) => `${(c[0] - minX) * scale + ox},${h - (c[1] - minY) * scale - oy}`;
+    const proj = (c) => [(c[0] - minX) * scale + ox, h - (c[1] - minY) * scale - oy];
+    const pt = (c) => {
+      const p = proj(c);
+      return `${p[0]},${p[1]}`;
+    };
     const ring = (rg) => 'M' + rg.map(pt).join('L') + 'Z';
     const path = (g) =>
       g.type === 'Polygon'
@@ -549,14 +551,56 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
         : g.type === 'MultiPolygon'
         ? g.coordinates.map((p) => p.map(ring).join(' ')).join(' ')
         : '';
+
+    const ringCentroide = (rg) => {
+      let area = 0, cx = 0, cy = 0;
+      for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) {
+        const x0 = rg[j][0], y0 = rg[j][1];
+        const x1 = rg[i][0], y1 = rg[i][1];
+        const f = x0 * y1 - x1 * y0;
+        area += f;
+        cx += (x0 + x1) * f;
+        cy += (y0 + y1) * f;
+      }
+      area *= 0.5;
+      if (Math.abs(area) < 1e-9) {
+        let sx = 0, sy = 0;
+        rg.forEach((c) => { sx += c[0]; sy += c[1]; });
+        return { area: 0, x: sx / (rg.length || 1), y: sy / (rg.length || 1) };
+      }
+      return { area: Math.abs(area), x: cx / (6 * area), y: cy / (6 * area) };
+    };
+
+    const centroideGeo = (g) => {
+      if (g.type === 'Polygon' && g.coordinates[0]) {
+        const c = ringCentroide(g.coordinates[0]);
+        return proj([c.x, c.y]);
+      }
+      if (g.type === 'MultiPolygon' && g.coordinates.length) {
+        let best = null;
+        g.coordinates.forEach((p) => {
+          if (!p[0]) return;
+          const c = ringCentroide(p[0]);
+          if (!best || c.area > best.area) best = c;
+        });
+        if (best) return proj([best.x, best.y]);
+      }
+      return null;
+    };
+
     return {
       w,
       h,
-      feats: mapGeoJson.features.map((f) => ({
-        nome: f.properties.name,
-        n: norm(f.properties.name),
-        d: path(f.geometry),
-      })),
+      feats: mapGeoJson.features.map((f) => {
+        const c = centroideGeo(f.geometry);
+        return {
+          nome: f.properties.name,
+          n: norm(f.properties.name),
+          d: path(f.geometry),
+          cx: c ? c[0] : null,
+          cy: c ? c[1] : null,
+        };
+      }),
     };
   }, [mapGeoJson]);
 
@@ -622,6 +666,20 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
             />
           );
         })}
+
+        {/* Camada discreta de pins dos Diretórios Municipais do PSOL */}
+        {mostrarPinsPsol &&
+          geo.feats.map((f, i) => {
+            const r = porNorm.get(f.n);
+            if (!r || !r.temDiretorioPsol || f.cx === null || f.cy === null) return null;
+            const apagado = Boolean(celulaAtiva && r.celId !== celulaAtiva);
+            return (
+              <g key={`psol-${i}`} className="pointer-events-none" opacity={apagado ? 0.25 : 0.95}>
+                <circle cx={f.cx} cy={f.cy} r={4.4} fill="#581c87" stroke="#ffffff" strokeWidth="1.2" />
+                <circle cx={f.cx} cy={f.cy} r={1.6} fill="#fde047" />
+              </g>
+            );
+          })}
       </svg>
 
       {hover && (
@@ -661,6 +719,14 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, onOpenMunicipio
                     ) : null}
                   </p>
                 )}
+                <p className="text-[11px]">
+                  <strong className={hover.r.temDiretorioPsol ? 'text-purple-900' : 'text-slate-500'}>Diretório PSOL:</strong>{' '}
+                  {hover.r.temDiretorioPsol ? (
+                    <span className="text-purple-900 font-semibold">Sim ({hover.r.diretorioPsol.responsavel})</span>
+                  ) : (
+                    <span className="text-slate-400">Não</span>
+                  )}
+                </p>
                 {hover.r.articuladores && (
                   <p className="text-[11px] text-rose-700 truncate">
                     <strong>Articulação:</strong> {hover.r.articuladores}
@@ -707,6 +773,7 @@ export function InicioDashboard({
   recarregarTudo, atualizando,
 }) {
   const [celulaAtiva, setCelulaAtiva] = useState('');
+  const [mostrarPinsPsol, setMostrarPinsPsol] = useState(true);
   const mapaRef = useRef(null);
 
   useEffect(() => {
@@ -725,6 +792,7 @@ export function InicioDashboard({
 
   const R = dados.resumoGeral;
   const I = dados.insights;
+  const D = I && I.diretoriosPsol;
   const anoBase = dados.elBase ? dados.elBase.ano : '';
   const anoComp = dados.elComp ? dados.elComp.ano : '';
   const abrirMunicipio = (nome) => openEntityFicha('municipio', nome);
@@ -775,7 +843,6 @@ export function InicioDashboard({
     </Bloco>
   );
 
-  // Legenda alternativa quando o mapa não está no modo 3×3
   const renderLegendaLateral = () => {
     if (dados.modoInfo.tipo === 'matriz') {
       return (
@@ -932,14 +999,29 @@ export function InicioDashboard({
         <Bloco
           className="lg:col-span-8"
           title="Mapa Único de Santa Catarina"
-          subtitle="Clique em qualquer cidade para abrir a Ficha Completa com votos, visitas, emendas e leads"
+          subtitle="Clique em qualquer cidade para abrir a Ficha Completa com votos, visitas, emendas, leads e diretório PSOL"
           right={
-            <button
-              onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_${modoMapa}.png`)}
-              className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200 print:hidden"
-            >
-              Baixar imagem (PNG)
-            </button>
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={() => setMostrarPinsPsol((v) => !v)}
+                title="Exibir ou ocultar os marcadores dos diretórios municipais do PSOL no mapa"
+                className={`px-2.5 py-1 text-xs font-bold border inline-flex items-center gap-1.5 transition-colors ${
+                  mostrarPinsPsol
+                    ? 'bg-purple-900 text-white border-purple-950'
+                    : 'bg-white text-slate-700 border-slate-400 hover:bg-purple-50'
+                }`}
+              >
+                <span className={`w-2.5 h-2.5 rounded-full border ${mostrarPinsPsol ? 'bg-amber-300 border-white' : 'bg-purple-900 border-amber-300'}`} />
+                <span>Diretórios PSOL ({fmtInt(R.comDiretorioPsol)})</span>
+              </button>
+              <button
+                onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_${modoMapa}.png`)}
+                className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200"
+              >
+                Baixar imagem (PNG)
+              </button>
+            </div>
           }
         >
           {/* Botões para trocar a leitura do Mapa Único */}
@@ -986,6 +1068,7 @@ export function InicioDashboard({
               mapGeoJson={mapGeoJson}
               modoMapa={modoMapa}
               celulaAtiva={celulaAtiva}
+              mostrarPinsPsol={mostrarPinsPsol}
               onOpenMunicipio={abrirMunicipio}
             />
           </div>
@@ -1051,7 +1134,27 @@ export function InicioDashboard({
                 </div>
               )}
 
-              {/* Comparação prática 4: Combinado */}
+              {/* Comparação prática 4: Diretórios do PSOL */}
+              {D && D.comQtd > 0 && D.semQtd > 0 && (
+                <div className="p-2.5 bg-purple-50/70 border-l-4 border-purple-800 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase text-[11px] text-purple-950">Efeito do Diretório PSOL</span>
+                    <span className="inline-block px-2 py-0.5 text-[10px] font-bold uppercase bg-purple-900 text-amber-200">
+                      {fmtPct(D.pctVotosCom, 0)} dos votos
+                    </span>
+                  </div>
+                  <p className="leading-snug">
+                    As <strong>{fmtInt(D.comQtd)} cidades com diretório</strong> têm voto típico de{' '}
+                    <strong>{fmtInt(D.votoMedianoCom)}</strong> (contra <strong>{fmtInt(D.votoMedianoSem)}</strong> nas sem) e crescimento mediano de{' '}
+                    <strong>{fmtSignedPct(D.crescTipicoCom)}</strong>.
+                  </p>
+                  <p className="text-[11px] text-slate-600">
+                    {fmtPct(D.taxaCresceramCom, 0)} cresceram (ganho típico: {fmtSigned(D.ganhoMedianoCom)} votos vs. {fmtSigned(D.ganhoMedianoSem)}).
+                  </p>
+                </div>
+              )}
+
+              {/* Comparação prática 5: Combinado */}
               <div className="p-2.5 bg-amber-50/80 border-l-4 border-amber-400 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold uppercase text-[11px] text-amber-950">Visita + Emenda Juntas</span>
@@ -1064,7 +1167,7 @@ export function InicioDashboard({
                 </p>
               </div>
 
-              {/* Nota técnica recolhida (auditoria estatística) */}
+              {/* Nota técnica recolhida */}
               <details className="pt-1 text-[11px] text-slate-500">
                 <summary className="cursor-pointer font-semibold text-slate-600 hover:text-sky-800">
                   Ver nota técnica (cálculos estatísticos)
@@ -1092,7 +1195,7 @@ export function InicioDashboard({
         </div>
       </div>
 
-      {/* Se o usuário clicou em um quadrado da Matriz 3×3, exibe imediatamente a lista dessas cidades */}
+      {/* Cidades selecionadas na Matriz 3×3 */}
       {celulaAtiva && (
         <Bloco
           title={`Cidades selecionadas na Matriz: ${MATRIZ_3X3[celulaAtiva].titulo} (${cidadesCelula.length})`}
@@ -1111,6 +1214,11 @@ export function InicioDashboard({
             columns={[
               { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800">{r.nome}</strong> },
               { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || '—' },
+              {
+                key: 'temDiretorioPsol', label: 'PSOL', align: 'center',
+                sortValue: (r) => (r.temDiretorioPsol ? 1 : 0),
+                render: (r) => (r.temDiretorioPsol ? <span className="font-bold text-purple-900">Sim</span> : <span className="text-slate-300">—</span>),
+              },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? <strong className="text-pink-700">{fmtInt(r.agendas)}</strong> : '0') },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (r) => (r.emendas ? fmtBRLCompact(r.emendas) : '—') },
               ...(dados.temBaseLeads
@@ -1125,7 +1233,7 @@ export function InicioDashboard({
         </Bloco>
       )}
 
-      {/* 3. Listas de ação prática (Emendas, Agendas e Leads) */}
+      {/* 3. Listas de ação prática */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {listaAcao(
           'Prioridade de visita: recebeu emenda, mas 0 agendas',
@@ -1151,6 +1259,22 @@ export function InicioDashboard({
           )
         )}
 
+        {dados.destaques.votosSemDiretorio && dados.destaques.votosSemDiretorio.length > 0 &&
+          listaAcao(
+            'Organização partidária: maior votação sem diretório PSOL',
+            'Cidades com base eleitoral relevante onde ainda não há diretório municipal no PSOL SC',
+            dados.destaques.votosSemDiretorio,
+            (r) => (
+              <div>
+                <strong className="text-purple-900">{fmtInt(r.vComp)} votos</strong>
+                <span className="block text-[11px]">
+                  <DeltaVotos v={r.delta} pct={r.deltaPct} />
+                  {dados.temBaseLeads && r.leads ? ` • ${fmtInt(r.leads)} leads` : ''}
+                </span>
+              </div>
+            )
+          )}
+
         {dados.temBaseLeads &&
           listaAcao(
             'Oportunidade de captação: votos sem nenhum lead cadastrado',
@@ -1164,407 +1288,8 @@ export function InicioDashboard({
             )
           )}
 
-        {dados.temBaseLeads &&
-          listaAcao(
-            'Leads a ativar: têm contatos cadastrados, mas votos não subiram',
-            'Cidades com base de leads onde vale acionar comunicação e mobilização local',
-            dados.destaques.leadsSemCrescimento || [],
-            (r) => (
-              <div>
-                <strong className="text-pink-700">{fmtInt(r.leads)} leads</strong>
-                <span className="block text-[11px]"><DeltaVotos v={r.delta} pct={r.deltaPct} /></span>
-              </div>
-            )
-          )}
-
         {listaAcao(
           'Onde o trabalho cresceu mais nas urnas',
           'Cidades com visita, emenda ou leads que tiveram maior ganho de votos',
           dados.destaques.maioresGanhos,
-          (r) => (
-            <div>
-              <DeltaVotos v={r.delta} pct={r.deltaPct} />
-              <span className="block text-[11px] text-slate-600">
-                {r.agendas} ag. • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
-                {dados.temBaseLeads && r.leads ? ` • ${fmtInt(r.leads)} leads` : ''}
-              </span>
-            </div>
-          )
-        )}
-
-        {listaAcao(
-          'Pontos de atenção: teve atuação, mas votos não subiram',
-          'Cidades com emenda ou visita onde os votos ficaram estáveis ou caíram',
-          dados.destaques.atencaoQueda,
-          (r) => (
-            <div>
-              <DeltaVotos v={r.delta} pct={r.deltaPct} />
-              <span className="block text-[11px] text-slate-600">
-                {r.agendas} ag. • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
-              </span>
-            </div>
-          )
-        )}
-      </div>
-
-      {/* 4. Presença da Equipe (Articuladores) */}
-      <Bloco
-        title={`Atuação da Equipe de Articuladores (${dados.resumoArticuladores.length})`}
-        subtitle="Soma as agendas acompanhadas e as emendas articuladas com o desempenho eleitoral nas cidades de cada articulador. Clique no nome para abrir a Ficha."
-      >
-        <TabelaSimples
-          rows={dados.resumoArticuladores}
-          initialSort={{ key: 'agendas', dir: 'desc' }}
-          onRowClick={(a) => openEntityFicha('articulador', a.nome)}
-          pageSize={25}
-          columns={[
-            { key: 'nome', label: 'Articulador', align: 'left', render: (a) => <strong className="text-rose-700 hover:underline">{a.nome}</strong> },
-            { key: 'municipios', label: 'Cidades', align: 'center', render: (a) => fmtInt(a.municipios) },
-            { key: 'agendas', label: 'Agendas', align: 'right', render: (a) => <strong className="text-pink-700">{fmtInt(a.agendas)}</strong> },
-            { key: 'horas', label: 'Horas', align: 'right', render: (a) => fmtHoras(a.horas) },
-            { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (a) => a.emendasQtd || '—' },
-            { key: 'emendas', label: 'Valor Destinado', align: 'right', render: (a) => (a.emendas ? fmtBRLCompact(a.emendas) : '—') },
-            ...(dados.temBaseLeads
-              ? [{ key: 'leads', label: 'Leads nas cidades', align: 'right', render: (a) => (a.leads ? <strong className="text-sky-700">{fmtInt(a.leads)}</strong> : '—') }]
-              : []),
-            { key: 'vComp', label: `Votos ${anoComp} nas cidades`, align: 'right', render: (a) => <strong>{fmtInt(a.vComp)}</strong> },
-            { key: 'delta', label: 'Variação nas cidades', align: 'right', render: (a) => <DeltaVotos v={a.delta} pct={a.deltaPct} /> },
-            { key: 'cresceram', label: 'Cidades que cresceram', align: 'center', render: (a) => `${a.cresceram} de ${a.municipios}` },
-          ]}
-        />
-      </Bloco>
-
-      {/* 5. Resumo por Região + Evolução Anual das Agendas */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <Bloco
-          className="lg:col-span-8"
-          title="Resumo por Região de Santa Catarina"
-          subtitle="Clique em uma região para abrir sua Ficha Completa"
-          right={
-            <button
-              onClick={() => irParaTela('municipios')}
-              className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200"
-            >
-              Ver tabela de todos os municípios →
-            </button>
-          }
-        >
-          <TabelaSimples
-            rows={dados.resumoRegioes}
-            initialSort={{ key: 'vComp', dir: 'desc' }}
-            onRowClick={(g) => g.definida && openEntityFicha('regiao', g.nome)}
-            pageSize={30}
-            columns={[
-              { key: 'nome', label: 'Região', align: 'left', render: (g) => <strong className={g.definida ? 'text-sky-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
-              { key: 'munis', label: 'Cidades', align: 'center' },
-              { key: 'visitados', label: 'Visitadas', align: 'center' },
-              { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => <strong className="text-pink-700">{fmtInt(g.agendas)}</strong> },
-              { key: 'emendas', label: 'Emendas', align: 'right', render: (g) => (g.emendas ? fmtBRLCompact(g.emendas) : '—') },
-              ...(dados.temBaseLeads
-                ? [{ key: 'leads', label: 'Leads', align: 'right', render: (g) => (g.leads ? <strong className="text-sky-700">{fmtInt(g.leads)}</strong> : '—') }]
-                : []),
-              { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
-              { key: 'delta', label: 'Variação', align: 'right', render: (g) => <DeltaVotos v={g.delta} pct={g.deltaPct} /> },
-              { key: 'share', label: '% dos votos', align: 'right', render: (g) => fmtPct(g.share) },
-            ]}
-          />
-        </Bloco>
-
-        <Bloco className="lg:col-span-4" title="Evolução das Agendas por Ano" subtitle="Total de agendas políticas no recorte">
-          <BarrasAnuais itens={dados.evolucaoAgendas} cor="bg-pink-600" />
-          <div className="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between gap-2 text-xs">
-            <button onClick={() => irParaTela('emendas')} className="font-bold text-rose-700 hover:underline">
-              Emendas ({fmtInt(dados.emendasFiltradas.length)}) →
-            </button>
-            <button onClick={() => irParaTela('agendas')} className="font-bold text-pink-700 hover:underline">
-              Agendas ({fmtInt(dados.agendasFiltradas.length)}) →
-            </button>
-            {dados.temBaseLeads && (
-              <button onClick={() => irParaTela('leads')} className="font-bold text-sky-700 hover:underline">
-                Leads ({fmtInt(R.leadsTotal)}) →
-              </button>
-            )}
-          </div>
-        </Bloco>
-      </div>
-    </div>
-  );
-}
-
-/* ==========================================================================
-   TELA 2: MUNICÍPIOS (TABELA UNIFICADA: VOTOS + EMENDAS + AGENDAS + LEADS)
-   ========================================================================== */
-export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, exportRows }) {
-  const [mostrarTodasEleicoes, setMostrarTodasEleicoes] = useState(false);
-
-  if (!dados || !eleitoral) {
-    return <div className="p-8 text-center text-sm text-slate-500">Carregando municípios...</div>;
-  }
-
-  const anoBase = dados.elBase ? dados.elBase.ano : '';
-  const anoComp = dados.elComp ? dados.elComp.ano : '';
-  const temAssoc = dados.cidadesFiltradas.some((r) => r.associacao);
-
-  const colunas = [
-    { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800 hover:underline">{r.nome}</strong> },
-    { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
-  ];
-  if (temAssoc) {
-    colunas.push({
-      key: 'associacao', label: 'Associação', align: 'left',
-      render: (r) => (r.associacao ? r.associacao.split(' - ')[0] : <span className="text-slate-300">—</span>),
-    });
-  }
-
-  if (mostrarTodasEleicoes) {
-    eleitoral.eleicoes.forEach((el) => {
-      colunas.push({
-        key: `v_${el.key}`,
-        label: `Votos ${el.ano}`,
-        align: 'right',
-        sortValue: (r) => (r.v[el.key] ? r.v[el.key].votos : null),
-        render: (r) => (r.v[el.key] ? fmtInt(r.v[el.key].votos) : <span className="text-slate-300">—</span>),
-      });
-    });
-  } else {
-    colunas.push(
-      { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (r) => fmtInt(r.vBase) },
-      { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (r) => <strong>{fmtInt(r.vComp)}</strong> },
-      { key: 'delta', label: 'Variação', align: 'right', render: (r) => <DeltaVotos v={r.delta} pct={r.deltaPct} /> },
-      {
-        key: 'evol', label: 'Evolução', align: 'left',
-        sortValue: (r) => r.delta,
-        render: (r) => <VotosEvolucao eleitoral={eleitoral} municipio={r.nome} />,
-      }
-    );
-  }
-
-  colunas.push(
-    { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? <strong className="text-pink-700">{fmtInt(r.agendas)}</strong> : <span className="text-slate-300">0</span>) },
-    { key: 'horas', label: 'Horas', align: 'right', render: (r) => (r.horas > 0 ? fmtHoras(r.horas) : <span className="text-slate-300">—</span>) },
-    { key: 'ultimaVisita', label: 'Última visita', align: 'center', render: (r) => (r.ultimaVisita ? fmtDataBr(r.ultimaVisita) : <span className="text-slate-300">—</span>) },
-    ...(dados.temBaseLeads
-      ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-sky-700">{fmtInt(r.leads)}</strong> : <span className="text-slate-300">0</span>) }]
-      : []),
-    { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (r) => r.emendasQtd || <span className="text-slate-300">—</span> },
-    { key: 'emendas', label: 'Destinado', align: 'right', render: (r) => (r.emendas ? fmtBRL(r.emendas) : <span className="text-slate-300">—</span>) },
-    { key: 'pago', label: 'Pago', align: 'right', render: (r) => (r.pago ? fmtBRL(r.pago) : <span className="text-slate-300">—</span>) },
-    { key: 'resEmenda', label: 'Emendas × Votos', align: 'left', render: (r) => <BadgeRes resultado={r.resEmenda} /> },
-    { key: 'resAgenda', label: 'Agendas × Votos', align: 'left', render: (r) => <BadgeAgenda resultado={r.resAgenda} /> },
-    ...(dados.temBaseLeads
-      ? [{ key: 'resLeads', label: 'Leads × Votos', align: 'left', render: (r) => <BadgeLeads resultado={r.resLeads} /> }]
-      : []),
-    {
-      key: 'celId', label: 'Matriz 3×3', align: 'left',
-      sortValue: (r) => r.fy * 10 + r.fx,
-      render: (r) => (
-        <span
-          className="inline-block px-2 py-0.5 text-[10px] font-bold uppercase border border-slate-400/50"
-          style={{ background: MATRIZ_3X3[r.celId].cor, color: MATRIZ_3X3[r.celId].texto }}
-        >
-          {MATRIZ_3X3[r.celId].curto}
-        </span>
-      ),
-    }
-  );
-
-  const exportarCSV = () => {
-    if (!exportRows) return;
-    exportRows(
-      dados.cidadesFiltradas.map((r) => ({
-        Município: r.nome,
-        Região: r.regiao,
-        ...(temAssoc ? { Associação: r.associacao } : {}),
-        [`Votos ${anoBase}`]: r.vBase,
-        [`Votos ${anoComp}`]: r.vComp,
-        'Variação de votos': r.delta,
-        'Variação %': r.deltaPct === null ? '' : r.deltaPct.toFixed(1).replace('.', ','),
-        'Evolução completa': textoEvolucaoMunicipio(eleitoral, r.nome),
-        Agendas: r.agendas,
-        Horas: r.horas.toFixed(1).replace('.', ','),
-        'Última visita': fmtDataBr(r.ultimaVisita),
-        ...(dados.temBaseLeads ? { Leads: r.leads, 'Principal tema (Leads)': r.leadsTopTema } : {}),
-        'Emendas (qtd)': r.emendasQtd,
-        'Valor destinado': dinheiroCsv(r.emendas),
-        'Valor pago': dinheiroCsv(r.pago),
-        'Resultado Emendas': RESULTADOS_EMENDAS[r.resEmenda] ? RESULTADOS_EMENDAS[r.resEmenda].label : '',
-        'Resultado Agendas': RESULTADOS_AGENDAS[r.resAgenda] ? RESULTADOS_AGENDAS[r.resAgenda].label : '',
-        ...(dados.temBaseLeads ? { 'Resultado Leads': RESULTADOS_LEADS[r.resLeads] ? RESULTADOS_LEADS[r.resLeads].label : '' } : {}),
-        'Matriz 3x3': MATRIZ_3X3[r.celId].titulo,
-        Articuladores: r.articuladores,
-      })),
-      'tabulum_municipios_unificado.csv'
-    );
-  };
-
-  return (
-    <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <div>
-          <h2 className="text-base sm:text-lg font-extrabold uppercase text-slate-900">
-            Todos os Municípios ({fmtInt(dados.cidadesFiltradas.length)})
-          </h2>
-          <p className="text-xs text-slate-600">
-            Votos, visitas de agenda, leads e emendas lado a lado. Clique em qualquer cidade para abrir a Ficha Completa.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setMostrarTodasEleicoes((v) => !v)}
-            className={`px-3 py-1.5 text-xs font-bold border ${
-              mostrarTodasEleicoes ? 'bg-sky-700 text-white border-sky-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
-            }`}
-          >
-            {mostrarTodasEleicoes ? 'Voltar à visão resumida' : 'Mostrar todas as eleições'}
-          </button>
-          <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
-            Baixar CSV
-          </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
-            PDF
-          </button>
-        </div>
-      </div>
-
-      <Bloco title={`Quadro Municipal Completo (${fmtInt(dados.cidadesFiltradas.length)} cidades)`}>
-        <TabelaSimples
-          columns={colunas}
-          rows={dados.cidadesFiltradas}
-          initialSort={{ key: 'vComp', dir: 'desc' }}
-          onRowClick={(r) => openEntityFicha('municipio', r.nome)}
-          pageSize={150}
-        />
-      </Bloco>
-
-      {dados.semMunEmendas.qtd > 0 && (
-        <p className="text-xs text-slate-500">
-          Observação: existem <strong>{fmtInt(dados.semMunEmendas.qtd)} emendas estaduais</strong> ({fmtBRL(dados.semMunEmendas.total)}) que não pertencem a um único município e por isso aparecem apenas na aba <strong>Emendas</strong>.
-        </p>
-      )}
-    </div>
-  );
-}
-
-/* ==========================================================================
-   TELA 4: AGENDAS (BASE COMPLETA DAS AGENDAS FILTRADAS)
-   ========================================================================== */
-export function AgendasListaView({ dados, openEntityFicha, exportRows }) {
-  const [buscaInterna, setBuscaInterna] = useState('');
-
-  const lista = useMemo(() => {
-    const base = dados ? dados.agendasFiltradas : [];
-    if (!buscaInterna.trim()) return base;
-    const b = norm(buscaInterna);
-    return base.filter(
-      (e) => norm(e.titulo).includes(b) || e.norm.includes(b) || norm(e.classe).includes(b) || norm(e.articulador).includes(b)
-    );
-  }, [dados, buscaInterna]);
-
-  if (!dados) return null;
-
-  const totalHoras = lista.reduce((s, e) => s + e.horas, 0);
-  const munisUnicos = new Set(lista.map((e) => e.norm).filter(Boolean)).size;
-  const presenciais = lista.filter((e) => !e.online).length;
-
-  const exportarCSV = () => {
-    if (!exportRows) return;
-    exportRows(
-      lista.map((e) => ({
-        Data: fmtDataBr(e.data),
-        Classe: e.classe,
-        Compromisso: e.titulo,
-        Município: e.municipio,
-        Articulador: e.articulador,
-        'Duração (min)': e.duracao,
-        Modalidade: e.online ? 'Online' : 'Presencial',
-        Status: e.status,
-      })),
-      'tabulum_agendas_filtradas.csv'
-    );
-  };
-
-  return (
-    <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <div>
-          <h2 className="text-base sm:text-lg font-extrabold uppercase text-slate-900">
-            Base Completa de Agendas ({fmtInt(lista.length)})
-          </h2>
-          <p className="text-xs text-slate-600">
-            {fmtInt(presenciais)} presenciais • {fmtHoras(totalHoras)} acumuladas • {fmtInt(munisUnicos)} municípios diferentes.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            value={buscaInterna}
-            onChange={(e) => setBuscaInterna(e.target.value)}
-            placeholder="Filtrar compromisso, cidade ou pessoa..."
-            className="px-3 py-1.5 text-xs bg-white border border-slate-300 w-64 focus:outline-none focus:border-pink-600"
-          />
-          <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
-            Baixar CSV
-          </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
-            PDF
-          </button>
-        </div>
-      </div>
-
-      <Bloco title={`Compromissos no recorte (${fmtInt(lista.length)})`}>
-        <TabelaSimples
-          rows={lista}
-          initialSort={{ key: 'data', dir: 'desc' }}
-          pageSize={100}
-          columns={[
-            { key: 'data', label: 'Data', align: 'left', render: (e) => <strong className="text-slate-800">{fmtDataBr(e.data)}</strong> },
-            { key: 'classe', label: 'Tipo de agenda', align: 'left', render: (e) => <span className="text-[11px] font-bold uppercase text-slate-600">{e.classe}</span> },
-            {
-              key: 'titulo', label: 'Compromisso', align: 'left', nowrap: false,
-              render: (e) => (
-                <span>
-                  {e.titulo}
-                  {e.online && (
-                    <span className="ml-1.5 px-1.5 py-0.5 bg-amber-100 border border-amber-300 text-[10px] font-bold uppercase text-amber-900">
-                      Online
-                    </span>
-                  )}
-                </span>
-              ),
-            },
-            {
-              key: 'municipio', label: 'Município', align: 'left',
-              render: (e) =>
-                e.municipio ? (
-                  <button
-                    onClick={(ev) => { ev.stopPropagation(); openEntityFicha('municipio', e.municipio); }}
-                    className="font-bold text-sky-800 hover:underline"
-                  >
-                    {e.municipio}
-                  </button>
-                ) : (
-                  <span className="text-slate-300">—</span>
-                ),
-            },
-            {
-              key: 'articulador', label: 'Articulador', align: 'left',
-              render: (e) =>
-                e.articulador ? (
-                  <button
-                    onClick={(ev) => { ev.stopPropagation(); openEntityFicha('articulador', e.articulador); }}
-                    className="font-bold text-rose-700 hover:underline"
-                  >
-                    {e.articulador}
-                  </button>
-                ) : (
-                  <span className="text-slate-300">—</span>
-                ),
-            },
-            { key: 'duracao', label: 'Duração', align: 'right', render: (e) => (e.duracao ? `${e.duracao} min` : '—') },
-            { key: 'status', label: 'Situação', align: 'center' },
-          ]}
-        />
-      </Bloco>
-    </div>
-  );
-}
+          (r) =>
