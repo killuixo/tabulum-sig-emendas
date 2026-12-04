@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { norm, tituloMunicipio, chavesPadrao, RESULTADOS, BadgeRes } from './eleitoral.jsx';
+import { baixarSvgPng } from './utilitarios.js';
+import { useFonteDados } from './useFonteDados.js';
 
 /* ==========================================================================
    TABULUM — Módulo de Agendas × Emendas × Votos
@@ -311,78 +313,16 @@ export function prepararAgenda(payload) {
 }
 
 export function useAgendaData() {
-  const [state, setState] = useState({ status: 'loading', payload: null, erro: '' });
-
-  const carregar = useCallback(async () => {
-    setState((s) => ({ ...s, status: s.payload ? 'atualizando' : 'loading', erro: '' }));
-    try {
-      const r = await fetch('/api/agenda');
-      if (!r.ok) {
-        let msg = '';
-        try { msg = (await r.json()).erro || ''; } catch (e) { /* sem JSON */ }
-        throw new Error(msg || `HTTP ${r.status}`);
-      }
-      const payload = await r.json();
-      if (!payload || !Array.isArray(payload.eventos)) throw new Error('Resposta inesperada do servidor de agendas');
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (e) { /* cache opcional */ }
-      setState({ status: 'ok', payload, erro: '' });
-    } catch (e) {
-      setState((s) => ({ status: s.payload ? 'ok-cache' : 'erro', payload: s.payload, erro: String((e && e.message) || e) }));
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const c = localStorage.getItem(CACHE_KEY);
-      if (c) setState({ status: 'atualizando', payload: JSON.parse(c), erro: '' });
-    } catch (e) { /* ignora cache inválido */ }
-    carregar();
-  }, [carregar]);
-
-  const agenda = useMemo(() => prepararAgenda(state.payload), [state.payload]);
-  return { agenda, status: state.status, erro: state.erro, recarregar: carregar };
+  const { payload, status, erro, recarregar } = useFonteDados({
+    url: '/api/agenda',
+    chaveCache: CACHE_KEY,
+    validar: (p) => Array.isArray(p.eventos),
+    msgInvalida: 'Resposta inesperada do servidor de agendas',
+  });
+  const agenda = useMemo(() => prepararAgenda(payload), [payload]);
+  return { agenda, status, erro, recarregar };
 }
 
-/* ----------------------------- exportar PNG ------------------------------- */
-function baixarSvgPng(container, nome) {
-  const svg = container && container.querySelector('svg');
-  if (!svg) return;
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const w = (vb && vb.width) || 820;
-  const h = (vb && vb.height) || 580;
-  const clone = svg.cloneNode(true);
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', w);
-  clone.setAttribute('height', h);
-  const fundo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  fundo.setAttribute('width', '100%');
-  fundo.setAttribute('height', '100%');
-  fundo.setAttribute('fill', '#ffffff');
-  clone.insertBefore(fundo, clone.firstChild);
-  const xml = new XMLSerializer().serializeToString(clone);
-  const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    const esc = 2;
-    c.width = w * esc;
-    c.height = h * esc;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(img, 0, 0, c.width, c.height);
-    c.toBlob((b) => {
-      if (!b) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = nome;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-    });
-  };
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-}
 
 /* ---------------------------- componentes base ---------------------------- */
 const Kpi = ({ label, value, sub, tone = 'slate' }) => {
