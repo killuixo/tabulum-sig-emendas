@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useContext, useRef, createContext } from 'react';
 import { baixarSvgPng, corTextoSobre } from './utilitarios.js';
+import { useFonteDados } from './useFonteDados.js';
 
 /* ==========================================================================
    TABULUM — Módulo Eleitoral
@@ -141,36 +142,14 @@ export function prepararEleitoral(payload) {
 }
 
 export function useEleitoralData() {
-  const [state, setState] = useState({ status: 'loading', payload: null, erro: '' });
-
-  const carregar = useCallback(async () => {
-    setState((s) => ({ ...s, status: s.payload ? 'atualizando' : 'loading', erro: '' }));
-    try {
-      const r = await fetch('/api/eleitoral');
-      if (!r.ok) {
-        let msg = '';
-        try { msg = (await r.json()).erro || ''; } catch (e) { /* sem corpo JSON */ }
-        throw new Error(msg || `HTTP ${r.status}`);
-      }
-      const payload = await r.json();
-      if (!payload || !Array.isArray(payload.municipios)) throw new Error('Resposta inesperada do servidor');
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (e) { /* cache é opcional */ }
-      setState({ status: 'ok', payload, erro: '' });
-    } catch (e) {
-      setState((s) => ({ status: s.payload ? 'ok-cache' : 'erro', payload: s.payload, erro: String((e && e.message) || e) }));
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const c = localStorage.getItem(CACHE_KEY);
-      if (c) setState({ status: 'atualizando', payload: JSON.parse(c), erro: '' });
-    } catch (e) { /* ignora cache inválido */ }
-    carregar();
-  }, [carregar]);
-
-  const eleitoral = useMemo(() => prepararEleitoral(state.payload), [state.payload]);
-  return { eleitoral, status: state.status, erro: state.erro, recarregar: carregar };
+  const { payload, status, erro, recarregar } = useFonteDados({
+    url: '/api/eleitoral',
+    chaveCache: CACHE_KEY,
+    validar: (p) => Array.isArray(p.municipios),
+    msgInvalida: 'Resposta inesperada do servidor',
+  });
+  const eleitoral = useMemo(() => prepararEleitoral(payload), [payload]);
+  return { eleitoral, status, erro, recarregar };
 }
 
 /* --------------------------- análise cruzada ----------------------------- */
