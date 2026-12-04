@@ -5,6 +5,7 @@ import {
 } from './eleitoral.jsx';
 import { useAgendaData, AgendaPerfil, AgendaStatus } from './agenda.jsx';
 import { useLeadsData, LeadsPerfil, LeadsStatus, LeadsListaView } from './leads.jsx';
+import { DiretorioPsolFaixa } from './diretoriosPsol.jsx';
 import {
   FILTROS_PADRAO, PERIODOS_AGENDA, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, QUADRANTES_4,
   calcularPainelUnificado, fmtInt,
@@ -979,7 +980,11 @@ export default function App() {
 
   // Contagens por Classe de filtro + Etiquetas ativas removíveis
   const contTerritorio =
-    filtros.regioes.length + filtros.associacoes.length + filtros.municipios.length + (filtros.excluirFloripa ? 1 : 0);
+    filtros.regioes.length +
+    filtros.associacoes.length +
+    filtros.municipios.length +
+    (filtros.excluirFloripa ? 1 : 0) +
+    (filtros.diretorioPsol && filtros.diretorioPsol !== 'todos' ? 1 : 0);
   const contPresenca =
     filtros.articuladores.length +
     filtros.classesAgenda.length +
@@ -1000,6 +1005,8 @@ export default function App() {
   const etiquetasAtivas = useMemo(() => {
     const list = [];
     if (filtros.excluirFloripa) list.push({ id: 'fln', label: 'Só interior (sem Florianópolis)', onRemove: () => setFiltros({ excluirFloripa: false }) });
+    if (filtros.diretorioPsol === 'com') list.push({ id: 'psol_com', label: 'Apenas com diretório PSOL', onRemove: () => setFiltros({ diretorioPsol: 'todos' }) });
+    if (filtros.diretorioPsol === 'sem') list.push({ id: 'psol_sem', label: 'Apenas sem diretório PSOL', onRemove: () => setFiltros({ diretorioPsol: 'todos' }) });
     filtros.regioes.forEach((v) => list.push({ id: `reg_${v}`, label: `Região: ${v}`, onRemove: () => setFiltros({ regioes: filtros.regioes.filter((x) => x !== v) }) }));
     filtros.associacoes.forEach((v) => list.push({ id: `ass_${v}`, label: `Associação: ${v.split(' - ')[0]}`, onRemove: () => setFiltros({ associacoes: filtros.associacoes.filter((x) => x !== v) }) }));
     filtros.municipios.forEach((v) => list.push({ id: `mun_${v}`, label: `Cidade: ${v}`, onRemove: () => setFiltros({ municipios: filtros.municipios.filter((x) => x !== v) }) }));
@@ -1709,6 +1716,14 @@ export default function App() {
             </div>
           </div>
 
+          {/* Faixa discreta de Diretório Municipal PSOL (Município e Região) */}
+          <DiretorioPsolFaixa
+            type={type}
+            value={value}
+            eleitoral={eleitoral}
+            openEntityFicha={openEntityFicha}
+          />
+
           {baseEntityEmendas.length > 0 && (
             <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 border-b border-slate-200 bg-slate-50/50">
               <div className="bg-white border border-slate-200 p-3.5">
@@ -1746,7 +1761,7 @@ export default function App() {
             openEntityFicha={openEntityFicha}
           />
 
-          {/* Bloco 3: Base de Leads (Anonimizado) */}
+          {/* Bloco 3: Base de Leads (Anonimizado + Nominal Restrito) */}
           <LeadsPerfil
             type={type}
             value={value}
@@ -2320,6 +2335,36 @@ export default function App() {
                     Só interior (ocultar Florianópolis)
                   </label>
                 </div>
+
+                {/* Filtro discreto de Diretórios Municipais do PSOL */}
+                <div className="border border-purple-200 bg-purple-50/40 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-extrabold uppercase text-purple-950 flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-purple-900 border-2 border-amber-300 inline-block" />
+                    Diretório Municipal PSOL
+                  </span>
+                  <div className="flex border border-purple-300 bg-white overflow-hidden">
+                    {[
+                      { id: 'todos', label: 'Todos' },
+                      { id: 'com', label: 'Com diretório' },
+                      { id: 'sem', label: 'Sem diretório' },
+                    ].map((opt, idx) => {
+                      const ativo = (filtros.diretorioPsol || 'todos') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setFiltros({ diretorioPsol: opt.id })}
+                          className={`px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                            idx > 0 ? 'border-l border-purple-200' : ''
+                          } ${ativo ? 'bg-purple-900 text-white' : 'text-slate-700 hover:bg-purple-50'}`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <SubclasseChecklist label="Região de SC" options={opcoes.regioes} selected={filtros.regioes} onChange={(v) => setFiltros({ regioes: v })} placeholder="Buscar região..." />
                   <SubclasseChecklist label="Município" options={opcoes.municipios} selected={filtros.municipios} onChange={(v) => setFiltros({ municipios: v })} placeholder="Buscar cidade..." />
