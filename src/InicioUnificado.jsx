@@ -304,8 +304,8 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
                   <p className="font-bold text-slate-900 uppercase">Como ler os Círculos, Diárias e Conversão</p>
                   <p>
                     <strong>Círculos Territoriais:</strong> divide as cidades pela estratégia da pré-campanha —{' '}
-                    <strong>Semeadura</strong> (<100 votos), <strong>Expansão</strong> (100 a 400 votos) e{' '}
-                    <strong>Consolidação</strong> (>400 votos), preservando as apostas promovidas na planilha de Estratégia.
+                    <strong>Semeadura</strong> (menos de 100 votos), <strong>Expansão</strong> (100 a 400 votos) e{' '}
+                    <strong>Consolidação</strong> (mais de 400 votos), preservando as apostas promovidas na planilha de Estratégia.
                   </p>
                   <p>
                     <strong>Conversão ({dados.elBase.ano}→{dados.elComp.ano}):</strong> no estado inteiro os votos variaram{' '}
