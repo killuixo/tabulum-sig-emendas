@@ -14,6 +14,9 @@ import {
   useMobilizacaoData, MobilizacaoPerfil, MobilizacaoStatus, MobilizacaoView,
 } from './mobilizacao.jsx';
 import {
+  useFloripaData, FloripaStatus, FloripaDashboard,
+} from './MapaFloripa.jsx';
+import {
   FILTROS_PADRAO, PERIODOS_AGENDA, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, QUADRANTES_4,
   calcularPainelUnificado, fmtInt, fmtDec, fmtDataBr,
 } from './motorUnificado.js';
@@ -481,6 +484,8 @@ export default function App() {
 
   // Telas principais: 'inicio' | 'municipios' | 'emendas' | 'agendas' | 'leads' | 'mobilizacao' | 'updates' | 'entity' | 'detail' | 'edit' | 'settings'
   const [currentView, setCurrentView] = useState('inicio');
+  // Alternador direto no Início: 'sc' (Santa Catarina) | 'floripa' (Florianópolis 56 bairros)
+  const [escalaInicio, setEscalaInicio] = useState('sc');
   const [viewMode, setViewMode] = useState('table');
   const [selectedEmenda, setSelectedEmenda] = useState(null);
   const [editingEmenda, setEditingEmenda] = useState(null);
@@ -509,6 +514,7 @@ export default function App() {
   const { leads, status: leadsStatus, erro: leadsErro, recarregar: recarregarLeads } = useLeadsData();
   const { estrategia, status: estrategiaStatus, erro: estrategiaErro, recarregar: recarregarEstrategia } = useEstrategiaData();
   const { mobilizacao, status: mobilizacaoStatus, erro: mobilizacaoErro, recarregar: recarregarMobilizacao } = useMobilizacaoData();
+  const { floripaData, floripaGeoJson, status: floripaStatus, erro: floripaErro, recarregar: recarregarFloripa } = useFloripaData();
 
   useEffect(() => {
     const handleClickOutside = () => setOpenDropdown(null);
@@ -582,7 +588,7 @@ export default function App() {
     };
   }, [normalizedEmendas, eleitoral, agenda, leads]);
 
-  // Motor unificado (alimenta Início, Mapa Único, Municípios, Emendas, Agendas e Leads com os MESMOS filtros)
+  // Motor unificado estadual (SC)
   const dadosUnificados = useMemo(
     () =>
       calcularPainelUnificado({
@@ -752,6 +758,7 @@ export default function App() {
 
   const resetToFrontPage = () => {
     setCurrentView('inicio');
+    setEscalaInicio('sc');
     setSelectedEntityFicha(null);
     setEntityHistory([]);
     clearAllFilters();
@@ -764,6 +771,7 @@ export default function App() {
     recarregarLeads();
     recarregarEstrategia();
     recarregarMobilizacao();
+    recarregarFloripa();
     try {
       const response = await fetch('/api/emendas');
       if (response.ok) {
@@ -787,6 +795,7 @@ export default function App() {
       recarregarLeads();
       recarregarEstrategia();
       recarregarMobilizacao();
+      recarregarFloripa();
       alert('Sincronização concluída com sucesso!');
     } catch (error) {
       console.error('Erro ao sincronizar com proxy interno:', error);
@@ -960,6 +969,7 @@ export default function App() {
     setFiltrosState(proximo);
     setSelectedEntityFicha(null);
     setEntityHistory([]);
+    setEscalaInicio('sc');
     setCurrentView('inicio');
   };
 
@@ -1133,7 +1143,8 @@ export default function App() {
   }, [filtros, escopoAtual, temDataLivre]);
 
   const temAlgumFiltro = Boolean(filtros.busca) || etiquetasAtivas.length > 0 || contEleicoes > 0;
-  const mostrarBarraFiltros = ['inicio', 'municipios', 'emendas', 'agendas', 'leads'].includes(currentView);
+  const emMapaFloripa = currentView === 'inicio' && escalaInicio === 'floripa';
+  const mostrarBarraFiltros = ['inicio', 'municipios', 'emendas', 'agendas', 'leads'].includes(currentView) && !emMapaFloripa;
   const toggleDropdown = (id) => setOpenDropdown((prev) => (prev === id ? null : id));
 
   const toggleAnoAgendaCustom = (ano) => {
@@ -1825,6 +1836,27 @@ export default function App() {
             </div>
           </div>
 
+          {/* Atalho direto para o Mapa Interativo de Florianópolis (56 bairros) */}
+          {type === 'municipio' && chaveMun(value) === 'FLORIANOPOLIS' && (
+            <div className="px-4 py-2.5 bg-amber-50 border-b border-amber-300 flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <span className="text-xs font-bold text-slate-800">
+                Analise Florianópolis em detalhe: 56 bairros REPLAN, 18 distritos, 5 regiões e 181 colégios eleitorais.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedEntityFicha(null);
+                  setEscalaInicio('floripa');
+                  setCurrentView('inicio');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="px-3 py-1.5 text-xs font-extrabold bg-pink-600 text-white hover:bg-pink-700"
+              >
+                Abrir Mapa Interativo de Florianópolis →
+              </button>
+            </div>
+          )}
+
           {/* Faixa discreta de Diretório Municipal PSOL (Município e Região) */}
           <DiretorioPsolFaixa
             type={type}
@@ -1842,7 +1874,7 @@ export default function App() {
             anoComp={dadosUnificados.elComp ? dadosUnificados.elComp.ano : '2026'}
           />
 
-          {/* Resumo da Mobilização de Rua em Florianópolis (aparece na Ficha de Florianópolis) */}
+          {/* Resumo da Mobilização de Rua em Florianópolis */}
           <MobilizacaoPerfil
             type={type}
             value={value}
@@ -1892,7 +1924,7 @@ export default function App() {
             openEntityFicha={openEntityFicha}
           />
 
-          {/* Bloco 3: Base de Leads (Anonimizado + Nominal Restrito) */}
+          {/* Bloco 3: Base de Leads */}
           <LeadsPerfil
             type={type}
             value={value}
@@ -2227,6 +2259,7 @@ export default function App() {
               </p>
             </div>
             <EleitoralStatus eleitoral={eleitoral} status={eleitoralStatus} erro={eleitoralErro} recarregar={recarregarEleitoral} />
+            <FloripaStatus floripaData={floripaData} status={floripaStatus} erro={floripaErro} recarregar={recarregarFloripa} />
             <AgendaStatus agenda={agenda} status={agendaStatus} erro={agendaErro} recarregar={recarregarAgenda} />
             <LeadsStatus leads={leads} status={leadsStatus} erro={leadsErro} recarregar={recarregarLeads} />
             <EstrategiaStatus estrategia={estrategia} status={estrategiaStatus} erro={estrategiaErro} recarregar={recarregarEstrategia} />
@@ -2287,6 +2320,13 @@ export default function App() {
 
   const latestSevenUpdates = updateHistory.slice(0, 7);
   const nomesEleicoes = eleitoral ? eleitoral.eleicoes.map((e) => [e.key, e.label]) : [];
+  const atualizandoAlgumaBase =
+    eleitoralStatus === 'atualizando' ||
+    agendaStatus === 'atualizando' ||
+    leadsStatus === 'atualizando' ||
+    estrategiaStatus === 'atualizando' ||
+    mobilizacaoStatus === 'atualizando' ||
+    floripaStatus === 'atualizando';
 
   return (
     <div className="min-h-screen bg-[#f8fafc] font-sans text-slate-900 selection:bg-amber-200 selection:text-slate-900 pb-12 print:pb-0">
@@ -2432,11 +2472,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* Linha 2: Barra de Filtros Unificados por CLASSES e SUBCLASSES */}
+        {/* Linha 2: Barra de Filtros Unificados (SC) */}
         {mostrarBarraFiltros && (
           <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-2 bg-white space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              {/* Busca universal */}
               <div className="relative flex-1 min-w-[190px] max-w-xs">
                 <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                 <input
@@ -2448,7 +2487,7 @@ export default function App() {
                 />
               </div>
 
-              {/* CLASSE 1: TERRITÓRIO (Recorte SC/Interior/Floripa + Círculos + PSOL + Regiões/Cidades) */}
+              {/* CLASSE 1: TERRITÓRIO */}
               <ClasseFiltroBotao
                 id="cls_territorio"
                 label="Território"
@@ -2481,7 +2520,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Círculos Territoriais */}
                 <div className="border border-amber-200 bg-amber-50/50 p-2.5 space-y-2">
                   <span className="text-[11px] font-extrabold uppercase text-amber-950 block">Círculos Territoriais</span>
                   <div className="flex flex-wrap gap-1.5">
@@ -2503,7 +2541,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Diretório Municipal PSOL */}
                 <div className="border border-purple-200 bg-purple-50/40 p-2.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase text-purple-950 flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-purple-900 border-2 border-amber-300 inline-block" />
@@ -2543,7 +2580,7 @@ export default function App() {
                 </div>
               </ClasseFiltroBotao>
 
-              {/* CLASSE 2: PRESENÇA & EQUIPE (Períodos + Datas Livres De/Até + Mínimo de Diárias) */}
+              {/* CLASSE 2: PRESENÇA & EQUIPE */}
               <ClasseFiltroBotao
                 id="cls_presenca"
                 label="Presença & Equipe"
@@ -2566,7 +2603,6 @@ export default function App() {
                   </label>
                 </div>
 
-                {/* Períodos prontos + Filtro livre por data (De / Até) */}
                 <div className="border border-slate-200 bg-slate-50/50 p-2.5 space-y-2.5">
                   <span className="text-[11px] font-extrabold uppercase text-slate-800 block">Período das visitas / diárias</span>
                   <div className="flex flex-wrap gap-1.5">
@@ -2587,7 +2623,6 @@ export default function App() {
                     })}
                   </div>
 
-                  {/* Datas livres: De / Até */}
                   <div className="pt-2 border-t border-slate-200 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase text-slate-600">Ou escolha exatamente o intervalo de datas:</span>
@@ -2623,7 +2658,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Mínimo de Diárias na cidade */}
                   <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase text-slate-600">Mínimo de diárias na cidade:</span>
                     <div className="flex flex-wrap gap-1">
@@ -2791,7 +2825,6 @@ export default function App() {
               )}
             </div>
 
-            {/* Etiquetas dos filtros ativos (removíveis com 1 clique) */}
             {etiquetasAtivas.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
                 {etiquetasAtivas.map((et) => (
@@ -2811,35 +2844,76 @@ export default function App() {
         )}
       </header>
 
-      {/* Atalhos rápidos (Círculos + Emendas + Agendas + Leads) */}
+      {/* Atalhos rápidos (SC) */}
       {mostrarBarraFiltros && eleitoral && (
         <BarraAtalhosConversao dados={dadosUnificados} filtros={filtros} setFiltros={setFiltros} />
       )}
 
       {/* ======================= CONTEÚDO PRINCIPAL ======================= */}
       <main>
-        {currentView === 'inicio' && (
-          <InicioDashboard
-            dados={dadosUnificados}
-            filtros={filtros}
-            setFiltros={setFiltros}
-            modoMapa={modoMapa}
-            setModoMapa={setModoMapa}
-            metricaX={metricaX}
-            setMetricaX={setMetricaX}
-            mapGeoJson={mapGeoJson}
-            openEntityFicha={openEntityFicha}
-            irParaTela={(tela) => { setCurrentView(tela); setSelectedEntityFicha(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+        {currentView === 'inicio' && escalaInicio === 'sc' && (
+          <>
+            <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 pt-3 print:hidden">
+              <div className="bg-white border border-slate-300 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-extrabold uppercase text-slate-500">Mapa no Início:</span>
+                  <div className="flex border-2 border-slate-900 bg-white overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setEscalaInicio('sc')}
+                      className="px-3 py-1 text-xs font-extrabold bg-pink-600 text-white"
+                    >
+                      Mapa de Santa Catarina (295 municípios)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setEscalaInicio('floripa'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                      className="px-3 py-1 text-xs font-extrabold text-slate-700 hover:bg-amber-100 border-l border-slate-900"
+                    >
+                      Mapa de Florianópolis (56 bairros)
+                    </button>
+                  </div>
+                </div>
+                <span className="text-[11px] text-slate-500">
+                  Alterne entre o mapa estadual e a análise por bairros REPLAN, distritos, regiões e colégios da capital.
+                </span>
+              </div>
+            </div>
+
+            <InicioDashboard
+              dados={dadosUnificados}
+              filtros={filtros}
+              setFiltros={setFiltros}
+              modoMapa={modoMapa}
+              setModoMapa={setModoMapa}
+              metricaX={metricaX}
+              setMetricaX={setMetricaX}
+              mapGeoJson={mapGeoJson}
+              openEntityFicha={openEntityFicha}
+              irParaTela={(tela) => { setCurrentView(tela); setSelectedEntityFicha(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              recarregarTudo={recarregarTudo}
+              atualizando={atualizandoAlgumaBase}
+            />
+          </>
+        )}
+
+        {currentView === 'inicio' && escalaInicio === 'floripa' && (
+          <FloripaDashboard
+            floripaData={floripaData}
+            floripaGeoJson={floripaGeoJson}
+            floripaStatus={floripaStatus}
+            floripaErro={floripaErro}
+            mobilizacao={mobilizacao}
+            agenda={agenda}
+            leads={leads}
+            emendasTodas={normalizedEmendas}
+            onVoltarSC={() => { setEscalaInicio('sc'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             recarregarTudo={recarregarTudo}
-            atualizando={
-              eleitoralStatus === 'atualizando' ||
-              agendaStatus === 'atualizando' ||
-              leadsStatus === 'atualizando' ||
-              estrategiaStatus === 'atualizando' ||
-              mobilizacaoStatus === 'atualizando'
-            }
+            atualizando={atualizandoAlgumaBase}
+            exportRows={exportRowsToCSV}
           />
         )}
+
         {currentView === 'municipios' && (
           <MunicipiosUnificadosView
             dados={dadosUnificados}
