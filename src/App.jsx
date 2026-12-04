@@ -7,8 +7,12 @@ import { useAgendaData, AgendaPerfil, AgendaStatus } from './agenda.jsx';
 import { useLeadsData, LeadsPerfil, LeadsStatus, LeadsListaView } from './leads.jsx';
 import { DiretorioPsolFaixa } from './diretoriosPsol.jsx';
 import {
+  useEstrategiaData, EstrategiaPerfil, EstrategiaStatus,
+  CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO,
+} from './estrategia.jsx';
+import {
   FILTROS_PADRAO, PERIODOS_AGENDA, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, QUADRANTES_4,
-  calcularPainelUnificado, fmtInt,
+  calcularPainelUnificado, fmtInt, fmtDec, fmtDataBr,
 } from './motorUnificado.js';
 import {
   BarraAtalhosConversao, InicioDashboard, MunicipiosUnificadosView, AgendasListaView,
@@ -349,6 +353,15 @@ const SORTABLE_EMENDAS = [
   { key: 'DATA DO PAGAMENTO', label: 'Data de Pagamento' },
 ];
 
+const OPCOES_MIN_DIARIAS = [
+  { val: 0, label: 'Todas' },
+  { val: 0.5, label: '≥ 0,5' },
+  { val: 1, label: '≥ 1' },
+  { val: 2, label: '≥ 2' },
+  { val: 3, label: '≥ 3' },
+  { val: 5, label: '≥ 5' },
+];
+
 /* =================== componentes externos de filtro ======================= */
 function SubclasseChecklist({ label, options, selected, onChange, placeholder = 'Buscar...' }) {
   const [busca, setBusca] = useState('');
@@ -490,6 +503,7 @@ export default function App() {
   const { eleitoral, status: eleitoralStatus, erro: eleitoralErro, recarregar: recarregarEleitoral } = useEleitoralData();
   const { agenda, status: agendaStatus, erro: agendaErro, recarregar: recarregarAgenda } = useAgendaData();
   const { leads, status: leadsStatus, erro: leadsErro, recarregar: recarregarLeads } = useLeadsData();
+  const { estrategia, status: estrategiaStatus, erro: estrategiaErro, recarregar: recarregarEstrategia } = useEstrategiaData();
 
   useEffect(() => {
     const handleClickOutside = () => setOpenDropdown(null);
@@ -571,11 +585,54 @@ export default function App() {
         eleitoral,
         agenda,
         leads,
+        estrategia,
         filtros,
         modoMapa,
         metricaX,
       }),
-    [normalizedEmendas, eleitoral, agenda, leads, filtros, modoMapa, metricaX]
+    [normalizedEmendas, eleitoral, agenda, leads, estrategia, filtros, modoMapa, metricaX]
+  );
+
+  // Mapa completo sem filtro de território para garantir que a Ficha do Município sempre exiba Estratégia/Diárias/ROI
+  const dadosBaseSemEscopo = useMemo(
+    () =>
+      calcularPainelUnificado({
+        emendasTodas: normalizedEmendas,
+        eleitoral,
+        agenda,
+        leads,
+        estrategia,
+        filtros: {
+          ...FILTROS_PADRAO,
+          baseKey: filtros.baseKey,
+          compKey: filtros.compKey,
+          periodoAgenda: filtros.periodoAgenda,
+          anosAgenda: filtros.anosAgenda,
+          dataAgendaIni: filtros.dataAgendaIni,
+          dataAgendaFim: filtros.dataAgendaFim,
+          apenasPresenciais: filtros.apenasPresenciais,
+          incluirExecDireta: filtros.incluirExecDireta,
+        },
+        modoMapa,
+        metricaX,
+      }),
+    [
+      normalizedEmendas,
+      eleitoral,
+      agenda,
+      leads,
+      estrategia,
+      filtros.baseKey,
+      filtros.compKey,
+      filtros.periodoAgenda,
+      filtros.anosAgenda,
+      filtros.dataAgendaIni,
+      filtros.dataAgendaFim,
+      filtros.apenasPresenciais,
+      filtros.incluirExecDireta,
+      modoMapa,
+      metricaX,
+    ]
   );
 
   const emendasOrdenadas = useMemo(
@@ -700,6 +757,7 @@ export default function App() {
     recarregarEleitoral();
     recarregarAgenda();
     recarregarLeads();
+    recarregarEstrategia();
     try {
       const response = await fetch('/api/emendas');
       if (response.ok) {
@@ -721,6 +779,7 @@ export default function App() {
       recarregarEleitoral();
       recarregarAgenda();
       recarregarLeads();
+      recarregarEstrategia();
       alert('Sincronização concluída com sucesso!');
     } catch (error) {
       console.error('Erro ao sincronizar com proxy interno:', error);
@@ -978,18 +1037,38 @@ export default function App() {
     }
   };
 
+  // Escopo SC / Interior / Florianópolis
+  const escopoAtual = dadosUnificados.escopoFloripa || 'todos';
+  const selecionarEscopo = (escopo) => {
+    setFiltros({
+      recorteFloripa: escopo,
+      excluirFloripa: escopo === 'interior',
+    });
+  };
+
+  const toggleListaFiltro = (campo, val) => {
+    const atual = filtros[campo] || [];
+    setFiltros({ [campo]: atual.includes(val) ? atual.filter((x) => x !== val) : [...atual, val] });
+  };
+
   // Contagens por Classe de filtro + Etiquetas ativas removíveis
   const contTerritorio =
     filtros.regioes.length +
     filtros.associacoes.length +
     filtros.municipios.length +
-    (filtros.excluirFloripa ? 1 : 0) +
-    (filtros.diretorioPsol && filtros.diretorioPsol !== 'todos' ? 1 : 0);
+    (escopoAtual !== 'todos' ? 1 : 0) +
+    (filtros.diretorioPsol && filtros.diretorioPsol !== 'todos' ? 1 : 0) +
+    (filtros.circulos || []).length +
+    (filtros.evolucaoCirculo || []).length;
+
+  const temDataLivre = Boolean(filtros.dataAgendaIni || filtros.dataAgendaFim);
   const contPresenca =
     filtros.articuladores.length +
     filtros.classesAgenda.length +
-    (filtros.periodoAgenda !== FILTROS_PADRAO.periodoAgenda ? 1 : 0) +
+    (filtros.periodoAgenda !== FILTROS_PADRAO.periodoAgenda || temDataLivre ? 1 : 0) +
+    (Number(filtros.minDiarias) > 0 ? 1 : 0) +
     (!filtros.apenasPresenciais ? 1 : 0);
+
   const contEmendas =
     filtros.anosEmenda.length +
     filtros.situacoes.length +
@@ -998,22 +1077,35 @@ export default function App() {
     filtros.temas.length +
     filtros.uos.length +
     (filtros.incluirExecDireta ? 1 : 0);
+
   const contLeads = (filtros.temasLeads || []).length + (filtros.origensLeads || []).length;
   const contEleicoes =
     (filtros.baseKey ? 1 : 0) + (filtros.compKey ? 1 : 0) + (filtros.criterio !== 'media' ? 1 : 0);
 
   const etiquetasAtivas = useMemo(() => {
     const list = [];
-    if (filtros.excluirFloripa) list.push({ id: 'fln', label: 'Só interior (sem Florianópolis)', onRemove: () => setFiltros({ excluirFloripa: false }) });
+    if (escopoAtual === 'interior') list.push({ id: 'fln_int', label: 'Só interior (sem Florianópolis)', onRemove: () => selecionarEscopo('todos') });
+    if (escopoAtual === 'florianopolis') list.push({ id: 'fln_so', label: 'Apenas Florianópolis', onRemove: () => selecionarEscopo('todos') });
     if (filtros.diretorioPsol === 'com') list.push({ id: 'psol_com', label: 'Apenas com diretório PSOL', onRemove: () => setFiltros({ diretorioPsol: 'todos' }) });
     if (filtros.diretorioPsol === 'sem') list.push({ id: 'psol_sem', label: 'Apenas sem diretório PSOL', onRemove: () => setFiltros({ diretorioPsol: 'todos' }) });
+    (filtros.circulos || []).forEach((k) => list.push({ id: `cir_${k}`, label: `Círculo: ${CIRCULOS_TERRITORIAIS[k]?.label || k}`, onRemove: () => setFiltros({ circulos: filtros.circulos.filter((x) => x !== k) }) }));
+    (filtros.evolucaoCirculo || []).forEach((k) => list.push({ id: `evc_${k}`, label: `Estratégia: ${EVOLUCAO_CIRCULO[k]?.label || k}`, onRemove: () => setFiltros({ evolucaoCirculo: filtros.evolucaoCirculo.filter((x) => x !== k) }) }));
     filtros.regioes.forEach((v) => list.push({ id: `reg_${v}`, label: `Região: ${v}`, onRemove: () => setFiltros({ regioes: filtros.regioes.filter((x) => x !== v) }) }));
     filtros.associacoes.forEach((v) => list.push({ id: `ass_${v}`, label: `Associação: ${v.split(' - ')[0]}`, onRemove: () => setFiltros({ associacoes: filtros.associacoes.filter((x) => x !== v) }) }));
     filtros.municipios.forEach((v) => list.push({ id: `mun_${v}`, label: `Cidade: ${v}`, onRemove: () => setFiltros({ municipios: filtros.municipios.filter((x) => x !== v) }) }));
     filtros.articuladores.forEach((v) => list.push({ id: `art_${v}`, label: `Articulador: ${v}`, onRemove: () => setFiltros({ articuladores: filtros.articuladores.filter((x) => x !== v) }) }));
-    if (filtros.periodoAgenda !== FILTROS_PADRAO.periodoAgenda) {
+    if (temDataLivre) {
+      list.push({
+        id: 'per_datas',
+        label: `Datas agenda: ${filtros.dataAgendaIni ? fmtDataBr(filtros.dataAgendaIni) : 'início'} até ${filtros.dataAgendaFim ? fmtDataBr(filtros.dataAgendaFim) : 'hoje'}`,
+        onRemove: () => setFiltros({ periodoAgenda: FILTROS_PADRAO.periodoAgenda, dataAgendaIni: '', dataAgendaFim: '' }),
+      });
+    } else if (filtros.periodoAgenda !== FILTROS_PADRAO.periodoAgenda) {
       const pLabel = PERIODOS_AGENDA.find((p) => p.key === filtros.periodoAgenda)?.label || `Anos: ${filtros.anosAgenda.join(', ')}`;
       list.push({ id: 'per', label: `Agendas: ${pLabel}`, onRemove: () => setFiltros({ periodoAgenda: FILTROS_PADRAO.periodoAgenda, anosAgenda: [] }) });
+    }
+    if (Number(filtros.minDiarias) > 0) {
+      list.push({ id: 'min_dia', label: `Mínimo: ${fmtDec(Number(filtros.minDiarias))} diárias`, onRemove: () => setFiltros({ minDiarias: 0 }) });
     }
     if (!filtros.apenasPresenciais) list.push({ id: 'onl', label: 'Incluindo agendas online', onRemove: () => setFiltros({ apenasPresenciais: true }) });
     filtros.classesAgenda.forEach((v) => list.push({ id: `cls_${v}`, label: `Tipo agenda: ${v}`, onRemove: () => setFiltros({ classesAgenda: filtros.classesAgenda.filter((x) => x !== v) }) }));
@@ -1031,7 +1123,7 @@ export default function App() {
     (filtros.resLeads || []).forEach((k) => list.push({ id: `rl_${k}`, label: `Leads: ${RESULTADOS_LEADS[k]?.label || k}`, onRemove: () => setFiltros({ resLeads: filtros.resLeads.filter((x) => x !== k) }) }));
     if (filtros.quadrante4) list.push({ id: 'q4', label: QUADRANTES_4[filtros.quadrante4]?.label || filtros.quadrante4, onRemove: () => setFiltros({ quadrante4: '' }) });
     return list;
-  }, [filtros]);
+  }, [filtros, escopoAtual, temDataLivre]);
 
   const temAlgumFiltro = Boolean(filtros.busca) || etiquetasAtivas.length > 0 || contEleicoes > 0;
   const mostrarBarraFiltros = ['inicio', 'municipios', 'emendas', 'agendas', 'leads'].includes(currentView);
@@ -1040,7 +1132,7 @@ export default function App() {
   const toggleAnoAgendaCustom = (ano) => {
     const atual = filtros.periodoAgenda === 'custom' ? filtros.anosAgenda : [];
     const prox = atual.includes(ano) ? atual.filter((x) => x !== ano) : [...atual, ano].sort();
-    setFiltros({ periodoAgenda: 'custom', anosAgenda: prox });
+    setFiltros({ periodoAgenda: 'custom', anosAgenda: prox, dataAgendaIni: '', dataAgendaFim: '' });
   };
 
   /* =================== tabela / cards de Emendas ========================== */
@@ -1409,7 +1501,7 @@ export default function App() {
               onClick={() => exportRowsToCSV(rowsExport, 'tabulum_emendas_filtradas.csv')}
               className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100 flex items-center gap-1"
             >
-              <DownloadIcon className="w-3.5 h-3.5" /> CSV
+              <DownloadIcon className="w-3.5 h-3.5" /> CSV ({fmtInt(rowsExport.length)})
             </button>
             <button
               onClick={() => window.print()}
@@ -1583,6 +1675,16 @@ export default function App() {
     const value = selectedEntityFicha ? selectedEntityFicha.value : '';
     const meta = ENTITY_TYPE_META[type] || { label: 'Categoria', plural: 'Categorias', field: type };
 
+    const cidadeDadosFicha = useMemo(() => {
+      if (type !== 'municipio' || !value) return null;
+      const k = chaveMun(value);
+      return (
+        dadosUnificados.cidadesBase.find((c) => c.norm === k) ||
+        dadosBaseSemEscopo.cidadesBase.find((c) => c.norm === k) ||
+        null
+      );
+    }, [type, value, dadosUnificados.cidadesBase, dadosBaseSemEscopo.cidadesBase]);
+
     const baseEntityEmendas = useMemo(() => {
       if (!type || !value) return [];
       const valKey = chaveMun(value);
@@ -1722,6 +1824,15 @@ export default function App() {
             value={value}
             eleitoral={eleitoral}
             openEntityFicha={openEntityFicha}
+          />
+
+          {/* Faixa Estratégica: Círculos Territoriais, Diárias e ROI (Município) */}
+          <EstrategiaPerfil
+            type={type}
+            value={value}
+            cidadeDados={cidadeDadosFicha}
+            anoBase={dadosUnificados.elBase ? dadosUnificados.elBase.ano : '2022'}
+            anoComp={dadosUnificados.elComp ? dadosUnificados.elComp.ano : '2026'}
           />
 
           {baseEntityEmendas.length > 0 && (
@@ -2098,6 +2209,7 @@ export default function App() {
             <EleitoralStatus eleitoral={eleitoral} status={eleitoralStatus} erro={eleitoralErro} recarregar={recarregarEleitoral} />
             <AgendaStatus agenda={agenda} status={agendaStatus} erro={agendaErro} recarregar={recarregarAgenda} />
             <LeadsStatus leads={leads} status={leadsStatus} erro={leadsErro} recarregar={recarregarLeads} />
+            <EstrategiaStatus estrategia={estrategia} status={estrategiaStatus} erro={estrategiaErro} recarregar={recarregarEstrategia} />
             <div className="border border-slate-200 p-5 bg-white">
               <h3 className="text-sm font-bold uppercase text-sky-700 border-b border-slate-200 pb-2 mb-4 flex items-center">
                 <UploadCloudIcon className="h-4 w-4 mr-2" /> Importação CSV Manual (Emendas)
@@ -2314,7 +2426,7 @@ export default function App() {
                 />
               </div>
 
-              {/* CLASSE 1: TERRITÓRIO */}
+              {/* CLASSE 1: TERRITÓRIO (Recorte SC/Interior/Floripa + Círculos + PSOL + Regiões/Cidades) */}
               <ClasseFiltroBotao
                 id="cls_territorio"
                 label="Território"
@@ -2323,20 +2435,53 @@ export default function App() {
                 corAtiva="bg-sky-50 border-sky-600 text-sky-900"
                 isOpen={openDropdown === 'cls_territorio'}
                 onToggle={toggleDropdown}
+                largura="w-[min(94vw,600px)]"
               >
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <span className="text-xs font-extrabold uppercase text-sky-900">Classe: Território</span>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-pink-700 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={filtros.excluirFloripa}
-                      onChange={(e) => setFiltros({ excluirFloripa: e.target.checked })}
-                    />
-                    Só interior (ocultar Florianópolis)
-                  </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                  <span className="text-xs font-extrabold uppercase text-sky-900">Classe: Território & Estratégia</span>
+                  <div className="flex border border-slate-300 bg-white overflow-hidden">
+                    {[
+                      { id: 'todos', label: 'SC Inteira' },
+                      { id: 'interior', label: 'Só Interior' },
+                      { id: 'florianopolis', label: 'Só Floripa' },
+                    ].map((opt, idx) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => selecionarEscopo(opt.id)}
+                        className={`px-2 py-1 text-[11px] font-bold transition-colors ${
+                          idx > 0 ? 'border-l border-slate-200' : ''
+                        } ${escopoAtual === opt.id ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-pink-50'}`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                {/* Filtro discreto de Diretórios Municipais do PSOL */}
+                {/* Círculos Territoriais */}
+                <div className="border border-amber-200 bg-amber-50/50 p-2.5 space-y-2">
+                  <span className="text-[11px] font-extrabold uppercase text-amber-950 block">Círculos Territoriais</span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.values(CIRCULOS_TERRITORIAIS).map((c) => {
+                      const ativo = (filtros.circulos || []).includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => toggleListaFiltro('circulos', c.id)}
+                          className={`px-2.5 py-1 text-[11px] font-bold border transition-colors ${
+                            ativo ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-800 border-slate-300 hover:bg-amber-100'
+                          }`}
+                        >
+                          {c.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Diretório Municipal PSOL */}
                 <div className="border border-purple-200 bg-purple-50/40 p-2.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-extrabold uppercase text-purple-950 flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-purple-900 border-2 border-amber-300 inline-block" />
@@ -2376,7 +2521,7 @@ export default function App() {
                 </div>
               </ClasseFiltroBotao>
 
-              {/* CLASSE 2: PRESENÇA & EQUIPE */}
+              {/* CLASSE 2: PRESENÇA & EQUIPE (Períodos + Datas Livres De/Até + Mínimo de Diárias) */}
               <ClasseFiltroBotao
                 id="cls_presenca"
                 label="Presença & Equipe"
@@ -2385,9 +2530,10 @@ export default function App() {
                 corAtiva="bg-pink-50 border-pink-600 text-pink-900"
                 isOpen={openDropdown === 'cls_presenca'}
                 onToggle={toggleDropdown}
+                largura="w-[min(94vw,600px)]"
               >
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <span className="text-xs font-extrabold uppercase text-pink-800">Classe: Presença & Equipe</span>
+                  <span className="text-xs font-extrabold uppercase text-pink-800">Classe: Presença, Datas & Diárias</span>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -2398,29 +2544,91 @@ export default function App() {
                   </label>
                 </div>
 
-                {/* Período das agendas */}
-                <div className="border border-slate-200 bg-slate-50/50 p-2.5 space-y-2">
-                  <span className="text-[11px] font-extrabold uppercase text-slate-800 block">Período das agendas</span>
+                {/* Períodos prontos + Filtro livre por data (De / Até) */}
+                <div className="border border-slate-200 bg-slate-50/50 p-2.5 space-y-2.5">
+                  <span className="text-[11px] font-extrabold uppercase text-slate-800 block">Período das visitas / diárias</span>
                   <div className="flex flex-wrap gap-1.5">
-                    {PERIODOS_AGENDA.map((p) => (
-                      <button
-                        key={p.key}
-                        type="button"
-                        onClick={() => setFiltros({ periodoAgenda: p.key, anosAgenda: [] })}
-                        className={`px-2.5 py-1 text-xs font-semibold border ${
-                          filtros.periodoAgenda === p.key ? 'bg-pink-600 text-white border-pink-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
+                    {PERIODOS_AGENDA.map((p) => {
+                      const ativo = !temDataLivre && filtros.periodoAgenda === p.key;
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          onClick={() => setFiltros({ periodoAgenda: p.key, anosAgenda: [], dataAgendaIni: '', dataAgendaFim: '' })}
+                          className={`px-2.5 py-1 text-[11px] font-semibold border ${
+                            ativo ? 'bg-pink-600 text-white border-pink-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      );
+                    })}
                   </div>
+
+                  {/* Datas livres: De / Até */}
+                  <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase text-slate-600">Ou escolha exatamente o intervalo de datas:</span>
+                      {temDataLivre && (
+                        <button
+                          type="button"
+                          onClick={() => setFiltros({ periodoAgenda: FILTROS_PADRAO.periodoAgenda, dataAgendaIni: '', dataAgendaFim: '' })}
+                          className="text-[11px] font-bold text-rose-700 hover:underline"
+                        >
+                          limpar datas
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="text-[11px] text-slate-700">
+                        <span className="block font-semibold mb-0.5">De:</span>
+                        <input
+                          type="date"
+                          value={filtros.dataAgendaIni || ''}
+                          onChange={(e) => setFiltros({ periodoAgenda: 'datas', dataAgendaIni: e.target.value, anosAgenda: [] })}
+                          className="w-full px-2 py-1 bg-white border border-slate-300 text-xs focus:outline-none focus:border-pink-600"
+                        />
+                      </label>
+                      <label className="text-[11px] text-slate-700">
+                        <span className="block font-semibold mb-0.5">Até:</span>
+                        <input
+                          type="date"
+                          value={filtros.dataAgendaFim || ''}
+                          onChange={(e) => setFiltros({ periodoAgenda: 'datas', dataAgendaFim: e.target.value, anosAgenda: [] })}
+                          className="w-full px-2 py-1 bg-white border border-slate-300 text-xs focus:outline-none focus:border-pink-600"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Mínimo de Diárias na cidade */}
+                  <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase text-slate-600">Mínimo de diárias na cidade:</span>
+                    <div className="flex flex-wrap gap-1">
+                      {OPCOES_MIN_DIARIAS.map((op) => {
+                        const ativo = Number(filtros.minDiarias || 0) === op.val;
+                        return (
+                          <button
+                            key={op.val}
+                            type="button"
+                            onClick={() => setFiltros({ minDiarias: op.val })}
+                            className={`px-2 py-0.5 text-[11px] font-bold border ${
+                              ativo ? 'bg-pink-600 text-white border-pink-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-pink-50'
+                            }`}
+                          >
+                            {op.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {opcoes.anosAgenda.length > 0 && (
                     <div className="pt-1.5 border-t border-slate-200">
                       <span className="text-[10px] font-bold uppercase text-slate-500 block mb-1">Ou escolher anos específicos:</span>
                       <div className="flex flex-wrap gap-1">
                         {opcoes.anosAgenda.map((ano) => {
-                          const ativo = filtros.periodoAgenda === 'custom' && filtros.anosAgenda.includes(ano);
+                          const ativo = !temDataLivre && filtros.periodoAgenda === 'custom' && filtros.anosAgenda.includes(ano);
                           return (
                             <button
                               key={ano}
@@ -2581,7 +2789,7 @@ export default function App() {
         )}
       </header>
 
-      {/* Atalhos rápidos de conversão (Emendas + Agendas + Leads) */}
+      {/* Atalhos rápidos (Círculos + Emendas + Agendas + Leads) */}
       {mostrarBarraFiltros && eleitoral && (
         <BarraAtalhosConversao dados={dadosUnificados} filtros={filtros} setFiltros={setFiltros} />
       )}
@@ -2601,7 +2809,12 @@ export default function App() {
             openEntityFicha={openEntityFicha}
             irParaTela={(tela) => { setCurrentView(tela); setSelectedEntityFicha(null); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             recarregarTudo={recarregarTudo}
-            atualizando={eleitoralStatus === 'atualizando' || agendaStatus === 'atualizando' || leadsStatus === 'atualizando'}
+            atualizando={
+              eleitoralStatus === 'atualizando' ||
+              agendaStatus === 'atualizando' ||
+              leadsStatus === 'atualizando' ||
+              estrategiaStatus === 'atualizando'
+            }
           />
         )}
         {currentView === 'municipios' && (
