@@ -11,6 +11,9 @@ import {
   CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO,
 } from './estrategia.jsx';
 import {
+  useMobilizacaoData, MobilizacaoPerfil, MobilizacaoStatus, MobilizacaoView,
+} from './mobilizacao.jsx';
+import {
   FILTROS_PADRAO, PERIODOS_AGENDA, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, QUADRANTES_4,
   calcularPainelUnificado, fmtInt, fmtDec, fmtDataBr,
 } from './motorUnificado.js';
@@ -40,6 +43,7 @@ const MapPinIcon = (p) => <Icon {...p} path={<><path d="M20 10c0 6-8 12-8 12s-8-
 const MapIcon = (p) => <Icon {...p} path={<><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></>} />;
 const UserIcon = (p) => <Icon {...p} path={<><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>} />;
 const UsersIcon = (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />;
+const FlagIcon = (p) => <Icon {...p} path={<><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></>} />;
 const TagIcon = (p) => <Icon {...p} path={<><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></>} />;
 const BuildingIcon = (p) => <Icon {...p} path={<><rect width="16" height="20" x="4" y="2" rx="1"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></>} />;
 const LayersIcon = (p) => <Icon {...p} path={<><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>} />;
@@ -475,7 +479,7 @@ export default function App() {
   const [adminPassword, setAdminPassword] = useState('admin');
   const [mapGeoJson, setMapGeoJson] = useState(null);
 
-  // Telas principais: 'inicio' | 'municipios' | 'emendas' | 'agendas' | 'leads' | 'updates' | 'entity' | 'detail' | 'edit' | 'settings'
+  // Telas principais: 'inicio' | 'municipios' | 'emendas' | 'agendas' | 'leads' | 'mobilizacao' | 'updates' | 'entity' | 'detail' | 'edit' | 'settings'
   const [currentView, setCurrentView] = useState('inicio');
   const [viewMode, setViewMode] = useState('table');
   const [selectedEmenda, setSelectedEmenda] = useState(null);
@@ -504,6 +508,7 @@ export default function App() {
   const { agenda, status: agendaStatus, erro: agendaErro, recarregar: recarregarAgenda } = useAgendaData();
   const { leads, status: leadsStatus, erro: leadsErro, recarregar: recarregarLeads } = useLeadsData();
   const { estrategia, status: estrategiaStatus, erro: estrategiaErro, recarregar: recarregarEstrategia } = useEstrategiaData();
+  const { mobilizacao, status: mobilizacaoStatus, erro: mobilizacaoErro, recarregar: recarregarMobilizacao } = useMobilizacaoData();
 
   useEffect(() => {
     const handleClickOutside = () => setOpenDropdown(null);
@@ -758,6 +763,7 @@ export default function App() {
     recarregarAgenda();
     recarregarLeads();
     recarregarEstrategia();
+    recarregarMobilizacao();
     try {
       const response = await fetch('/api/emendas');
       if (response.ok) {
@@ -780,6 +786,7 @@ export default function App() {
       recarregarAgenda();
       recarregarLeads();
       recarregarEstrategia();
+      recarregarMobilizacao();
       alert('Sincronização concluída com sucesso!');
     } catch (error) {
       console.error('Erro ao sincronizar com proxy interno:', error);
@@ -1835,6 +1842,19 @@ export default function App() {
             anoComp={dadosUnificados.elComp ? dadosUnificados.elComp.ano : '2026'}
           />
 
+          {/* Resumo da Mobilização de Rua em Florianópolis (aparece na Ficha de Florianópolis) */}
+          <MobilizacaoPerfil
+            type={type}
+            value={value}
+            mobilizacao={mobilizacao}
+            leads={leads}
+            onAbrirPainel={() => {
+              setSelectedEntityFicha(null);
+              setCurrentView('mobilizacao');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+
           {baseEntityEmendas.length > 0 && (
             <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 border-b border-slate-200 bg-slate-50/50">
               <div className="bg-white border border-slate-200 p-3.5">
@@ -2210,6 +2230,7 @@ export default function App() {
             <AgendaStatus agenda={agenda} status={agendaStatus} erro={agendaErro} recarregar={recarregarAgenda} />
             <LeadsStatus leads={leads} status={leadsStatus} erro={leadsErro} recarregar={recarregarLeads} />
             <EstrategiaStatus estrategia={estrategia} status={estrategiaStatus} erro={estrategiaErro} recarregar={recarregarEstrategia} />
+            <MobilizacaoStatus mobilizacao={mobilizacao} status={mobilizacaoStatus} erro={mobilizacaoErro} recarregar={recarregarMobilizacao} />
             <div className="border border-slate-200 p-5 bg-white">
               <h3 className="text-sm font-bold uppercase text-sky-700 border-b border-slate-200 pb-2 mb-4 flex items-center">
                 <UploadCloudIcon className="h-4 w-4 mr-2" /> Importação CSV Manual (Emendas)
@@ -2278,7 +2299,7 @@ export default function App() {
           <div className="w-1/3 bg-sky-500" />
         </div>
 
-        {/* Linha 1: Marca + 5 Telas Principais + Notificações/Admin */}
+        {/* Linha 1: Marca + 6 Telas Principais + Notificações/Admin */}
         <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
             <div className="flex items-center cursor-pointer group flex-shrink-0" onClick={resetToFrontPage} title="Voltar ao Início e limpar filtros">
@@ -2291,14 +2312,15 @@ export default function App() {
               <span className="font-extrabold text-base tracking-tight text-slate-900 whitespace-nowrap">TABULUM</span>
             </div>
 
-            {/* 5 Telas Principais */}
-            <nav className="flex border border-slate-300 rounded-xs overflow-hidden bg-slate-50">
+            {/* 6 Telas Principais */}
+            <nav className="flex flex-wrap border border-slate-300 rounded-xs overflow-hidden bg-slate-50">
               {[
                 { id: 'inicio', label: 'Início', icon: HomeIcon, cor: 'bg-pink-600 text-white' },
                 { id: 'municipios', label: 'Municípios', icon: MapPinIcon, cor: 'bg-sky-700 text-white' },
                 { id: 'emendas', label: 'Emendas', icon: TableIcon, cor: 'bg-slate-900 text-white' },
                 { id: 'agendas', label: 'Agendas', icon: CalendarIcon, cor: 'bg-amber-300 text-slate-900' },
                 { id: 'leads', label: 'Leads', icon: UsersIcon, cor: 'bg-sky-600 text-white' },
+                { id: 'mobilizacao', label: 'Mobilização', icon: FlagIcon, cor: 'bg-rose-700 text-white' },
               ].map((tab, i) => {
                 const TabIcon = tab.icon;
                 const ativo = currentView === tab.id;
@@ -2813,7 +2835,8 @@ export default function App() {
               eleitoralStatus === 'atualizando' ||
               agendaStatus === 'atualizando' ||
               leadsStatus === 'atualizando' ||
-              estrategiaStatus === 'atualizando'
+              estrategiaStatus === 'atualizando' ||
+              mobilizacaoStatus === 'atualizando'
             }
           />
         )}
@@ -2838,6 +2861,17 @@ export default function App() {
             dados={dadosUnificados}
             leads={leads}
             openEntityFicha={openEntityFicha}
+            exportRows={exportRowsToCSV}
+          />
+        )}
+        {currentView === 'mobilizacao' && (
+          <MobilizacaoView
+            mobilizacao={mobilizacao}
+            status={mobilizacaoStatus}
+            erro={mobilizacaoErro}
+            recarregar={recarregarMobilizacao}
+            leads={leads}
+            eleitoral={eleitoral}
             exportRows={exportRowsToCSV}
           />
         )}
