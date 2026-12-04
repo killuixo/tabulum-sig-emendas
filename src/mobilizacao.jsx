@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { norm } from './eleitoral.jsx';
 import { fmtInt, fmtPct, fmtDataBr } from './motorUnificado.js';
+import { useFonteDados } from './useFonteDados.js';
 
 /* ==========================================================================
    TABULUM — Módulo de Mobilização (Florianópolis — Bairros REPLAN)
@@ -79,42 +80,14 @@ export function prepararMobilizacao(payload) {
 }
 
 export function useMobilizacaoData() {
-  const [state, setState] = useState({ status: 'loading', payload: null, erro: '' });
-
-  const carregar = useCallback(async () => {
-    setState((s) => ({ ...s, status: s.payload ? 'atualizando' : 'loading', erro: '' }));
-    try {
-      const r = await fetch('/api/mobilizacao');
-      if (!r.ok) {
-        let msg = '';
-        try { msg = (await r.json()).erro || ''; } catch (e) { /* sem JSON */ }
-        throw new Error(msg || `HTTP ${r.status}`);
-      }
-      const payload = await r.json();
-      if (!payload || !Array.isArray(payload.acoes)) {
-        throw new Error('Resposta inesperada da planilha de mobilização');
-      }
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (e) { /* opcional */ }
-      setState({ status: 'ok', payload, erro: '' });
-    } catch (e) {
-      setState((s) => ({
-        status: s.payload ? 'ok-cache' : 'erro',
-        payload: s.payload,
-        erro: String((e && e.message) || e),
-      }));
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const c = localStorage.getItem(CACHE_KEY);
-      if (c) setState({ status: 'atualizando', payload: JSON.parse(c), erro: '' });
-    } catch (e) { /* ignora cache inválido */ }
-    carregar();
-  }, [carregar]);
-
-  const mobilizacao = useMemo(() => prepararMobilizacao(state.payload), [state.payload]);
-  return { mobilizacao, status: state.status, erro: state.erro, recarregar: carregar };
+  const { payload, status, erro, recarregar } = useFonteDados({
+    url: '/api/mobilizacao',
+    chaveCache: CACHE_KEY,
+    validar: (p) => Array.isArray(p.acoes),
+    msgInvalida: 'Resposta inesperada da planilha de mobilização',
+  });
+  const mobilizacao = useMemo(() => prepararMobilizacao(payload), [payload]);
+  return { mobilizacao, status, erro, recarregar };
 }
 
 /* --------------------- agregação por bairro / distrito / região ----------- */
