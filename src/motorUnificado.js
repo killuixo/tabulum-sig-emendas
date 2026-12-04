@@ -2,9 +2,9 @@ import { norm, tituloMunicipio, chavesPadrao, RESULTADOS } from './eleitoral.jsx
 import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
 
 /* ==========================================================================
-   TABULUM — Motor Unificado (Emendas × Agendas × Leads × Diretórios PSOL × Votos)
-   Sem dados sensíveis. Toda a lógica de cruzamento, matriz 3×3, regiões,
-   articuladores, leads anonimizados e tradução em linguagem natural fica aqui.
+   TABULUM — Motor Unificado
+   (Emendas × Agendas/Diárias × Leads × Círculos Territoriais × ROI × PSOL × Votos)
+   Sem dados sensíveis. Linguagem natural voltada para decisão estratégica.
    ========================================================================== */
 
 /* ------------------------------ formatadores ------------------------------ */
@@ -28,6 +28,11 @@ export const fmtHoras = (h) =>
   h === null || h === undefined || !Number.isFinite(h)
     ? '—'
     : `${h.toLocaleString('pt-BR', { minimumFractionDigits: h > 0 && h < 10 ? 1 : 0, maximumFractionDigits: 1 })}h`;
+
+export const fmtDiarias = (d) =>
+  d === null || d === undefined || !Number.isFinite(d)
+    ? '—'
+    : `${d.toLocaleString('pt-BR', { minimumFractionDigits: d % 1 !== 0 ? 1 : 0, maximumFractionDigits: 1 })}`;
 
 export const fmtPct = (n, d = 1) =>
   n === null || n === undefined || !Number.isFinite(n)
@@ -72,18 +77,125 @@ export function compararValores(va, vb, dir = 'desc') {
   return dir === 'asc' ? cmp : -cmp;
 }
 
+/* --------------------- círculos territoriais e evolução ------------------- */
+export const CIRCULOS_META = {
+  consolidacao: {
+    id: 'consolidacao',
+    nivel: 2,
+    label: 'Consolidação',
+    faixa: '> 400 votos',
+    cor: '#db2777',
+    texto: '#ffffff',
+    badge: 'bg-pink-600 text-white',
+    desc: 'Onde já tínhamos base acima de 400 votos e o objetivo era consolidar e fidelizar.',
+  },
+  expansao: {
+    id: 'expansao',
+    nivel: 1,
+    label: 'Expansão',
+    faixa: '100 a 400 votos',
+    cor: '#f59e0b',
+    texto: '#0f172a',
+    badge: 'bg-amber-300 text-slate-900',
+    desc: 'Onde já tínhamos entrada (100 a 400 votos ou aposta estratégica) para ampliar raízes.',
+  },
+  semeadura: {
+    id: 'semeadura',
+    nivel: 0,
+    label: 'Semeadura',
+    faixa: '< 100 votos',
+    cor: '#0284c7',
+    texto: '#ffffff',
+    badge: 'bg-sky-600 text-white',
+    desc: 'Cidades com menos de 100 votos na eleição anterior onde buscamos semear a candidatura.',
+  },
+};
+
+export const STATUS_CIRCULO = {
+  floresceu: {
+    id: 'floresceu',
+    label: 'Consolidação floresceu',
+    cor: '#db2777',
+    texto: '#ffffff',
+    badge: 'bg-pink-600 text-white',
+    desc: 'Cidade de Consolidação (>400 votos) que seguiu crescendo na eleição seguinte.',
+  },
+  virou_consolidacao: {
+    id: 'virou_consolidacao',
+    label: 'Virou Consolidação',
+    cor: '#be123c',
+    texto: '#ffffff',
+    badge: 'bg-rose-700 text-white',
+    desc: 'Era Expansão ou Semeadura e rompeu a barreira dos 400 votos.',
+  },
+  germinou_subiu: {
+    id: 'germinou_subiu',
+    label: 'Germinou → Expansão',
+    cor: '#0284c7',
+    texto: '#ffffff',
+    badge: 'bg-sky-700 text-white',
+    desc: 'Era Semeadura (<100 votos) e alcançou 100+ votos, subindo para Expansão.',
+  },
+  expandiu: {
+    id: 'expandiu',
+    label: 'Raízes expandiram',
+    cor: '#f59e0b',
+    texto: '#0f172a',
+    badge: 'bg-amber-300 text-slate-900',
+    desc: 'Cidade de Expansão que cresceu em votos e fortaleceu a base local.',
+  },
+  germinou: {
+    id: 'germinou',
+    label: 'Semente germinou',
+    cor: '#38bdf8',
+    texto: '#082f49',
+    badge: 'bg-sky-200 text-sky-950',
+    desc: 'Cidade de Semeadura que aumentou a votação (ou saiu do zero).',
+  },
+  atencao: {
+    id: 'atencao',
+    label: 'Precisa atenção',
+    cor: '#cbd5e1',
+    texto: '#334155',
+    badge: 'bg-slate-200 text-slate-700',
+    desc: 'Ficou estável ou teve queda de votos em relação à eleição de partida.',
+  },
+};
+
+export function classificarCirculoPorVoto(votos) {
+  const v = Number(votos) || 0;
+  if (v > 400) return 'consolidacao';
+  if (v >= 100) return 'expansao';
+  return 'semeadura';
+}
+
+function normalizarCirculoPlanilha(txt) {
+  const n = norm(txt);
+  if (!n) return '';
+  if (n.includes('CONSOLIDACAO')) return 'consolidacao';
+  if (n.includes('EXPANSAO')) return 'expansao';
+  if (n.includes('SEMEADURA')) return 'semeadura';
+  return '';
+}
+
 /* --------------------- constantes de filtros e modos ---------------------- */
 export const FILTROS_PADRAO = {
   // Território
   regioes: [],
   associacoes: [],
   municipios: [],
-  excluirFloripa: false,
-  diretorioPsol: 'todos', // 'todos' | 'com' | 'sem'
+  recorteFloripa: 'todos', // 'todos' (SC Inteira) | 'interior' (Sem Floripa) | 'floripa' (Apenas Floripa)
+  excluirFloripa: false,   // compatibilidade
+  diretorioPsol: 'todos',  // 'todos' | 'com' | 'sem'
+  circulos: [],            // ['consolidacao', 'expansao', 'semeadura']
+  statusCirculo: [],       // ['floresceu', 'virou_consolidacao', ...]
   // Presença & Equipe
   articuladores: [],
-  periodoAgenda: '2023_2026', // '2023_2026' | '2025_2026' | '2019_2022' | 'todos' | 'custom'
+  periodoAgenda: '2023_2026', // '2023_2026' | 'campanha_2026' | 'pre_campanha_2026' | 'fev23_dez25' | '2025_2026' | '2019_2022' | 'todos' | 'custom' | 'datas'
   anosAgenda: [],
+  dataIniAgenda: '',       // YYYY-MM-DD
+  dataFimAgenda: '',       // YYYY-MM-DD
+  faixaDiarias: 'todos',   // 'todos' | 'com' | '2mais' | '5mais' | 'sem'
   classesAgenda: [],
   apenasPresenciais: true,
   // Emendas
@@ -111,16 +223,22 @@ export const FILTROS_PADRAO = {
 
 export const PERIODOS_AGENDA = [
   { key: '2023_2026', label: 'Mandato atual (2023–2026)', anos: ['2023', '2024', '2025', '2026'] },
-  { key: '2025_2026', label: 'Pré-eleição (2025–2026)', anos: ['2025', '2026'] },
+  { key: 'campanha_2026', label: 'Campanha 2026 (ago–out)', inicio: '2026-08-01', fim: '2026-10-31' },
+  { key: 'pre_campanha_2026', label: 'Pré-campanha 2026 (jan–jul)', inicio: '2026-01-01', fim: '2026-07-31' },
+  { key: 'fev23_dez25', label: 'Fev/2023 a Dez/2025 (planilha)', inicio: '2023-02-01', fim: '2025-12-31' },
+  { key: '2025_2026', label: 'Biênio 2025–2026', anos: ['2025', '2026'] },
   { key: '2019_2022', label: 'Ciclo anterior (2019–2022)', anos: ['2019', '2020', '2021', '2022'] },
   { key: 'todos', label: 'Histórico completo', anos: null },
 ];
 
 export const MODOS_MAPA = [
+  { key: 'matriz_circulos', label: 'Círculos × Votos', tipo: 'matriz', campoY: 'circuloNivel', labelY: 'círculo', tituloY: 'Círculo Territorial', fmtY: (v) => (v >= 2 ? 'Consolidação' : v >= 1 ? 'Expansão' : 'Semeadura') },
+  { key: 'matriz_diarias', label: 'Diárias × Votos', tipo: 'matriz', campoY: 'diariasAgenda', labelY: 'diárias', tituloY: 'Diárias na Cidade (Agenda)', fmtY: fmtDiarias },
   { key: 'matriz_agendas', label: 'Agendas × Votos', tipo: 'matriz', campoY: 'agendas', labelY: 'agendas', tituloY: 'Visitas / Agendas', fmtY: fmtInt },
   { key: 'matriz_emendas', label: 'Emendas × Votos', tipo: 'matriz', campoY: 'emendas', labelY: 'emendas', tituloY: 'Valor em Emendas', fmtY: fmtBRLCompact },
   { key: 'matriz_leads', label: 'Leads × Votos', tipo: 'matriz', campoY: 'leads', labelY: 'leads', tituloY: 'Leads Cadastrados', fmtY: fmtInt },
   { key: 'matriz_combinado', label: 'Atuação Total × Votos', tipo: 'matriz', campoY: 'indice', labelY: 'atuação', tituloY: 'Atuação Total (Agenda + Emenda + Leads)', fmtY: (v) => `${Math.round(v)} pts` },
+  { key: 'evolucao_estrategia', label: 'Resultado da Estratégia', tipo: 'estrategia' },
   { key: 'conv_emendas', label: 'Conversão das Emendas', tipo: 'emendas' },
   { key: 'conv_agendas', label: 'Conversão das Agendas', tipo: 'agendas' },
   { key: 'conv_leads', label: 'Conversão dos Leads', tipo: 'leads' },
@@ -251,57 +369,57 @@ export const QUADRANTES_4 = {
 export const MATRIZ_3X3 = {
   '2_0': {
     id: '2_0', y: 2, x: 0, cor: '#f9a8d4', texto: '#831843',
-    titulo: 'Muita atuação, poucos votos',
+    titulo: 'Faixa alta no eixo vertical, poucos votos',
     curto: 'Esforço a converter',
-    desc: 'Recebeu bastante atenção/contatos do mandato, mas a votação ainda é baixa ou caiu. Vale conversar com as lideranças locais.',
+    desc: 'Está no topo em atuação ou círculo de base, mas o desempenho eleitoral ficou abaixo do esperado. Vale revisar a articulação local.',
   },
   '2_1': {
     id: '2_1', y: 2, x: 1, cor: '#f43f5e', texto: '#ffffff',
-    titulo: 'Muita atuação, voto intermediário',
-    curto: 'Em crescimento',
-    desc: 'Base forte com votação intermediária. Bom terreno para consolidar e chegar ao topo.',
+    titulo: 'Faixa alta, resultado intermediário',
+    curto: 'Em consolidação',
+    desc: 'Base forte ou muita atuação com desempenho intermediário nas urnas. Bom terreno para consolidar.',
   },
   '2_2': {
     id: '2_2', y: 2, x: 2, cor: '#db2777', texto: '#ffffff',
-    titulo: 'Muita atuação e muitos votos',
-    curto: 'Polo forte',
-    desc: 'Cidades onde há forte trabalho/mobilização do mandato e grande resposta nas urnas. Núcleo principal da base.',
+    titulo: 'Faixa alta e melhor resultado nas urnas',
+    curto: 'Jardim florido (polo forte)',
+    desc: 'Núcleo principal do mandato: combina presença/base forte com ótima resposta eleitoral.',
   },
   '1_0': {
     id: '1_0', y: 1, x: 0, cor: '#fef08a', texto: '#713f12',
-    titulo: 'Atuação média, poucos votos',
-    curto: 'Início de trabalho',
-    desc: 'Atuação ou base moderada com votação ainda inicial.',
+    titulo: 'Faixa média, poucos votos',
+    curto: 'Precisa regar',
+    desc: 'Atuação moderada ou círculo de Expansão com resposta eleitoral ainda tímida.',
   },
   '1_1': {
     id: '1_1', y: 1, x: 1, cor: '#facc15', texto: '#422006',
-    titulo: 'Atuação média e voto médio',
-    curto: 'Faixa intermediária',
-    desc: 'Municípios no meio da tabela tanto em atuação quanto em votos.',
+    titulo: 'Faixa média e resultado médio',
+    curto: 'Crescimento equilibrado',
+    desc: 'Municípios no meio da tabela nos dois critérios.',
   },
   '1_2': {
     id: '1_2', y: 1, x: 2, cor: '#f59e0b', texto: '#ffffff',
-    titulo: 'Atuação média, muitos votos',
+    titulo: 'Faixa média, ótimo resultado nas urnas',
     curto: 'Ótimo retorno',
-    desc: 'Responde muito bem em votos mesmo com atuação moderada. Vale reforçar a presença.',
+    desc: 'Responde muito bem em votos mesmo com atuação moderada ou partindo da Expansão. Vale reforçar presença.',
   },
   '0_0': {
     id: '0_0', y: 0, x: 0, cor: '#bae6fd', texto: '#0c4a6e',
-    titulo: 'Pouca atuação e poucos votos',
+    titulo: 'Faixa inicial e poucos votos',
     curto: 'Baixa presença',
-    desc: 'Território com pouca ou nenhuma atuação registrada e votação baixa.',
+    desc: 'Território de Semeadura ou pouca atuação registrada e votação inicial.',
   },
   '0_1': {
     id: '0_1', y: 0, x: 1, cor: '#38bdf8', texto: '#082f49',
-    titulo: 'Pouca atuação, voto intermediário',
-    curto: 'Voto espontâneo',
-    desc: 'Já tem votos sem grande atuação registrada. Boa oportunidade para visita e captação.',
+    titulo: 'Faixa inicial, resultado intermediário',
+    curto: 'Germinando bem',
+    desc: 'Mesmo com pouca atuação ou partindo da Semeadura, já respondeu bem nas urnas.',
   },
   '0_2': {
     id: '0_2', y: 0, x: 2, cor: '#0284c7', texto: '#ffffff',
-    titulo: 'Pouca atuação, muitos votos',
-    curto: 'Base orgânica (prioridade!)',
-    desc: 'Votação alta mesmo sem visita, emenda ou base de leads proporcional. Prioridade para fortalecer vínculo.',
+    titulo: 'Faixa inicial, alto resultado nas urnas',
+    curto: 'Destaque orgânico (prioridade!)',
+    desc: 'Grande resposta nas urnas mesmo partindo da Semeadura ou sem atuação proporcional. Prioridade para fortalecer vínculo.',
   },
 };
 
@@ -454,24 +572,50 @@ function nomeMaisBonito(atual, novo) {
   return atual;
 }
 
+function resumirRoi(lista) {
+  const emendas = lista.reduce((s, r) => s + r.emendas, 0);
+  const vBase = lista.reduce((s, r) => s + r.vBase, 0);
+  const vComp = lista.reduce((s, r) => s + r.vComp, 0);
+  const delta = vComp - vBase;
+  return {
+    cidades: lista.length,
+    comEmenda: lista.filter((r) => r.emendas > 0).length,
+    emendas,
+    vBase,
+    vComp,
+    delta,
+    roiBase: vBase > 0 && emendas > 0 ? emendas / vBase : null,
+    roiComp: vComp > 0 && emendas > 0 ? emendas / vComp : null,
+    roiGanho: delta > 0 && emendas > 0 ? emendas / delta : null,
+  };
+}
+
 /* --------------------- motor principal de cruzamento ---------------------- */
 export function calcularPainelUnificado({
   emendasTodas = [],
   eleitoral = null,
   agenda = null,
   leads = null,
+  estrategia = null,
   filtros = FILTROS_PADRAO,
   modoMapa = 'matriz_agendas',
   metricaX = 'vComp',
 }) {
   const f = { ...FILTROS_PADRAO, ...filtros };
+  const recorteFloripa =
+    f.recorteFloripa && f.recorteFloripa !== 'todos'
+      ? f.recorteFloripa
+      : f.excluirFloripa
+      ? 'interior'
+      : 'todos';
+
   const pad = eleitoral && eleitoral.eleicoes.length ? chavesPadrao(eleitoral) : { baseKey: '', compKey: '' };
   const baseKey = f.baseKey || pad.baseKey;
   const compKey = f.compKey || pad.compKey;
   const elBase = eleitoral ? eleitoral.eleicoes.find((e) => e.key === baseKey) || null : null;
   const elComp = eleitoral ? eleitoral.eleicoes.find((e) => e.key === compKey) || null : null;
 
-  // Mapas auxiliares de região/associação (prioridade para a planilha de votos que cobre os 295 municípios)
+  // Mapas auxiliares de região/associação
   const regiaoMap = new Map();
   const assocMap = new Map();
   const contRegEmenda = new Map();
@@ -504,11 +648,21 @@ export function calcularPainelUnificado({
   const temasLeadSet = new Set(f.temasLeads || []);
   const origensLeadSet = new Set(f.origensLeads || []);
   const dirFiltro = f.diretorioPsol || 'todos';
+  const circSet = new Set(f.circulos || []);
+  const statusCircSet = new Set(f.statusCirculo || []);
+  const faixaDiarias = f.faixaDiarias || 'todos';
   const buscaNorm = norm(f.busca);
   const buscaLower = String(f.busca || '').trim().toLowerCase();
 
-  const passaTerritorio = (k, regFallback = '') => {
-    if (f.excluirFloripa && k === 'FLORIANOPOLIS') return false;
+  const passaFloripa = (k, ignorarRecorte = false) => {
+    if (ignorarRecorte) return true;
+    if (recorteFloripa === 'interior' && k === 'FLORIANOPOLIS') return false;
+    if (recorteFloripa === 'floripa' && k !== 'FLORIANOPOLIS') return false;
+    return true;
+  };
+
+  const passaTerritorio = (k, regFallback = '', ignorarRecorte = false) => {
+    if (!passaFloripa(k, ignorarRecorte)) return false;
     if (dirFiltro === 'com' && !DIRETORIO_POR_NORM.has(k)) return false;
     if (dirFiltro === 'sem' && DIRETORIO_POR_NORM.has(k)) return false;
     if (mSet.size && !mSet.has(k)) return false;
@@ -519,37 +673,49 @@ export function calcularPainelUnificado({
     return true;
   };
 
-  // 1) Filtragem das EMENDAS
-  const emendasBase = (emendasTodas || []).filter((e) => {
-    const k = norm(e['MUNICÍPIO']);
-    if (k && !SEM_MUNICIPIO.has(k)) {
-      if (!passaTerritorio(k, e.REGIÃO)) return false;
-    } else if (dirFiltro === 'com') {
-      return false;
-    }
-    if (f.excluirFloripa && k === 'FLORIANOPOLIS') return false;
-    if (mSet.size && !mSet.has(k)) return false;
-    if (rSet.size && !rSet.has(norm(regiaoMap.get(k) || e.REGIÃO || ''))) return false;
-    if (aSet.size && !aSet.has(norm(assocMap.get(k) || ''))) return false;
+  // Helper de filtragem de Emendas (usado tanto com recorte Floripa quanto sem ele para o comparativo de ROI)
+  const filtrarEmendasLista = (ignorarRecorte = false) =>
+    (emendasTodas || []).filter((e) => {
+      const k = norm(e['MUNICÍPIO']);
+      if (k && !SEM_MUNICIPIO.has(k)) {
+        if (!passaTerritorio(k, e.REGIÃO, ignorarRecorte)) return false;
+      } else if (dirFiltro === 'com' || (!ignorarRecorte && recorteFloripa === 'floripa')) {
+        return false;
+      }
+      if (!passaFloripa(k, ignorarRecorte)) return false;
+      if (mSet.size && !mSet.has(k)) return false;
+      if (rSet.size && !rSet.has(norm(regiaoMap.get(k) || e.REGIÃO || ''))) return false;
+      if (aSet.size && !aSet.has(norm(assocMap.get(k) || ''))) return false;
 
-    if (artSet.size && !artSet.has(norm(e.ARTICULADOR))) return false;
-    if (f.anosEmenda.length && !f.anosEmenda.includes(String(e.ANO || '').trim())) return false;
-    if (f.situacoes.length && !f.situacoes.includes(e.SITUAÇÃO)) return false;
-    if (f.modalidades.length && !f.modalidades.includes(e.MODALIDADE)) return false;
-    if (f.entidades.length && !f.entidades.includes(e['RAZÃO SOCIAL'])) return false;
-    if (f.temas.length && !f.temas.includes(e.TEMA)) return false;
-    if (f.uos.length && !f.uos.includes(e['UNIDADE ORÇAMENTÁRIA'])) return false;
-    if (buscaLower && !JSON.stringify(e).toLowerCase().includes(buscaLower)) return false;
-    return true;
-  });
+      if (artSet.size && !artSet.has(norm(e.ARTICULADOR))) return false;
+      if (f.anosEmenda.length && !f.anosEmenda.includes(String(e.ANO || '').trim())) return false;
+      if (f.situacoes.length && !f.situacoes.includes(e.SITUAÇÃO)) return false;
+      if (f.modalidades.length && !f.modalidades.includes(e.MODALIDADE)) return false;
+      if (f.entidades.length && !f.entidades.includes(e['RAZÃO SOCIAL'])) return false;
+      if (f.temas.length && !f.temas.includes(e.TEMA)) return false;
+      if (f.uos.length && !f.uos.includes(e['UNIDADE ORÇAMENTÁRIA'])) return false;
+      if (buscaLower && !JSON.stringify(e).toLowerCase().includes(buscaLower)) return false;
+      return true;
+    });
+
+  // 1) Filtragem das EMENDAS
+  const emendasBase = filtrarEmendasLista(false);
+  const emendasSemRecorte = filtrarEmendasLista(true);
 
   const isExecDireta = (e) => /execu[cç][aã]o direta/i.test(String(e.MODALIDADE || ''));
   const emendasCruzamento = f.incluirExecDireta ? emendasBase : emendasBase.filter((e) => !isExecDireta(e));
+  const emendasCruzSemRecorte = f.incluirExecDireta ? emendasSemRecorte : emendasSemRecorte.filter((e) => !isExecDireta(e));
 
-  // 2) Filtragem das AGENDAS
+  // 2) Filtragem das AGENDAS (suporta presets por ano, presets por data exata e intervalo livre De/Até)
   const periodoInfo = PERIODOS_AGENDA.find((p) => p.key === f.periodoAgenda);
+  const usandoDatasLivres = f.periodoAgenda === 'datas' || Boolean(f.dataIniAgenda || f.dataFimAgenda);
+  const dataIniEfetiva = usandoDatasLivres ? (f.dataIniAgenda || '') : (periodoInfo && periodoInfo.inicio) || '';
+  const dataFimEfetiva = usandoDatasLivres ? (f.dataFimAgenda || '') : (periodoInfo && periodoInfo.fim) || '';
+
   const anosAgendaAtivos = new Set(
-    f.periodoAgenda === 'custom'
+    dataIniEfetiva || dataFimEfetiva
+      ? []
+      : f.periodoAgenda === 'custom'
       ? (f.anosAgenda.length ? f.anosAgenda : (agenda ? agenda.anos : []))
       : periodoInfo && periodoInfo.anos
       ? periodoInfo.anos
@@ -559,14 +725,18 @@ export function calcularPainelUnificado({
   );
 
   const agendasBase = (agenda ? agenda.eventos : []).filter((ev) => {
-    if (anosAgendaAtivos.size && !anosAgendaAtivos.has(ev.ano)) return false;
+    const dt = String(ev.data || '').slice(0, 10);
+    if (dataIniEfetiva && (!dt || dt < dataIniEfetiva)) return false;
+    if (dataFimEfetiva && (!dt || dt > dataFimEfetiva)) return false;
+    if (!dataIniEfetiva && !dataFimEfetiva && anosAgendaAtivos.size && !anosAgendaAtivos.has(ev.ano)) return false;
+
     if (f.apenasPresenciais && ev.online) return false;
     if (clsSet.size && !clsSet.has(ev.classe)) return false;
     if (artSet.size && !artSet.has(norm(ev.articulador))) return false;
 
     if (ev.norm) {
       if (!passaTerritorio(ev.norm)) return false;
-    } else if (mSet.size || rSet.size || aSet.size || dirFiltro === 'com') {
+    } else if (mSet.size || rSet.size || aSet.size || dirFiltro === 'com' || recorteFloripa === 'floripa') {
       return false;
     }
 
@@ -587,7 +757,7 @@ export function calcularPainelUnificado({
     if (origensLeadSet.size && !origensLeadSet.has(g.origem)) return false;
     if (g.norm) {
       if (!passaTerritorio(g.norm)) return false;
-    } else if (mSet.size || rSet.size || aSet.size || dirFiltro === 'com') {
+    } else if (mSet.size || rSet.size || aSet.size || dirFiltro === 'com' || recorteFloripa === 'floripa') {
       return false;
     }
     if (buscaNorm) {
@@ -602,601 +772,65 @@ export function calcularPainelUnificado({
   });
 
   // 4) Agregação por Município
-  const emMap = new Map();
-  const semMunEmendas = { qtd: 0, total: 0, pago: 0 };
-  emendasCruzamento.forEach((e) => {
-    const k = norm(e['MUNICÍPIO']);
-    const total = parseCurrency(e.TOTAL);
-    const pago = parseCurrency(e.PAGO);
-    if (!k || SEM_MUNICIPIO.has(k)) {
-      semMunEmendas.qtd++;
-      semMunEmendas.total += total;
-      semMunEmendas.pago += pago;
-      return;
-    }
-    let g = emMap.get(k);
-    if (!g) {
-      g = { nome: String(e['MUNICÍPIO']).trim(), qtd: 0, total: 0, pago: 0, arts: new Map(), porAno: {} };
-      emMap.set(k, g);
-    }
-    g.qtd += 1;
-    g.total += total;
-    g.pago += pago;
-    const ano = String(e.ANO || '').trim();
-    if (ano) {
-      const pa = g.porAno[ano] || (g.porAno[ano] = { qtd: 0, total: 0, pago: 0 });
-      pa.qtd += 1;
-      pa.total += total;
-      pa.pago += pago;
-    }
-    if (e.ARTICULADOR) {
-      const ak = norm(e.ARTICULADOR);
-      if (ak) g.arts.set(ak, nomeMaisBonito(g.arts.get(ak), String(e.ARTICULADOR).trim()));
-    }
-  });
+  const agregarEmendas = (lista) => {
+    const mp = new Map();
+    const semMun = { qtd: 0, total: 0, pago: 0 };
+    lista.forEach((e) => {
+      const k = norm(e['MUNICÍPIO']);
+      const total = parseCurrency(e.TOTAL);
+      const pago = parseCurrency(e.PAGO);
+      if (!k || SEM_MUNICIPIO.has(k)) {
+        semMun.qtd++;
+        semMun.total += total;
+        semMun.pago += pago;
+        return;
+      }
+      let g = mp.get(k);
+      if (!g) {
+        g = { nome: String(e['MUNICÍPIO']).trim(), qtd: 0, total: 0, pago: 0, arts: new Map(), porAno: {} };
+        mp.set(k, g);
+      }
+      g.qtd += 1;
+      g.total += total;
+      g.pago += pago;
+      const ano = String(e.ANO || '').trim();
+      if (ano) {
+        const pa = g.porAno[ano] || (g.porAno[ano] = { qtd: 0, total: 0, pago: 0 });
+        pa.qtd += 1;
+        pa.total += total;
+        pa.pago += pago;
+      }
+      if (e.ARTICULADOR) {
+        const ak = norm(e.ARTICULADOR);
+        if (ak) g.arts.set(ak, nomeMaisBonito(g.arts.get(ak), String(e.ARTICULADOR).trim()));
+      }
+    });
+    return { mp, semMun };
+  };
 
+  const { mp: emMap, semMun: semMunEmendas } = agregarEmendas(emendasCruzamento);
+  const { mp: emMapSemRecorte } = agregarEmendas(emendasCruzSemRecorte);
+
+  // Agendas + cálculo automático de Diárias por cidade e dia presencial
   const agMap = new Map();
   const hojeIso = new Date().toISOString().slice(0, 10);
   agendasBase.forEach((ev) => {
     if (!ev.norm) return;
     let g = agMap.get(ev.norm);
     if (!g) {
-      g = { nome: ev.municipio, qtd: 0, presenciais: 0, horas: 0, ultimaVisita: '', arts: new Map(), porAno: {} };
+      g = {
+        nome: ev.municipio,
+        qtd: 0,
+        presenciais: 0,
+        horas: 0,
+        ultimaVisita: '',
+        arts: new Map(),
+        porAno: {},
+        diasPresenciais: new Map(), // 'YYYY-MM-DD' -> { mins, n }
+      };
       agMap.set(ev.norm, g);
     }
     g.qtd += 1;
-    if (!ev.online) g.presenciais += 1;
-    g.horas += ev.horas;
-    if (ev.data <= hojeIso && (!g.ultimaVisita || ev.data > g.ultimaVisita)) g.ultimaVisita = ev.data;
-    if (ev.ano) g.porAno[ev.ano] = (g.porAno[ev.ano] || 0) + 1;
-    if (ev.articulador) {
-      const ak = norm(ev.articulador);
-      if (ak) g.arts.set(ak, nomeMaisBonito(g.arts.get(ak), ev.articulador));
-    }
-  });
-
-  const scSet = eleitoral ? new Set(eleitoral.porNorm.keys()) : new Set();
-  const ldMap = new Map();
-  let leadsForaSC = 0;
-  let leadsSemCidade = 0;
-
-  leadsBase.forEach((g) => {
-    if (!g.norm) {
-      leadsSemCidade += g.qtd;
-      return;
-    }
-    if (scSet.size && !scSet.has(g.norm) && g.uf !== 'SC') {
-      leadsForaSC += g.qtd;
-      return;
-    }
-    let m = ldMap.get(g.norm);
-    if (!m) {
-      m = { nome: g.municipio, qtd: 0, temas: new Map(), origens: new Set() };
-      ldMap.set(g.norm, m);
-    }
-    m.qtd += g.qtd;
-    if (g.tema) m.temas.set(g.tema, (m.temas.get(g.tema) || 0) + g.qtd);
-    if (g.origem) m.origens.add(g.origem);
-  });
-
-  // União dos municípios de SC (Votação + Emendas + Agendas)
-  const todasChaves = new Set([
-    ...(eleitoral ? eleitoral.porNorm.keys() : []),
-    ...emMap.keys(),
-    ...agMap.keys(),
-  ]);
-
-  const tB = eleitoral && baseKey ? (eleitoral.totais[baseKey] || {}).votos || 0 : 0;
-  const tC = eleitoral && compKey ? (eleitoral.totais[compKey] || {}).votos || 0 : 0;
-  const crescEstado = tB > 0 ? ((tC - tB) / tB) * 100 : null;
-
-  const filtroEmendaEspecifico =
-    f.anosEmenda.length > 0 || f.situacoes.length > 0 || f.modalidades.length > 0 ||
-    f.entidades.length > 0 || f.temas.length > 0 || f.uos.length > 0;
-  const filtroAgendaEspecifico = clsSet.size > 0;
-  const filtroLeadsEspecifico = temasLeadSet.size > 0 || origensLeadSet.size > 0;
-  const filtroEquipe = artSet.size > 0;
-
-  const cidadesBase = [];
-  todasChaves.forEach((k) => {
-    if (!k || SEM_MUNICIPIO.has(k)) return;
-    if (!passaTerritorio(k)) return;
-
-    const m = eleitoral ? eleitoral.porNorm.get(k) : null;
-    const em = emMap.get(k);
-    const ag = agMap.get(k);
-    const ld = ldMap.get(k);
-    const dirPsol = DIRETORIO_POR_NORM.get(k) || null;
-
-    if (filtroEquipe && !em && !ag) return;
-    if (filtroEmendaEspecifico && !em) return;
-    if (filtroAgendaEspecifico && !ag) return;
-    if (filtroLeadsEspecifico && !ld) return;
-    if (
-      buscaNorm &&
-      !em &&
-      !ag &&
-      !ld &&
-      !k.includes(buscaNorm) &&
-      !norm(regiaoMap.get(k) || '').includes(buscaNorm) &&
-      !(dirPsol && norm(dirPsol.responsavel).includes(buscaNorm))
-    ) {
-      return;
-    }
-
-    const xb = m && baseKey ? m.v[baseKey] : null;
-    const xc = m && compKey ? m.v[compKey] : null;
-    const vBase = xb ? xb.votos || 0 : 0;
-    const vComp = xc ? xc.votos || 0 : 0;
-    const cComp = xc ? xc.comp || 0 : 0;
-    const delta = vComp - vBase;
-    const deltaPct = vBase > 0 ? ((vComp - vBase) / vBase) * 100 : null;
-    const deltaPctCalc = vBase > 0 ? deltaPct : vComp > 0 ? 100 : 0;
-
-    const agendas = ag ? ag.qtd : 0;
-    const horas = ag ? ag.horas : 0;
-    const emendasQtd = em ? em.qtd : 0;
-    const emendas = em ? em.total : 0;
-    const pago = em ? em.pago : 0;
-    const leadsQtd = ld ? ld.qtd : 0;
-
-    let leadsTopTema = '';
-    let topTemaQtd = 0;
-    if (ld && ld.temas.size) {
-      ld.temas.forEach((q, t) => {
-        if (q > topTemaQtd) { topTemaQtd = q; leadsTopTema = t; }
-      });
-    }
-
-    const cresceu = delta > 0;
-    const acimaMedia = vBase === 0 || crescEstado === null || f.criterio === 'qualquer' || (deltaPct !== null && deltaPct > crescEstado);
-
-    const resEmenda = emendas > 0
-      ? (cresceu ? (acimaMedia ? 'converteu' : 'cresceu_pouco') : 'nao_converteu')
-      : (cresceu ? 'organico' : 'sem_nada');
-
-    const resAgenda = agendas > 0
-      ? (cresceu ? (acimaMedia ? 'visitado_cresceu' : 'visitado_pouco') : 'visitado_caiu')
-      : (cresceu ? 'cresceu_sem_visita' : 'sem_visita_sem_cresc');
-
-    const resLeads = leadsQtd > 0
-      ? (cresceu ? (acimaMedia ? 'lead_cresceu' : 'lead_pouco') : 'lead_nao_cresceu')
-      : (cresceu ? 'cresceu_sem_lead' : 'sem_lead_sem_cresc');
-
-    const quad4 =
-      agendas > 0 && emendas > 0
-        ? 'Q1'
-        : agendas === 0 && emendas > 0
-        ? 'Q2'
-        : agendas > 0 && emendas === 0
-        ? 'Q3'
-        : 'Q4';
-
-    const artsUniao = new Map();
-    if (em) em.arts.forEach((v, ak) => artsUniao.set(ak, v));
-    if (ag) ag.arts.forEach((v, ak) => artsUniao.set(ak, nomeMaisBonito(artsUniao.get(ak), v)));
-
-    cidadesBase.push({
-      norm: k,
-      nome: (em && em.nome) || (m && tituloMunicipio(m.nome)) || (ag && ag.nome) || (ld && ld.nome) || tituloMunicipio(k),
-      regiao: regiaoMap.get(k) || '',
-      associacao: assocMap.get(k) || '',
-      diretorioPsol: dirPsol,
-      temDiretorioPsol: Boolean(dirPsol),
-      v: m ? m.v : {},
-      vBase,
-      vComp,
-      cComp,
-      delta,
-      deltaPct,
-      deltaPctCalc,
-      pctComp: cComp > 0 ? (vComp / cComp) * 100 : null,
-      shareEstado: tC > 0 ? (vComp / tC) * 100 : null,
-      agendas,
-      presenciais: ag ? ag.presenciais : 0,
-      horas,
-      ultimaVisita: ag ? ag.ultimaVisita : '',
-      emendasQtd,
-      emendas,
-      pago,
-      rsPorVoto: vComp > 0 && emendas > 0 ? emendas / vComp : null,
-      leads: leadsQtd,
-      leadsTopTema,
-      votosPorLead: leadsQtd > 0 ? vComp / leadsQtd : null,
-      articuladores: [...artsUniao.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(', '),
-      resEmenda,
-      resAgenda,
-      resLeads,
-      quad4,
-      indice: 0,
-    });
-  });
-
-  // Índice de Atuação Total (0 a 100) combinando Agendas + Emendas + Leads
-  const temBaseLeads = Boolean(leads && leads.grupos && leads.grupos.length > 0);
-  const sAg = scoreAtivos(cidadesBase.map((r) => r.agendas));
-  const sEm = scoreAtivos(cidadesBase.map((r) => r.emendas));
-  const sLd = scoreAtivos(cidadesBase.map((r) => r.leads));
-  cidadesBase.forEach((r, i) => {
-    r.indice = temBaseLeads ? (sAg[i] + sEm[i] + sLd[i]) / 3 : (sAg[i] + sEm[i]) / 2;
-  });
-
-  // Contagens dos botões rápidos (antes de aplicar o próprio filtro de atalho)
-  const contagemEmendas = {};
-  Object.keys(RESULTADOS_EMENDAS).forEach((k) => { contagemEmendas[k] = 0; });
-  const contagemAgendas = {};
-  Object.keys(RESULTADOS_AGENDAS).forEach((k) => { contagemAgendas[k] = 0; });
-  const contagemLeads = {};
-  Object.keys(RESULTADOS_LEADS).forEach((k) => { contagemLeads[k] = 0; });
-  const contagemQuadrantes = { Q1: 0, Q2: 0, Q3: 0, Q4: 0 };
-
-  cidadesBase.forEach((r) => {
-    contagemEmendas[r.resEmenda] += 1;
-    contagemAgendas[r.resAgenda] += 1;
-    contagemLeads[r.resLeads] += 1;
-    contagemQuadrantes[r.quad4] += 1;
-  });
-
-  // 5) Aplica os atalhos rápidos de conversão
-  const temAtalho =
-    f.resEmenda.length > 0 || f.resAgenda.length > 0 || f.resLeads.length > 0 || Boolean(f.quadrante4);
-  const cidadesFiltradas = cidadesBase.filter((r) => {
-    if (f.resEmenda.length && !f.resEmenda.includes(r.resEmenda)) return false;
-    if (f.resAgenda.length && !f.resAgenda.includes(r.resAgenda)) return false;
-    if (f.resLeads.length && !f.resLeads.includes(r.resLeads)) return false;
-    if (f.quadrante4 && r.quad4 !== f.quadrante4) return false;
-    return true;
-  });
-
-  const chavesVisiveis = new Set(cidadesFiltradas.map((r) => r.norm));
-  const emendasFiltradas = temAtalho
-    ? emendasBase.filter((e) => chavesVisiveis.has(norm(e['MUNICÍPIO'])))
-    : emendasBase;
-  const agendasFiltradas = temAtalho
-    ? agendasBase.filter((ev) => ev.norm && chavesVisiveis.has(ev.norm))
-    : agendasBase;
-  const leadsFiltrados = temAtalho
-    ? leadsBase.filter((g) => g.norm && chavesVisiveis.has(g.norm))
-    : leadsBase;
-
-  // 6) Calcula a Matriz Bivariada 3×3 sobre as cidades visíveis
-  const modoInfo = MODOS_MAPA.find((m) => m.key === modoMapa) || MODOS_MAPA[0];
-  const campoY = modoInfo.campoY || 'agendas';
-  const fmtY = modoInfo.fmtY || fmtInt;
-  const metaX = METRICAS_ELEITORAIS.find((m) => m.key === metricaX) || METRICAS_ELEITORAIS[0];
-
-  const getValY = (r) => r[campoY] || 0;
-  const getValX = (r) => (metaX.key === 'deltaPct' ? r.deltaPctCalc : r[metaX.key]);
-
-  const faixasY = calcularFaixas3(cidadesFiltradas.map(getValY), 'positivo', fmtY);
-  const faixasX = calcularFaixas3(cidadesFiltradas.map(getValX), metaX.tipo, metaX.fmt);
-
-  const contagemCelulas = {};
-  Object.keys(MATRIZ_3X3).forEach((k) => { contagemCelulas[k] = 0; });
-
-  cidadesFiltradas.forEach((r) => {
-    r.valY = getValY(r);
-    r.valX = getValX(r);
-    r.fy = faixasY.faixa(r.valY);
-    r.fx = faixasX.faixa(r.valX);
-    r.celId = `${r.fy}_${r.fx}`;
-    contagemCelulas[r.celId] += 1;
-  });
-
-  // 7) Resumo geral e Insights em linguagem natural
-  const totalVotosComp = cidadesFiltradas.reduce((s, r) => s + r.vComp, 0);
-  const totalVotosBase = cidadesFiltradas.reduce((s, r) => s + r.vBase, 0);
-  const totalDeltaVotos = totalVotosComp - totalVotosBase;
-  const totalDeltaPct = totalVotosBase > 0 ? (totalDeltaVotos / totalVotosBase) * 100 : null;
-  const totalEmendasVal = cidadesFiltradas.reduce((s, r) => s + r.emendas, 0);
-  const totalEmendasPago = cidadesFiltradas.reduce((s, r) => s + r.pago, 0);
-  const totalEmendasQtd = cidadesFiltradas.reduce((s, r) => s + r.emendasQtd, 0);
-  const totalAgendasQtd = cidadesFiltradas.reduce((s, r) => s + r.agendas, 0);
-  const totalHoras = cidadesFiltradas.reduce((s, r) => s + r.horas, 0);
-  const totalLeadsSC = cidadesFiltradas.reduce((s, r) => s + r.leads, 0);
-
-  const visitados = cidadesFiltradas.filter((r) => r.agendas > 0);
-  const naoVisitados = cidadesFiltradas.filter((r) => r.agendas === 0);
-  const comEmenda = cidadesFiltradas.filter((r) => r.emendas > 0);
-  const semEmenda = cidadesFiltradas.filter((r) => r.emendas === 0);
-  const comLeads = cidadesFiltradas.filter((r) => r.leads > 0);
-  const semLeads = cidadesFiltradas.filter((r) => r.leads === 0);
-  const comDirPsol = cidadesFiltradas.filter((r) => r.temDiretorioPsol);
-  const semDirPsol = cidadesFiltradas.filter((r) => !r.temDiretorioPsol);
-  const comAmbos = cidadesFiltradas.filter((r) => r.quad4 === 'Q1');
-  const semNenhum = cidadesFiltradas.filter((r) => r.quad4 === 'Q4');
-
-  const crescTipicoVisitados = median(visitados.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoNaoVisitados = median(naoVisitados.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoComEmenda = median(comEmenda.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoSemEmenda = median(semEmenda.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoComLeads = median(comLeads.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoSemLeads = median(semLeads.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoAmbos = median(comAmbos.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-  const crescTipicoNenhum = median(semNenhum.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
-
-  const taxaCresceramVisitados = visitados.length
-    ? (visitados.filter((r) => r.delta > 0).length / visitados.length) * 100
-    : null;
-  const taxaCresceramEmendas = comEmenda.length
-    ? (comEmenda.filter((r) => r.delta > 0).length / comEmenda.length) * 100
-    : null;
-  const taxaCresceramLeads = comLeads.length
-    ? (comLeads.filter((r) => r.delta > 0).length / comLeads.length) * 100
-    : null;
-
-  const votosComDir = comDirPsol.reduce((s, r) => s + r.vComp, 0);
-  const diretoriosPsolInsight = {
-    comQtd: comDirPsol.length,
-    semQtd: semDirPsol.length,
-    votosCom: votosComDir,
-    pctVotosCom: totalVotosComp > 0 ? (votosComDir / totalVotosComp) * 100 : null,
-    votoMedianoCom: median(comDirPsol.map((r) => r.vComp)),
-    votoMedianoSem: median(semDirPsol.map((r) => r.vComp)),
-    ganhoMedianoCom: median(comDirPsol.map((r) => r.delta)),
-    ganhoMedianoSem: median(semDirPsol.map((r) => r.delta)),
-    crescTipicoCom: median(comDirPsol.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct)),
-    crescTipicoSem: median(semDirPsol.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct)),
-    taxaCresceramCom: comDirPsol.length ? (comDirPsol.filter((r) => r.delta > 0).length / comDirPsol.length) * 100 : null,
-    taxaCresceramSem: semDirPsol.length ? (semDirPsol.filter((r) => r.delta > 0).length / semDirPsol.length) * 100 : null,
-  };
-
-  const rhoAgVotos = spearman(cidadesFiltradas.map((r) => r.agendas), cidadesFiltradas.map((r) => r.vComp));
-  const rhoAgDelta = spearman(cidadesFiltradas.map((r) => r.agendas), cidadesFiltradas.map((r) => r.delta));
-  const rhoEmVotos = spearman(cidadesFiltradas.map((r) => r.emendas), cidadesFiltradas.map((r) => r.vComp));
-  const rhoEmDelta = spearman(cidadesFiltradas.map((r) => r.emendas), cidadesFiltradas.map((r) => r.delta));
-  const rhoLdVotos = spearman(cidadesFiltradas.map((r) => r.leads), cidadesFiltradas.map((r) => r.vComp));
-  const rhoLdDelta = spearman(cidadesFiltradas.map((r) => r.leads), cidadesFiltradas.map((r) => r.delta));
-  const rhoCombDelta = spearman(cidadesFiltradas.map((r) => r.indice), cidadesFiltradas.map((r) => r.delta));
-
-  const insights = {
-    presenca: descreverRelacao(rhoAgDelta, 'visitas do mandato'),
-    emendas: descreverRelacao(rhoEmDelta, 'recursos de emendas'),
-    leads: descreverRelacao(rhoLdDelta, 'leads cadastrados'),
-    combinado: descreverRelacao(rhoCombDelta, 'visitas, emendas e leads juntos'),
-    diretoriosPsol: diretoriosPsolInsight,
-    crescTipicoVisitados,
-    crescTipicoNaoVisitados,
-    crescTipicoComEmenda,
-    crescTipicoSemEmenda,
-    crescTipicoComLeads,
-    crescTipicoSemLeads,
-    crescTipicoAmbos,
-    crescTipicoNenhum,
-    taxaCresceramVisitados,
-    taxaCresceramEmendas,
-    taxaCresceramLeads,
-    notaTecnica: {
-      n: cidadesFiltradas.length,
-      rhoAgVotos,
-      rhoAgDelta,
-      rhoEmVotos,
-      rhoEmDelta,
-      rhoLdVotos,
-      rhoLdDelta,
-      rhoCombDelta,
-    },
-  };
-
-  // 8) Resumo por Região de SC
-  const regAggMap = new Map();
-  cidadesFiltradas.forEach((r) => {
-    const k = r.regiao || 'Sem região definida';
-    let g = regAggMap.get(k);
-    if (!g) {
-      g = {
-        norm: norm(k),
-        nome: k,
-        definida: Boolean(r.regiao),
-        munis: 0,
-        comDiretorio: 0,
-        visitados: 0,
-        comEmenda: 0,
-        comLeads: 0,
-        agendas: 0,
-        horas: 0,
-        emendasQtd: 0,
-        emendas: 0,
-        pago: 0,
-        leads: 0,
-        vBase: 0,
-        vComp: 0,
-        top: null,
-      };
-      regAggMap.set(k, g);
-    }
-    g.munis += 1;
-    if (r.temDiretorioPsol) g.comDiretorio += 1;
-    if (r.agendas > 0) g.visitados += 1;
-    if (r.emendas > 0) g.comEmenda += 1;
-    if (r.leads > 0) g.comLeads += 1;
-    g.agendas += r.agendas;
-    g.horas += r.horas;
-    g.emendasQtd += r.emendasQtd;
-    g.emendas += r.emendas;
-    g.pago += r.pago;
-    g.leads += r.leads;
-    g.vBase += r.vBase;
-    g.vComp += r.vComp;
-    if (!g.top || r.vComp > g.top.vComp) g.top = r;
-  });
-  const resumoRegioes = [...regAggMap.values()].map((g) => ({
-    ...g,
-    delta: g.vComp - g.vBase,
-    deltaPct: g.vBase > 0 ? ((g.vComp - g.vBase) / g.vBase) * 100 : null,
-    share: tC > 0 ? (g.vComp / tC) * 100 : null,
-  }));
-
-  // 9) Resumo por Articulador
-  const artAggMap = new Map();
-  const cityByNorm = new Map(cidadesBase.map((r) => [r.norm, r]));
-
-  const getOrCreateArt = (rawName) => {
-    const clean = String(rawName || '').trim();
-    const k = norm(clean);
-    if (!k) return null;
-    let a = artAggMap.get(k);
-    if (!a) {
-      a = {
-        norm: k,
-        nome: clean,
-        agendas: 0,
-        horas: 0,
-        emendasQtd: 0,
-        emendas: 0,
-        pago: 0,
-        munisSet: new Set(),
-      };
-      artAggMap.set(k, a);
-    } else {
-      a.nome = nomeMaisBonito(a.nome, clean);
-    }
-    return a;
-  };
-
-  agendasFiltradas.forEach((ev) => {
-    const a = getOrCreateArt(ev.articulador);
-    if (!a) return;
-    a.agendas += 1;
-    a.horas += ev.horas;
-    if (ev.norm) a.munisSet.add(ev.norm);
-  });
-
-  emendasFiltradas.forEach((e) => {
-    const a = getOrCreateArt(e.ARTICULADOR);
-    if (!a) return;
-    a.emendasQtd += 1;
-    a.emendas += parseCurrency(e.TOTAL);
-    a.pago += parseCurrency(e.PAGO);
-    const mk = norm(e['MUNICÍPIO']);
-    if (mk && !SEM_MUNICIPIO.has(mk)) a.munisSet.add(mk);
-  });
-
-  const resumoArticuladores = [...artAggMap.values()]
-    .map((a) => {
-      let vBase = 0, vComp = 0, cresceram = 0, comVotos = 0, leadsNasCidades = 0;
-      a.munisSet.forEach((mk) => {
-        const c = cityByNorm.get(mk);
-        if (!c) return;
-        vBase += c.vBase;
-        vComp += c.vComp;
-        leadsNasCidades += c.leads;
-        if (c.vComp > 0) comVotos += 1;
-        if (c.delta > 0) cresceram += 1;
-      });
-      const delta = vComp - vBase;
-      return {
-        norm: a.norm,
-        nome: a.nome,
-        municipios: a.munisSet.size,
-        comVotos,
-        cresceram,
-        agendas: a.agendas,
-        horas: a.horas,
-        emendasQtd: a.emendasQtd,
-        emendas: a.emendas,
-        pago: a.pago,
-        leads: leadsNasCidades,
-        vBase,
-        vComp,
-        delta,
-        deltaPct: vBase > 0 ? (delta / vBase) * 100 : null,
-      };
-    })
-    .sort((a, b) => (b.agendas + b.emendasQtd) - (a.agendas + a.emendasQtd));
-
-  // 10) Listas de ação imediata
-  const destaques = {
-    emendaSemVisita: cidadesFiltradas
-      .filter((r) => r.quad4 === 'Q2')
-      .sort((a, b) => b.emendas - a.emendas)
-      .slice(0, 8),
-    baseOrganica: cidadesFiltradas
-      .filter((r) => r.agendas === 0 && r.vComp > 0)
-      .sort((a, b) => b.vComp - a.vComp)
-      .slice(0, 8),
-    votosSemDiretorio: cidadesFiltradas
-      .filter((r) => !r.temDiretorioPsol && r.vComp > 0)
-      .sort((a, b) => b.vComp - a.vComp)
-      .slice(0, 8),
-    votosSemLeads: cidadesFiltradas
-      .filter((r) => r.leads === 0 && r.vComp > 0)
-      .sort((a, b) => b.vComp - a.vComp)
-      .slice(0, 8),
-    leadsSemCrescimento: cidadesFiltradas
-      .filter((r) => r.leads > 0 && r.delta <= 0)
-      .sort((a, b) => b.leads - a.leads)
-      .slice(0, 8),
-    maioresGanhos: cidadesFiltradas
-      .filter((r) => (r.agendas > 0 || r.emendas > 0 || r.leads > 0) && r.delta > 0)
-      .sort((a, b) => b.delta - a.delta)
-      .slice(0, 8),
-    atencaoQueda: cidadesFiltradas
-      .filter((r) => (r.agendas > 0 || r.emendas > 0) && r.delta <= 0)
-      .sort((a, b) => (b.emendas - a.emendas) || (a.delta - b.delta))
-      .slice(0, 8),
-  };
-
-  // 11) Evolução anual das agendas
-  const agPorAno = {};
-  agendasFiltradas.forEach((ev) => {
-    if (!ev.ano) return;
-    agPorAno[ev.ano] = (agPorAno[ev.ano] || 0) + 1;
-  });
-  const evolucaoAgendas = Object.keys(agPorAno)
-    .sort()
-    .map((ano) => ({ label: ano, valor: agPorAno[ano] }));
-
-  return {
-    baseKey,
-    compKey,
-    elBase,
-    elComp,
-    crescEstado,
-    temBaseLeads,
-    cidadesBase,
-    cidadesFiltradas,
-    emendasFiltradas,
-    agendasFiltradas,
-    leadsFiltrados,
-    semMunEmendas,
-    leadsForaSC,
-    leadsSemCidade,
-    contagemEmendas,
-    contagemAgendas,
-    contagemLeads,
-    contagemQuadrantes,
-    contagemCelulas,
-    faixasY,
-    faixasX,
-    modoInfo,
-    metaX,
-    resumoGeral: {
-      cidades: cidadesFiltradas.length,
-      comDiretorioPsol: comDirPsol.length,
-      visitados: visitados.length,
-      comEmenda: comEmenda.length,
-      comLeads: comLeads.length,
-      comAmbos: comAmbos.length,
-      emendaSemVisita: contagemQuadrantes.Q2,
-      votosBase: totalVotosBase,
-      votosComp: totalVotosComp,
-      deltaVotos: totalDeltaVotos,
-      deltaPct: totalDeltaPct,
-      emendasQtd: totalEmendasQtd,
-      emendasVal: totalEmendasVal,
-      emendasPago: totalEmendasPago,
-      agendasQtd: totalAgendasQtd,
-      horas: totalHoras,
-      leadsTotal: totalLeadsSC,
-      coberturaVotosVisita: totalVotosComp > 0 ? (visitados.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
-      coberturaVotosEmenda: totalVotosComp > 0 ? (comEmenda.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
-      coberturaVotosLeads: totalVotosComp > 0 ? (comLeads.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
-    },
-    insights,
-    resumoRegioes,
-    resumoArticuladores,
-    destaques,
-    evolucaoAgendas,
-  };
-}
+    if (!ev.online) {
+      g.presenciais += 1;
+      const dt = String(ev.data || '').slice(0,
