@@ -479,7 +479,7 @@ export default function App() {
   const [lastSeenUpdateId, setLastSeenUpdateId] = useState('');
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminPassword, setAdminPassword] = useState('admin');
+  const [adminPassword, setAdminPassword] = useState(''); // só em memória; nunca é gravada no navegador
   const [mapGeoJson, setMapGeoJson] = useState(null);
 
   // Telas principais: 'inicio' | 'municipios' | 'emendas' | 'agendas' | 'leads' | 'mobilizacao' | 'updates' | 'entity' | 'detail' | 'edit' | 'settings'
@@ -727,10 +727,11 @@ export default function App() {
       const storedLastSeen = localStorage.getItem('tabulum_emendas_last_seen_update');
       if (storedLastSeen) setLastSeenUpdateId(storedLastSeen);
 
-      const storedAuth = sessionStorage.getItem('tabulum_emendas_auth');
-      if (storedAuth === 'true') setIsAdmin(true);
-      const storedPass = localStorage.getItem('tabulum_emendas_pass');
-      if (storedPass) setAdminPassword(storedPass);
+      // Segurança: remove resquícios do login antigo (senha em texto aberto no aparelho)
+      try {
+        localStorage.removeItem('tabulum_emendas_pass');
+        sessionStorage.removeItem('tabulum_emendas_auth');
+      } catch (e) {}
 
       try {
         const response = await fetch('/api/emendas');
@@ -810,13 +811,6 @@ export default function App() {
     setEmendas(data);
   };
 
-  const saveSettingsLocally = (pass) => {
-    if (pass) {
-      localStorage.setItem('tabulum_emendas_pass', pass);
-      setAdminPassword(pass);
-    }
-  };
-
   const handleSaveEmenda = async () => {
     if (!editingEmenda) return;
     try {
@@ -837,9 +831,22 @@ export default function App() {
 
       fetch('/api/emendas', {
         method: 'POST',
-        body: JSON.stringify({ action: 'update', data: editingEmenda }),
+        body: JSON.stringify({ action: 'update', password: adminPassword, data: editingEmenda }),
         headers: { 'Content-Type': 'application/json' },
-      }).catch((err) => console.error('Erro ao enviar para o servidor:', err));
+      })
+        .then((resp) => {
+          if (!resp.ok) {
+            alert(
+              resp.status === 401
+                ? 'O servidor não aceitou a senha. Saia e entre de novo como administrador. A alteração NÃO foi gravada na planilha.'
+                : 'A alteração foi salva neste aparelho, mas NÃO chegou à planilha. Tente de novo.'
+            );
+          }
+        })
+        .catch((err) => {
+          console.error('Erro ao enviar para o servidor:', err);
+          alert('Sem conexão: a alteração foi salva só neste aparelho.');
+        });
     } catch (error) {
       console.error('Erro ao salvar:', error);
     }
@@ -881,25 +888,32 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  const handleChangePassword = (newPassword) => {
-    saveSettingsLocally(newPassword);
-    alert('Senha alterada com sucesso!');
-  };
-
-  const handleLogin = () => {
-    if (loginInput === adminPassword) {
-      setIsAdmin(true);
-      sessionStorage.setItem('tabulum_emendas_auth', 'true');
-      setShowLoginModal(false);
-      setLoginInput('');
-    } else {
-      alert('Senha incorreta.');
+  const handleLogin = async () => {
+    if (!loginInput) return;
+    try {
+      const resp = await fetch('/api/emendas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', password: loginInput }),
+      });
+      if (resp.ok) {
+        setAdminPassword(loginInput); // guardada só na memória desta aba
+        setIsAdmin(true);
+        setShowLoginModal(false);
+        setLoginInput('');
+      } else if (resp.status === 401) {
+        alert('Senha incorreta.');
+      } else {
+        alert('Não foi possível verificar a senha agora. Tente de novo em instantes.');
+      }
+    } catch (e) {
+      alert('Sem conexão com o servidor. Tente de novo.');
     }
   };
 
   const handleLogout = () => {
     setIsAdmin(false);
-    sessionStorage.removeItem('tabulum_emendas_auth');
+    setAdminPassword('');
   };
 
   const confirmAction = (title, message, onConfirm) => {
@@ -2238,8 +2252,7 @@ export default function App() {
 
   /* =================== tela: CONFIGURAÇÕES ================================ */
   const SettingsView = () => {
-    const [newPass, setNewPass] = useState('');
-    return (
+        return (
       <div className="max-w-2xl mx-auto px-4 py-6 print:hidden">
         <button onClick={() => setCurrentView('inicio')} className="bg-slate-800 text-white px-3.5 py-1.5 font-bold uppercase text-xs hover:bg-slate-700 mb-4">
           ← Voltar ao Início
@@ -2276,26 +2289,11 @@ export default function App() {
               />
             </div>
             <div className="border border-slate-200 p-5 bg-white">
-              <h3 className="text-sm font-bold uppercase text-slate-900 border-b border-slate-200 pb-2 mb-4">Segurança Local</h3>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <input
-                  type="text"
-                  value={newPass}
-                  onChange={(e) => setNewPass(e.target.value)}
-                  placeholder="Nova senha administrativa..."
-                  className="flex-1 p-2 bg-white border border-slate-300 focus:outline-none focus:border-rose-700 text-sm"
-                />
-                <button
-                  onClick={() => {
-                    if (newPass.length < 3) return alert('Mínimo de 3 caracteres.');
-                    handleChangePassword(newPass);
-                    setNewPass('');
-                  }}
-                  className="bg-rose-700 text-white font-bold text-xs uppercase px-5 py-2 hover:bg-rose-800 whitespace-nowrap"
-                >
-                  Atualizar Senha
-                </button>
-              </div>
+              <h3 className="text-sm font-bold uppercase text-slate-900 border-b border-slate-200 pb-2 mb-4">Senha de administrador</h3>
+              <p className="text-xs sm:text-sm text-slate-700">
+                A senha de administrador agora fica guardada com segurança no servidor (Vercel) e não pode mais ser alterada por esta tela.
+                Para trocá-la, peça a quem administra a Vercel para alterar a variável <strong>EMENDAS_ADMIN_PASSWORD</strong>.
+              </p>
             </div>
           </div>
         </div>
