@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { norm } from './eleitoral.jsx';
 import { fmtInt, fmtPct, RESULTADOS_LEADS } from './motorUnificado.js';
+import { useFonteDados } from './useFonteDados.js';
 
 /* ==========================================================================
    TABULUM — Módulo de Leads (Agregados + Acesso Nominal Protegido / LGPD)
@@ -100,36 +101,14 @@ export function prepararLeads(payload) {
 }
 
 export function useLeadsData() {
-  const [state, setState] = useState({ status: 'loading', payload: null, erro: '' });
-
-  const carregar = useCallback(async () => {
-    setState((s) => ({ ...s, status: s.payload ? 'atualizando' : 'loading', erro: '' }));
-    try {
-      const r = await fetch('/api/leads');
-      if (!r.ok) {
-        let msg = '';
-        try { msg = (await r.json()).erro || ''; } catch (e) { /* sem JSON */ }
-        throw new Error(msg || `HTTP ${r.status}`);
-      }
-      const payload = await r.json();
-      if (!payload || !Array.isArray(payload.grupos)) throw new Error('Resposta inesperada do servidor de leads');
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch (e) { /* cache opcional */ }
-      setState({ status: 'ok', payload, erro: '' });
-    } catch (e) {
-      setState((s) => ({ status: s.payload ? 'ok-cache' : 'erro', payload: s.payload, erro: String((e && e.message) || e) }));
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      const c = localStorage.getItem(CACHE_KEY);
-      if (c) setState({ status: 'atualizando', payload: JSON.parse(c), erro: '' });
-    } catch (e) { /* ignora cache inválido */ }
-    carregar();
-  }, [carregar]);
-
-  const leads = useMemo(() => prepararLeads(state.payload), [state.payload]);
-  return { leads, status: state.status, erro: state.erro, recarregar: carregar };
+  const { payload, status, erro, recarregar } = useFonteDados({
+    url: '/api/leads',
+    chaveCache: CACHE_KEY,
+    validar: (p) => Array.isArray(p.grupos),
+    msgInvalida: 'Resposta inesperada do servidor de leads',
+  });
+  const leads = useMemo(() => prepararLeads(payload), [payload]);
+  return { leads, status, erro, recarregar };
 }
 
 export const BadgeLeads = ({ resultado }) => {
