@@ -4,6 +4,7 @@ import {
 } from './motorUnificado.js';
 import { baixarSvgPng } from './utilitarios.js';
 import { useFonteDados } from './useFonteDados.js';
+import { BAIRROS_FLORIPA_ANEIS, BAIRROS_FLORIPA_CENTRO, TERRA_FLORIPA_ANEIS } from './bairrosFloripaGeo.js';
 import {
   FILTROS_FLORIPA_PADRAO, MODOS_MAPA_FLORIPA, METRICAS_ELEITORAIS,
   RESULTADOS_MOBILIZACAO, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_EMENDAS,
@@ -12,69 +13,27 @@ import {
 
 /* ==========================================================================
    TABULUM — Mapa e Painel Interativo de Florianópolis (56 Bairros REPLAN)
-   Contorno geográfico de Florianópolis embutido (Ilha, Continente, Pontes,
-   Lagoa da Conceição e Lagoa do Peri) + upgrade opcional via IBGE.
+   Divisas oficiais dos 56 bairros (ver bairrosFloripaGeo.js), com Ilha,
+   Continente, lagoas e pontes.
    ========================================================================== */
 
 const CACHE_DATA_KEY = 'tabulum_floripa_data_v1';
-const CACHE_MALHA_KEY = 'tabulum_floripa_malha_v1';
 
 const REGIOES_ORD = ['Central', 'Sul', 'Norte', 'Continental', 'Leste'];
 const ZONAS_ORD = ['12', '13', '100', '101'];
 
-/* ---- contorno geográfico embutido de Florianópolis (lon, lat) ------------ */
-const CONTORNO_ILHA_PADRAO = [
-  [-48.431, -27.386], [-48.419, -27.383], [-48.412, -27.391], [-48.407, -27.402],
-  [-48.396, -27.415], [-48.383, -27.428], [-48.374, -27.441], [-48.375, -27.454],
-  [-48.371, -27.465], [-48.382, -27.472], [-48.392, -27.484], [-48.399, -27.502],
-  [-48.404, -27.525], [-48.413, -27.548], [-48.423, -27.569], [-48.417, -27.577],
-  [-48.426, -27.586], [-48.431, -27.601], [-48.442, -27.618], [-48.449, -27.633],
-  [-48.464, -27.653], [-48.476, -27.675], [-48.484, -27.697], [-48.495, -27.721],
-  [-48.500, -27.744], [-48.495, -27.756], [-48.481, -27.768], [-48.486, -27.781],
-  [-48.504, -27.785], [-48.516, -27.798], [-48.524, -27.814], [-48.541, -27.826],
-  [-48.556, -27.838], [-48.567, -27.834], [-48.564, -27.815], [-48.566, -27.792],
-  [-48.564, -27.768], [-48.565, -27.745], [-48.563, -27.721], [-48.560, -27.701],
-  [-48.566, -27.686], [-48.568, -27.674], [-48.555, -27.664], [-48.548, -27.652],
-  [-48.537, -27.642], [-48.536, -27.624], [-48.542, -27.612], [-48.554, -27.605],
-  [-48.563, -27.596], [-48.556, -27.585], [-48.545, -27.575], [-48.532, -27.570],
-  [-48.525, -27.558], [-48.515, -27.547], [-48.512, -27.534], [-48.522, -27.521],
-  [-48.525, -27.506], [-48.534, -27.492], [-48.538, -27.483], [-48.526, -27.480],
-  [-48.511, -27.482], [-48.503, -27.472], [-48.522, -27.465], [-48.545, -27.456],
-  [-48.541, -27.448], [-48.526, -27.434], [-48.514, -27.431], [-48.498, -27.437],
-  [-48.478, -27.433], [-48.460, -27.425], [-48.442, -27.420], [-48.434, -27.405],
-  [-48.438, -27.392],
-];
-
-const CONTORNO_CONT_PADRAO = [
-  [-48.587, -27.565], [-48.579, -27.573], [-48.573, -27.582], [-48.572, -27.593],
-  [-48.576, -27.601], [-48.580, -27.609], [-48.584, -27.617], [-48.593, -27.620],
-  [-48.603, -27.617], [-48.613, -27.610], [-48.616, -27.598], [-48.615, -27.586],
-  [-48.607, -27.577], [-48.599, -27.568],
-];
-
-const LAGOA_CONCEICAO_POLY = [
-  [-48.463, -27.530], [-48.456, -27.542], [-48.451, -27.558], [-48.447, -27.573],
-  [-48.443, -27.584], [-48.442, -27.598], [-48.447, -27.612], [-48.456, -27.621],
-  [-48.463, -27.615], [-48.459, -27.601], [-48.455, -27.589], [-48.461, -27.574],
-  [-48.463, -27.556], [-48.466, -27.540],
-];
-
-const LAGOA_PERI_POLY = [
-  [-48.516, -27.721], [-48.508, -27.724], [-48.506, -27.734], [-48.514, -27.739],
-  [-48.524, -27.735], [-48.524, -27.725],
-];
-
-const ILHA_CAMPECHE_POLY = [
-  [-48.467, -27.690], [-48.463, -27.693], [-48.464, -27.702], [-48.469, -27.700],
-];
-
 const POLOS_ROTULO = new Set([
   'CENTRO', 'CAMPECHE', 'TRINDADE', 'INGLESES', 'CANASVIEIRAS',
   'LAGOADACONCEICAO', 'BARRADALAGOA', 'RIOVERMELHO', 'PANTANODOSUL',
-  'RIBEIRAODAILHA', 'ESTREITO', 'COQUEIROS', 'MONTECRISTO', 'ITACORUBI',
+  'RIBEIRAODAILHA', 'ESTREITO', 'COQUEIROS', 'ITACORUBI',
   'JURERE', 'ARMACAO', 'RIOTAVARES', 'TAPERADABASE', 'SANTOANTONIODELISBOA',
-  'SACOGRANDE', 'AGRONOMICA', 'SACODOSLIMOES', 'CAPOEIRAS',
+  'SACOGRANDE', 'AGRONOMICA', 'SACODOSLIMOES',
 ]);
+
+// Rótulos de bairros estreitos: o nome fica ao lado do ponto, para não invadir o vizinho
+const ROTULO_AJUSTE = {
+  RIBEIRAODAILHA: { ancora: 'end', dx: -3 },
+};
 
 /* ---------------------------- hook de dados ------------------------------- */
 export function useFloripaData() {
@@ -84,101 +43,68 @@ export function useFloripaData() {
     validar: (p) => Array.isArray(p.bairros),
     msgInvalida: 'Resposta inesperada dos dados de Florianópolis',
   });
-  const [malha, setMalha] = useState(null);
-
+  // Limpeza única: a malha do IBGE não é mais usada; libera o espaço que ela ocupava no aparelho.
   useEffect(() => {
-    try {
-      const cm = localStorage.getItem(CACHE_MALHA_KEY);
-      if (cm) setMalha(JSON.parse(cm));
-    } catch (e) { /* ignora cache */ }
-
-    fetch('/api/floripa?malha=1')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((geo) => {
-        if (!geo) return;
-        setMalha(geo);
-        try { localStorage.setItem(CACHE_MALHA_KEY, JSON.stringify(geo)); } catch (e) { /* opcional */ }
-      })
-      .catch(() => {});
+    try { localStorage.removeItem('tabulum_floripa_malha_v1'); } catch (e) { /* ignora */ }
   }, []);
 
   return {
     floripaData: payload,
-    floripaGeoJson: malha,
+    floripaGeoJson: null, // mantido só por compatibilidade com o App (não é mais usado)
     status,
     erro,
     recarregar,
   };
 }
 
-/* --------------------- geometria do mapa (Contorno + Voronoi) ------------- */
-function extrairPoligonosGeo(geo) {
-  const out = [];
-  if (!geo) return out;
-  const visitar = (g) => {
-    if (!g) return;
-    if (g.type === 'FeatureCollection' && Array.isArray(g.features)) {
-      g.features.forEach((f) => visitar(f.geometry));
-    } else if (g.type === 'Feature') {
-      visitar(g.geometry);
-    } else if (g.type === 'Polygon' && Array.isArray(g.coordinates)) {
-      out.push(g.coordinates);
-    } else if (g.type === 'MultiPolygon' && Array.isArray(g.coordinates)) {
-      g.coordinates.forEach((p) => out.push(p));
-    }
-  };
-  visitar(geo);
-  return out;
-}
+/* --------------------- geometria do mapa (divisas oficiais) --------------- */
+// Projeção e caminhos SVG calculados uma única vez, a partir de bairrosFloripaGeo.js.
+const GEO_FLORIPA = (() => {
+  const W = 520;
+  const H = 740;
+  const cosLat = Math.cos((-27.58 * Math.PI) / 180);
 
-function recortarSemiplano(poly, ax, ay, bx, by) {
-  if (!poly.length) return [];
-  const mx = (ax + bx) / 2;
-  const my = (ay + by) / 2;
-  const dx = bx - ax;
-  const dy = by - ay;
-  const dentro = (p) => (p[0] - mx) * dx + (p[1] - my) * dy <= 0;
-  const intersec = (p1, p2) => {
-    const v1 = (p1[0] - mx) * dx + (p1[1] - my) * dy;
-    const v2 = (p2[0] - mx) * dx + (p2[1] - my) * dy;
-    const denom = v1 - v2;
-    if (Math.abs(denom) < 1e-12) return p1;
-    const t = v1 / denom;
-    return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])];
-  };
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  Object.values(BAIRROS_FLORIPA_ANEIS).forEach((aneis) =>
+    aneis.forEach((anel) =>
+      anel.forEach((c) => {
+        const x = c[0] * cosLat;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (c[1] < minY) minY = c[1];
+        if (c[1] > maxY) maxY = c[1];
+      })
+    )
+  );
+  const scale = Math.min(W / (maxX - minX), H / (maxY - minY)) * 0.92;
+  const ox = (W - (maxX - minX) * scale) / 2;
+  const oy = (H - (maxY - minY) * scale) / 2;
+  const proj = (lon, lat) => [(lon * cosLat - minX) * scale + ox, H - (lat - minY) * scale - oy];
 
-  const res = [];
-  for (let i = 0; i < poly.length; i++) {
-    const cur = poly[i];
-    const prev = poly[(i + poly.length - 1) % poly.length];
-    const cIn = dentro(cur);
-    const pIn = dentro(prev);
-    if (cIn) {
-      if (!pIn) res.push(intersec(prev, cur));
-      res.push(cur);
-    } else if (pIn) {
-      res.push(intersec(prev, cur));
-    }
-  }
-  return res;
-}
+  // vários contornos (com furos) viram um único "d" de SVG; use fillRule="evenodd"
+  const aneisParaPath = (aneis) =>
+    aneis
+      .map((anel) => 'M' + anel.map((c) => { const p = proj(c[0], c[1]); return `${p[0].toFixed(1)},${p[1].toFixed(1)}`; }).join('L') + 'Z')
+      .join(' ');
 
-function gerarCelulasVoronoi(pontos, W, H) {
-  const caixa = [[-20, -20], [W + 20, -20], [W + 20, H + 20], [-20, H + 20]];
-  return pontos.map((p, i) => {
-    let poly = caixa;
-    for (let j = 0; j < pontos.length; j++) {
-      if (i === j) continue;
-      poly = recortarSemiplano(poly, p.x, p.y, pontos[j].x, pontos[j].y);
-      if (!poly.length) break;
-    }
-    const d = poly.length
-      ? 'M' + poly.map((c) => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join('L') + 'Z'
-      : '';
-    return { ...p, d };
+  const celulas = Object.entries(BAIRROS_FLORIPA_ANEIS).map(([norm, aneis]) => {
+    const c = BAIRROS_FLORIPA_CENTRO[norm] || aneis[0][0];
+    const p = proj(c[0], c[1]);
+    return { norm, d: aneisParaPath(aneis), x: p[0], y: p[1] };
   });
-}
 
+  return {
+    W,
+    H,
+    dTerra: aneisParaPath(TERRA_FLORIPA_ANEIS),
+    celulas,
+    // Pontes Estreito <-> Centro
+    pontes: [
+      [proj(-48.573, -27.591), proj(-48.561, -27.594)],
+      [proj(-48.573, -27.596), proj(-48.561, -27.597)],
+    ],
+  };
+})();
 
 /* --------------------------- helpers visuais ------------------------------ */
 const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
@@ -434,109 +360,23 @@ function Legenda3x3Floripa({ modoInfo, metaX, faixasY, faixasX, contagemCelulas,
 
 /* --------------------- mapa SVG de Florianópolis -------------------------- */
 const ENQUADRAMENTOS = {
-  todos: { label: 'Toda Floripa', vb: '60 12 400 716' },
-  centro: { label: 'Centro + Continente', vb: '72 248 214 168' },
-  norte: { label: 'Norte da Ilha', vb: '168 8 278 282' },
-  sul: { label: 'Sul + Leste', vb: '136 248 256 486' },
+  todos: { label: 'Toda Floripa', vb: '90 22 340 697' },
+  centro: { label: 'Centro + Continente', vb: '60 251 213 168' },
+  norte: { label: 'Norte da Ilha', vb: '156 12 277 281' },
+  sul: { label: 'Sul + Leste', vb: '124 251 255 485' },
 };
 
 function MapaFloripaSVG({
-  dados, floripaGeoJson, modoMapa, celulaAtiva, zoomKey, mostrarNomes, bairroAtivo, onSelectBairro,
+  dados, modoMapa, celulaAtiva, zoomKey, mostrarNomes, bairroAtivo, onSelectBairro,
 }) {
   const [hover, setHover] = useState(null);
 
-  const geo = useMemo(() => {
-    const W = 520;
-    const H = 740;
-    const cosLat = Math.cos((-27.58 * Math.PI) / 180);
-
-    // Projeta sempre a partir da caixa oficial de Florianópolis (Ilha + Continente)
-    const refPts = [...CONTORNO_ILHA_PADRAO, ...CONTORNO_CONT_PADRAO];
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    refPts.forEach((c) => {
-      const x = c[0] * cosLat;
-      const y = c[1];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-    });
-
-    const scale = Math.min(W / (maxX - minX), H / (maxY - minY)) * 0.92;
-    const ox = (W - (maxX - minX) * scale) / 2;
-    const oy = (H - (maxY - minY) * scale) / 2;
-    const proj = (lon, lat) => [(lon * cosLat - minX) * scale + ox, H - (lat - minY) * scale - oy];
-
-    const ringToPath = (rg) =>
-      'M' + rg.map((c) => { const p = proj(c[0], c[1]); return `${p[0].toFixed(1)},${p[1].toFixed(1)}`; }).join('L') + 'Z';
-
-    // Contorno embutido garantido (nunca falha!)
-    let dIlha = ringToPath(CONTORNO_ILHA_PADRAO);
-    let dCont = ringToPath(CONTORNO_CONT_PADRAO);
-
-    // Se a malha detalhada do IBGE chegou completa com Ilha E Continente, faz upgrade automático
-    const poligonosIbge = extrairPoligonosGeo(floripaGeoJson);
-    if (poligonosIbge.length >= 2) {
-      const ibgeIlha = [];
-      const ibgeCont = [];
-      poligonosIbge.forEach((poly) => {
-        if (!poly[0] || poly[0].length < 4) return;
-        let maxLon = -Infinity;
-        let minLon = Infinity;
-        poly[0].forEach((c) => {
-          if (c[0] > maxLon) maxLon = c[0];
-          if (c[0] < minLon) minLon = c[0];
-        });
-        // Ignora ilhotas muito pequenas fora da área principal
-        const d = poly.map(ringToPath).join(' ');
-        if (maxLon < -48.564 && minLon < -48.59) ibgeCont.push(d);
-        else if (maxLon > -48.564) ibgeIlha.push(d);
-      });
-      if (ibgeIlha.length > 0 && ibgeCont.length > 0) {
-        dIlha = ibgeIlha.join(' ');
-        dCont = ibgeCont.join(' ');
-      }
-    }
-
-    const dLagoaConceicao = ringToPath(LAGOA_CONCEICAO_POLY);
-    const dLagoaPeri = ringToPath(LAGOA_PERI_POLY);
-    const dIlhaCampeche = ringToPath(ILHA_CAMPECHE_POLY);
-
-    // Coordenadas das pontes Estreito <-> Centro
-    const pHercilioA = proj(-48.573, -27.591);
-    const pHercilioB = proj(-48.561, -27.594);
-    const pColomboA = proj(-48.573, -27.596);
-    const pColomboB = proj(-48.561, -27.597);
-
-    const ptsIlha = dados.bairrosBase
-      .filter((b) => b.ilha)
-      .map((b) => {
-        const p = proj(b.lon, b.lat);
-        return { norm: b.norm, bairro: b.bairro, ilha: true, x: p[0], y: p[1] };
-      });
-    const ptsCont = dados.bairrosBase
-      .filter((b) => !b.ilha)
-      .map((b) => {
-        const p = proj(b.lon, b.lat);
-        return { norm: b.norm, bairro: b.bairro, ilha: false, x: p[0], y: p[1] };
-      });
-
-    return {
-      W,
-      H,
-      dIlha,
-      dCont,
-      dLagoaConceicao,
-      dLagoaPeri,
-      dIlhaCampeche,
-      pontes: [
-        [pHercilioA, pHercilioB],
-        [pColomboA, pColomboB],
-      ],
-      celIlha: gerarCelulasVoronoi(ptsIlha, W, H),
-      celCont: gerarCelulasVoronoi(ptsCont, W, H),
-    };
-  }, [floripaGeoJson, dados.bairrosBase]);
+  const geo = GEO_FLORIPA;
+  // nome de cada bairro (para o balão quando não há dados do bairro no filtro)
+  const celulas = useMemo(() => {
+    const nomes = new Map(dados.bairrosBase.map((b) => [b.norm, b.bairro]));
+    return geo.celulas.map((c) => ({ ...c, bairro: nomes.get(c.norm) || c.norm }));
+  }, [geo, dados.bairrosBase]);
 
   const porNorm = useMemo(() => new Map(dados.bairrosFiltrados.map((b) => [b.norm, b])), [dados.bairrosFiltrados]);
 
@@ -571,8 +411,9 @@ function MapaFloripaSVG({
     return { fill, opacity: 1, stroke: '#334155', sw: 0.65 };
   };
 
-  const renderCelulas = (celulas) =>
-    celulas.map((c) => {
+  const renderCelulas = (lista) =>
+    // o bairro selecionado é desenhado por último para o contorno ficar por cima
+    [...lista].sort((a, b) => (a.norm === bairroAtivo) - (b.norm === bairroAtivo)).map((c) => {
       const b = porNorm.get(c.norm);
       const st = obterEstilo(b);
       return (
@@ -581,8 +422,10 @@ function MapaFloripaSVG({
           d={c.d}
           fill={st.fill}
           fillOpacity={st.opacity}
+          fillRule="evenodd"
           stroke={st.stroke}
           strokeWidth={st.sw}
+          strokeLinejoin="round"
           className="cursor-pointer transition-colors hover:stroke-slate-950"
           onMouseEnter={(e) => setHover({ b, nome: c.bairro, x: e.clientX, y: e.clientY })}
           onMouseMove={(e) => setHover((h) => (h ? { ...h, x: e.clientX, y: e.clientY } : h))}
@@ -595,21 +438,15 @@ function MapaFloripaSVG({
       );
     });
 
-  const vbAtual = (ENQUADRAMENTOS[zoomKey] && ENQUADRAMENTOS[zoomKey].vb) || '60 12 400 716';
-  const todasCelulas = [...geo.celIlha, ...geo.celCont];
+  const vbAtual = (ENQUADRAMENTOS[zoomKey] && ENQUADRAMENTOS[zoomKey].vb) || '90 22 340 697';
+  const todasCelulas = celulas;
   const ehZoomAproximado = zoomKey !== 'todos';
 
   return (
     <div className="relative bg-sky-50/70 border border-slate-200">
       <svg viewBox={vbAtual} className="w-full h-auto max-h-[620px] select-none" onClick={() => setHover(null)}>
-        <defs>
-          <clipPath id="tabulum-fln-ilha">
-            <path d={geo.dIlha} />
-          </clipPath>
-          <clipPath id="tabulum-fln-cont">
-            <path d={geo.dCont} />
-          </clipPath>
-        </defs>
+        {/* Terra (fundo): as lagoas e o mar ficam como furos/vazios */}
+        <path d={geo.dTerra} fill="#e2e8f0" fillRule="evenodd" className="pointer-events-none" />
 
         {/* Pontes (Estreito <-> Centro) */}
         {geo.pontes.map((pt, idx) => (
@@ -626,21 +463,19 @@ function MapaFloripaSVG({
           />
         ))}
 
-        {/* 44 Bairros da Ilha recortados dentro do contorno da Ilha */}
-        <g clipPath="url(#tabulum-fln-ilha)">
-          {renderCelulas(geo.celIlha)}
-          {/* Lagoa da Conceição e Lagoa do Peri (referências geográficas) */}
-          <path d={geo.dLagoaConceicao} fill="#e0f2fe" stroke="#64748b" strokeWidth="0.6" className="pointer-events-none" />
-          <path d={geo.dLagoaPeri} fill="#e0f2fe" stroke="#64748b" strokeWidth="0.5" className="pointer-events-none" />
-        </g>
-        <path d={geo.dIlha} fill="none" stroke="#0f172a" strokeWidth={ehZoomAproximado ? 0.9 : 1.2} className="pointer-events-none" />
-        <path d={geo.dIlhaCampeche} fill="#e2e8f0" stroke="#475569" strokeWidth="0.6" className="pointer-events-none" />
+        {/* 56 bairros com as divisas oficiais */}
+        <g>{renderCelulas(celulas)}</g>
 
-        {/* 12 Bairros do Continente recortados dentro do contorno do Continente */}
-        <g clipPath="url(#tabulum-fln-cont)">
-          {renderCelulas(geo.celCont)}
-        </g>
-        <path d={geo.dCont} fill="none" stroke="#0f172a" strokeWidth={ehZoomAproximado ? 0.9 : 1.2} className="pointer-events-none" />
+        {/* Linha de costa e margem das lagoas */}
+        <path
+          d={geo.dTerra}
+          fill="none"
+          fillRule="evenodd"
+          stroke="#0f172a"
+          strokeWidth={ehZoomAproximado ? 0.8 : 1.1}
+          strokeLinejoin="round"
+          className="pointer-events-none"
+        />
 
         {/* Rótulos dos bairros (somente quando ativado ou no zoom aproximado) */}
         {(mostrarNomes || ehZoomAproximado) &&
@@ -648,19 +483,20 @@ function MapaFloripaSVG({
             const b = porNorm.get(c.norm);
             if (!b) return null;
             if (!ehZoomAproximado && !POLOS_ROTULO.has(c.norm)) return null;
-            const fs = zoomKey === 'centro' ? 4.4 : ehZoomAproximado ? 5.8 : 7.0;
+            const fs = zoomKey === 'centro' ? 3.7 : ehZoomAproximado ? 5.8 : 7.0;
+            const aj = ROTULO_AJUSTE[c.norm] || {};
             return (
               <g key={`lbl-${c.norm}`} className="pointer-events-none">
-                <circle cx={c.x} cy={c.y} r={zoomKey === 'centro' ? 1.1 : 1.5} fill="#0f172a" opacity="0.65" />
+                <circle cx={c.x} cy={c.y} r={zoomKey === 'centro' ? 0.9 : 1.5} fill="#0f172a" opacity="0.65" />
                 <text
-                  x={c.x}
-                  y={c.y - (zoomKey === 'centro' ? 2.2 : 3.0)}
-                  textAnchor="middle"
+                  x={c.x + (aj.dx || 0)}
+                  y={c.y - (zoomKey === 'centro' ? 2.0 : 3.0)}
+                  textAnchor={aj.ancora || 'middle'}
                   fontSize={fs}
                   fontWeight="700"
                   fill="#0f172a"
                   stroke="#ffffff"
-                  strokeWidth={zoomKey === 'centro' ? 1.4 : 2.1}
+                  strokeWidth={zoomKey === 'centro' ? 1.2 : 2.1}
                   paintOrder="stroke"
                 >
                   {c.bairro}
@@ -1504,7 +1340,6 @@ export function FloripaDashboard({
           <div className="p-3" ref={mapaRef}>
             <MapaFloripaSVG
               dados={dados}
-              floripaGeoJson={floripaGeoJson}
               modoMapa={modoMapa}
               celulaAtiva={celulaAtiva}
               zoomKey={zoomKey}
