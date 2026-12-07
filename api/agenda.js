@@ -1,8 +1,8 @@
 // api/agenda.js — Vercel Serverless Function
 //
 // Lê as agendas políticas da planilha "Dados_Agenda" (via Google Apps Script)
-// e devolve JSON compacto para o TABULUM - Emendas.
-// NADA sensível fica neste código: URL e token vêm das variáveis de ambiente da Vercel:
+// e devolve JSON compacto para o TABULUM.
+// Variáveis de ambiente na Vercel:
 //   AGENDA_SCRIPT_URL    URL da implantação (Web app) do script da planilha de agenda
 //   AGENDA_SCRIPT_TOKEN  mesmo valor de SHARED_SECRET configurado no script da agenda
 
@@ -49,6 +49,7 @@ function montarPayload(json) {
   const munisUnicos = new Set();
   const anosSet = new Set();
   let comMunicipio = 0;
+  let comTema = 0;
 
   for (const r of json.linhas) {
     if (!Array.isArray(r) || r.length < 2) continue;
@@ -65,15 +66,17 @@ function montarPayload(json) {
     const duracao = Math.max(0, Math.round(Number(r[5]) || 0));
     const status = String(r[6] || 'Pendente').trim();
     const online = Number(r[7]) === 1 ? 1 : 0;
+    const tema = String(r[8] || '').trim();
 
     if (municipio) {
       comMunicipio++;
       const k = chaveMun(municipio);
       if (k) munisUnicos.add(k);
     }
+    if (tema) comTema++;
     anosSet.add(data.slice(0, 4));
 
-    eventos.push([data, titulo, municipio, classe, articulador, duracao, status, online]);
+    eventos.push([data, titulo, municipio, classe, articulador, duracao, status, online, tema]);
   }
 
   // Mais recentes primeiro
@@ -83,9 +86,10 @@ function montarPayload(json) {
     atualizadoEm: json.atualizadoEm || new Date().toISOString(),
     total: eventos.length,
     comMunicipio,
+    comTema,
     municipiosUnicos: munisUnicos.size,
     anos: [...anosSet].sort(),
-    campos: ['data', 'titulo', 'municipio', 'classe', 'articulador', 'duracao', 'status', 'online'],
+    campos: ['data', 'titulo', 'municipio', 'classe', 'articulador', 'duracao', 'status', 'online', 'tema'],
     eventos,
   };
 }
@@ -110,7 +114,8 @@ export default async function handler(req, res) {
   try {
     const bruto = await lerAgendaViaScript(scriptUrl, scriptToken);
     const payload = montarPayload(bruto);
-    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+    const semCache = req.query && req.query.teste === '1';
+    res.setHeader('Cache-Control', semCache ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=3600');
     return res.status(200).json(payload);
   } catch (e) {
     console.error('[agenda] falha:', e && e.message);
