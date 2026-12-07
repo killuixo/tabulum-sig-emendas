@@ -8,7 +8,7 @@ import { useFonteDados } from './useFonteDados.js';
    Dados vêm de /api/agenda (servidor). Nenhuma URL/ID/chave fica neste arquivo.
    ========================================================================== */
 
-const CACHE_KEY = 'tabulum_agenda_cache_v1';
+const CACHE_KEY = 'tabulum_agenda_cache_v2';
 
 /* ------------------------------ formatadores ------------------------------ */
 const nf0 = new Intl.NumberFormat('pt-BR');
@@ -266,6 +266,7 @@ export function prepararAgenda(payload) {
   const anosSet = new Set();
   const classesSet = new Set();
   const artSet = new Set();
+  const temasSet = new Set();
 
   for (let i = 0; i < payload.eventos.length; i++) {
     const r = payload.eventos[i];
@@ -278,11 +279,13 @@ export function prepararAgenda(payload) {
     const duracao = Number(r[5]) || 0;
     const status = String(r[6] || 'Pendente').trim();
     const online = Number(r[7]) === 1;
+    const tema = String(r[8] || '').trim();
     const ano = data.slice(0, 4);
 
     if (/^\d{4}$/.test(ano)) anosSet.add(ano);
     if (classe) classesSet.add(classe);
     if (articulador) artSet.add(articulador);
+    if (tema) temasSet.add(tema);
 
     eventos.push({
       id: i,
@@ -297,6 +300,7 @@ export function prepararAgenda(payload) {
       horas: duracao / 60,
       status,
       online,
+      tema,
     });
   }
 
@@ -304,10 +308,12 @@ export function prepararAgenda(payload) {
     atualizadoEm: payload.atualizadoEm || null,
     total: eventos.length,
     comMunicipio: payload.comMunicipio || eventos.filter((e) => e.norm).length,
+    comTema: payload.comTema || eventos.filter((e) => e.tema).length,
     municipiosUnicos: payload.municipiosUnicos || new Set(eventos.map((e) => e.norm).filter(Boolean)).size,
     anos: [...anosSet].sort(),
     classes: [...classesSet].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     articuladores: [...artSet].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+    temas: [...temasSet].sort((a, b) => a.localeCompare(b, 'pt-BR')),
     eventos,
   };
 }
@@ -741,7 +747,7 @@ export function AgendaStatus({ agenda, status, erro, recarregar }) {
       </p>
       {ok && (
         <p className="text-xs text-slate-500 mb-1">
-          {fmtInt(agenda.total)} agendas políticas • {fmtInt(agenda.comMunicipio)} com município ({agenda.municipiosUnicos} municípios) • lido em{' '}
+          {fmtInt(agenda.total)} agendas políticas • {fmtInt(agenda.comMunicipio)} com município ({agenda.municipiosUnicos} municípios) • {fmtInt(agenda.comTema)} com tema • lido em{' '}
           {agenda.atualizadoEm ? new Date(agenda.atualizadoEm).toLocaleString('pt-BR') : '—'}
         </p>
       )}
@@ -1311,6 +1317,7 @@ export function AgendaModule({
           Título: e.titulo,
           Município: e.municipio,
           Classe: e.classe,
+          Tema: e.tema,
           Articulador: e.articulador,
           'Duração (min)': e.duracao,
           Modalidade: e.online ? 'Online' : 'Presencial',
