@@ -1,5 +1,5 @@
 // ============================================================================
-// Proxy seguro da planilha de Mobilização (Florianópolis — Bairros REPLAN)
+// Proxy seguro da planilha de Mobilização (Florianópolis + Interior/Articuladores)
 // Variáveis de ambiente na Vercel:
 //   - MOBILIZACAO_SCRIPT_URL   (URL /exec do Web App da planilha de Mobilização)
 //   - MOBILIZACAO_SCRIPT_TOKEN (mesmo valor de SHARED_SECRET nas Propriedades do Script)
@@ -84,12 +84,37 @@ export default async function handler(req, res) {
           .filter((b) => b.bairro)
       : [];
 
+    const ativacoesMunicipios = Array.isArray(dados.ativacoesMunicipios)
+      ? dados.ativacoesMunicipios
+          .map((item) => {
+            const bairros = sanitizarLista(item.bairros);
+            return {
+              id: String(item.id || '').trim(),
+              aba: String(item.aba || '').trim(),
+              articulador: String(item.articulador || '').trim(),
+              municipio: String(item.municipio || '').trim(),
+              ativacoes: Math.max(0, Math.round(Number(item.ativacoes) || 0)),
+              bairros,
+              bairrosTexto: String(item.bairrosTexto || bairros.join(', ')).trim(),
+            };
+          })
+          .filter((item) => item.municipio && (item.ativacoes > 0 || item.bairros.length > 0))
+      : [];
+
+    const totalAtivacoesInterior =
+      Number(dados.totalAtivacoesInterior) ||
+      ativacoesMunicipios.reduce((soma, item) => soma + item.ativacoes, 0);
+
     return res.status(200).json({
       atualizadoEm: dados.atualizadoEm || new Date().toISOString(),
       totalAcoes: acoes.length,
       totalRealizadas: acoes.filter((a) => !a.cancelado).length,
       acoes,
       bairrosOficiais,
+      totalAtivacoesInterior,
+      totalMunicipiosInterior: Number(dados.totalMunicipiosInterior) || 0,
+      totalBairrosInterior: Number(dados.totalBairrosInterior) || 0,
+      ativacoesMunicipios,
     });
   } catch (err) {
     return res.status(502).json({ erro: `Falha ao consultar planilha de mobilização: ${err.message}` });
