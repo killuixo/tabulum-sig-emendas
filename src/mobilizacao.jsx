@@ -4,12 +4,14 @@ import {
   fmtInt, fmtPct, fmtDataBr, fmtBRLCompact, fmtSigned, fmtSignedPct, fmtHoras, parseCurrency, dinheiroCsv,
 } from './motorUnificado.js';
 import { useFonteDados } from './useFonteDados.js';
+import { MateriaisView } from './materiais.jsx';
 
 /* ==========================================================================
-   TABULUM — Módulo de Mobilização (Florianópolis REPLAN + Interior/Articuladores)
-   Consome /api/mobilizacao:
+   TABULUM — Módulo de Mobilização (Florianópolis REPLAN + Interior + Materiais)
+   Consome /api/mobilizacao e integra Materiais de Campanha (/api/materiais):
      - Florianópolis : abas BASE_TABULUM e APOIO_BAIRROS (56 bairros REPLAN)
      - Interior      : abas "Ativações Campanha ..." (Arthur, Liandra e futuros)
+     - Materiais     : distribuição de materiais x mobilização x votos (Coluna M)
    Cruza com Votos (TSE), Leads (por bairro e por cidade), Emendas, Agendas
    e Associações de Municípios.
    ========================================================================== */
@@ -1131,7 +1133,7 @@ export function MobilizacaoPerfil({
           {onAbrirPainel && (
             <button
               type="button"
-              onClick={onAbrirPainel}
+              onClick={() => onAbrirPainel('floripa')}
               className="px-2.5 py-1 text-[11px] font-bold bg-pink-600 text-white hover:bg-pink-700 print:hidden"
             >
               Abrir painel completo de Mobilização →
@@ -1205,7 +1207,7 @@ export function MobilizacaoPerfil({
           {onAbrirPainel && (
             <button
               type="button"
-              onClick={onAbrirPainel}
+              onClick={() => onAbrirPainel('interior')}
               className="px-2.5 py-1 text-[11px] font-bold bg-pink-600 text-white hover:bg-pink-700 print:hidden"
             >
               Abrir painel de Mobilização →
@@ -1308,7 +1310,7 @@ export function MobilizacaoPerfil({
           {onAbrirPainel && (
             <button
               type="button"
-              onClick={onAbrirPainel}
+              onClick={() => onAbrirPainel('interior')}
               className="px-2.5 py-1 text-[11px] font-bold bg-pink-600 text-white hover:bg-pink-700 print:hidden"
             >
               Abrir painel completo de Mobilização →
@@ -1406,12 +1408,22 @@ export function MobilizacaoView({
   eleitoral = null,
   emendasTodas = [],
   agenda = null,
+  materiais = null,
+  materiaisStatus = 'idle',
+  materiaisErro = '',
+  recarregarMateriais = null,
+  atualizarStatusMaterialLocal = null,
+  abaInicial = 'floripa',
   openEntityFicha = null,
   exportRows,
 }) {
-  const [escopo, setEscopo] = useState('floripa'); // 'floripa' | 'interior'
+  const [escopo, setEscopo] = useState(abaInicial || 'floripa'); // 'floripa' | 'interior' | 'materiais'
   const [abaFloripa, setAbaFloripa] = useState('bairros');
   const [abaInterior, setAbaInterior] = useState('municipios');
+
+  useEffect(() => {
+    if (abaInicial) setEscopo(abaInicial);
+  }, [abaInicial]);
 
   const [filtrosFloripa, setFiltrosFloripaState] = useState({
     busca: '',
@@ -1458,29 +1470,8 @@ export function MobilizacaoView({
     [mobilizacao, leads, eleitoral, emendasTodas, agenda, filtrosInterior]
   );
 
-  if (!mobilizacao || !dadosFloripa) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-10">
-        <div className="bg-white border border-slate-300 p-6">
-          <h2 className="text-lg font-bold uppercase text-slate-900 mb-2">Mobilização de Campanha</h2>
-          {status === 'loading' || status === 'atualizando' ? (
-            <p className="text-sm text-slate-600">Carregando cronograma de mobilização...</p>
-          ) : (
-            <>
-              <p className="text-sm text-slate-700 mb-2">Não foi possível carregar os dados de mobilização.</p>
-              <p className="text-xs text-rose-700 font-semibold mb-3">{erro}</p>
-              <button onClick={recarregar} className="bg-pink-600 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-pink-700">
-                Tentar novamente
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const temInterior = Boolean(mobilizacao.ativacoesMunicipios && mobilizacao.ativacoesMunicipios.length > 0);
-  const RF = dadosFloripa.resumo;
+  const temInterior = Boolean(mobilizacao && mobilizacao.ativacoesMunicipios && mobilizacao.ativacoesMunicipios.length > 0);
+  const RF = dadosFloripa ? dadosFloripa.resumo : null;
   const RI = dadosInterior ? dadosInterior.resumo : null;
 
   const temFiltroFloripa = Boolean(
@@ -1613,6 +1604,8 @@ export function MobilizacaoView({
       );
     }
 
+    if (!dadosFloripa) return;
+
     // Exportações de Florianópolis
     if (abaFloripa === 'bairros') {
       return exportRows(
@@ -1686,18 +1679,20 @@ export function MobilizacaoView({
     );
   };
 
-  const maxRegFloripa = Math.max(1, ...dadosFloripa.porRegiao.map((r) => r.acoes));
+  const maxRegFloripa = dadosFloripa ? Math.max(1, ...dadosFloripa.porRegiao.map((r) => r.acoes)) : 1;
   const maxRegInterior = dadosInterior ? Math.max(1, ...dadosInterior.porRegiao.map((r) => r.ativacoes)) : 1;
 
   return (
     <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-4 space-y-4">
-      {/* Cabeçalho + Alternador Florianópolis | Interior & Articuladores */}
+      {/* Cabeçalho + Alternador Florianópolis | Interior & Articuladores | Materiais */}
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h2 className="text-lg font-extrabold uppercase text-slate-900 tracking-tight">
             {escopo === 'floripa'
               ? 'Mobilização de Campanha — Florianópolis'
-              : 'Mobilização de Campanha — Interior & Articuladores'}
+              : escopo === 'interior'
+              ? 'Mobilização de Campanha — Interior & Articuladores'
+              : 'Mobilização de Campanha — Materiais & Distribuição'}
           </h2>
           <p className="text-xs text-slate-600">
             {escopo === 'floripa' ? (
@@ -1705,17 +1700,22 @@ export function MobilizacaoView({
                 Estandes, banquinhas, panfletagens e cortejos nos <strong>56 bairros oficiais REPLAN</strong>,{' '}
                 <strong>18 distritos</strong> e <strong>5 regiões administrativas</strong>.
               </>
+            ) : escopo === 'interior' ? (
+              <>
+                Ativações municipais, presença de equipes e cobertura regional ({mobilizacao ? fmtInt(mobilizacao.totalAtivacoesInterior) : '0'} ativações em{' '}
+                <strong>{mobilizacao ? fmtInt(mobilizacao.totalMunicipiosInterior) : '0'} municípios</strong> e <strong>{mobilizacao ? fmtInt(mobilizacao.articuladoresInterior.length) : '0'} articuladores</strong>), cruzadas com Votos, Leads, Emendas, Agendas e Associações.
+              </>
             ) : (
               <>
-                Ativações municipais, presença de equipes e cobertura regional ({fmtInt(mobilizacao.totalAtivacoesInterior)} ativações em{' '}
-                <strong>{fmtInt(mobilizacao.totalMunicipiosInterior)} municípios</strong> e <strong>{fmtInt(mobilizacao.articuladoresInterior.length)} articuladores</strong>), cruzadas com Votos, Leads, Emendas, Agendas e Associações.
+                Distribuição de materiais de campanha (Coluna M = data de envio, Coluna B = articulador, Coluna K = destino) cruzada com{' '}
+                <strong>Mobilização de Rua</strong>, <strong>Estoque Real</strong> e <strong>Votos (TSE)</strong>.
               </>
             )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex border-2 border-slate-900 bg-white overflow-hidden">
+          <div className="flex flex-wrap border-2 border-slate-900 bg-white overflow-hidden">
             <button
               type="button"
               onClick={() => setEscopo('floripa')}
@@ -1723,7 +1723,7 @@ export function MobilizacaoView({
                 escopo === 'floripa' ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-amber-100'
               }`}
             >
-              Florianópolis ({fmtInt(mobilizacao.totalRealizadas)} ações)
+              Florianópolis{mobilizacao ? ` (${fmtInt(mobilizacao.totalRealizadas)} ações)` : ''}
             </button>
             <button
               type="button"
@@ -1732,24 +1732,72 @@ export function MobilizacaoView({
                 escopo === 'interior' ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-amber-100'
               }`}
             >
-              Interior / Articuladores ({fmtInt(mobilizacao.totalAtivacoesInterior)} ativ. · {fmtInt(mobilizacao.totalMunicipiosInterior)} cid.)
+              Interior / Articuladores{mobilizacao ? ` (${fmtInt(mobilizacao.totalAtivacoesInterior)} ativ. · ${fmtInt(mobilizacao.totalMunicipiosInterior)} cid.)` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEscopo('materiais')}
+              className={`px-3 py-1.5 text-xs font-extrabold border-l border-slate-900 transition-colors ${
+                escopo === 'materiais' ? 'bg-amber-400 text-slate-950' : 'text-slate-700 hover:bg-amber-100'
+              }`}
+            >
+              Materiais{materiais ? ` (${fmtInt(materiais.totalEnviados)}/${fmtInt(materiais.totalPedidos)} ped.)` : ''}
             </button>
           </div>
 
-          <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
-            Baixar CSV
-          </button>
+          {escopo !== 'materiais' && (
+            <>
+              <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
+                Baixar CSV
+              </button>
+              <button onClick={recarregar} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
+                {status === 'atualizando' ? 'Atualizando...' : 'Atualizar'}
+              </button>
+            </>
+          )}
           <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
             Imprimir / PDF
-          </button>
-          <button onClick={recarregar} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
-            {status === 'atualizando' ? 'Atualizando...' : 'Atualizar'}
           </button>
         </div>
       </div>
 
+      {/* ===================== MODO 3: MATERIAIS DE CAMPANHA ===================== */}
+      {escopo === 'materiais' && (
+        <MateriaisView
+          materiais={materiais}
+          status={materiaisStatus}
+          erro={materiaisErro}
+          recarregar={recarregarMateriais}
+          atualizarStatusLocal={atualizarStatusMaterialLocal}
+          mobilizacao={mobilizacao}
+          eleitoral={eleitoral}
+          leads={leads}
+          emendasTodas={emendasTodas}
+          openEntityFicha={openEntityFicha}
+          exportRows={exportRows}
+        />
+      )}
+
+      {/* Aviso de carregamento/erro para os modos Floripa e Interior */}
+      {escopo !== 'materiais' && (!mobilizacao || !dadosFloripa) && (
+        <div className="bg-white border border-slate-300 p-6 max-w-2xl">
+          <h3 className="text-base font-bold uppercase text-slate-900 mb-2">Mobilização de Campanha</h3>
+          {status === 'loading' || status === 'atualizando' ? (
+            <p className="text-sm text-slate-600">Carregando cronograma de mobilização...</p>
+          ) : (
+            <>
+              <p className="text-sm text-slate-700 mb-2">Não foi possível carregar os dados de mobilização.</p>
+              <p className="text-xs text-rose-700 font-semibold mb-3">{erro}</p>
+              <button onClick={recarregar} className="bg-pink-600 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-pink-700">
+                Tentar novamente
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {/* ===================== MODO 1: FLORIANÓPOLIS ===================== */}
-      {escopo === 'floripa' && (
+      {escopo === 'floripa' && mobilizacao && dadosFloripa && RF && (
         <>
           <div className="bg-white border border-slate-300 p-3 space-y-2.5 print:hidden">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 text-xs">
@@ -2010,7 +2058,7 @@ export function MobilizacaoView({
       )}
 
       {/* ===================== MODO 2: INTERIOR / ARTICULADORES ===================== */}
-      {escopo === 'interior' && (
+      {escopo === 'interior' && mobilizacao && (
         !temInterior || !dadosInterior || !RI ? (
           <div className="bg-white border border-slate-300 p-6 text-sm text-slate-600">
             Nenhuma aba de ativações de articuladores no interior foi encontrada ainda na planilha de mobilização.
@@ -2095,7 +2143,7 @@ export function MobilizacaoView({
                 <p className="text-xs text-slate-600">{fmtInt(RI.articuladores)} articulador(es) no recorte</p>
               </div>
               <div className="bg-white border border-slate-300 border-t-4 border-t-sky-600 p-3.5">
-                <p className="text-[11px] font-bold uppercase text-slate-500">Municípios & Território</p>
+                <p className="text-[11px] font-bold uppercase text-slate-500">Municípios &amp; Território</p>
                 <p className="text-2xl font-extrabold text-sky-800">
                   {fmtInt(RI.municipios)} cid. · {fmtInt(RI.associacoes)} assoc.
                 </p>
@@ -2114,7 +2162,7 @@ export function MobilizacaoView({
                 <p className="text-xs text-slate-600">{fmtInt(RI.leadsNosBairros)} nos bairros listados</p>
               </div>
               <div className="bg-white border border-slate-300 border-t-4 border-t-rose-700 p-3.5">
-                <p className="text-[11px] font-bold uppercase text-slate-500">Emendas & Agendas</p>
+                <p className="text-[11px] font-bold uppercase text-slate-500">Emendas &amp; Agendas</p>
                 <p className="text-2xl font-extrabold text-rose-700">
                   {RI.emendasVal ? fmtBRLCompact(RI.emendasVal) : '—'}
                 </p>
