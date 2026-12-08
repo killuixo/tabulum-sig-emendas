@@ -1,15 +1,16 @@
 // ============================================================================
 // api/emendas.js — Proxy seguro da planilha de Emendas
 //
-// GET  : devolve as emendas (como antes)
+// GET  : lê as emendas via POST { action: 'list', token } (Apps Script v3.4)
+//        com fallback automático para GET caso EMENDAS_SCRIPT_TOKEN não exista.
 // POST : exige a senha de administrador, verificada AQUI no servidor
 //          { action: 'login',  password }          -> confere a senha
 //          { action: 'update', password, data }    -> grava uma emenda
 //
 // Variáveis de ambiente na Vercel:
-//   - GOOGLE_SCRIPT_URL          (já existe)
-//   - EMENDAS_ADMIN_PASSWORD     (NOVA — a senha de administrador)
-//   - EMENDAS_SCRIPT_TOKEN       (opcional — se o Apps Script passar a exigir token)
+//   - GOOGLE_SCRIPT_URL          (URL /exec do Web App da planilha de Emendas)
+//   - EMENDAS_SCRIPT_TOKEN       (mesmo valor de SHARED_SECRET no Apps Script v3.4)
+//   - EMENDAS_ADMIN_PASSWORD     (senha de administrador)
 // ============================================================================
 import crypto from 'node:crypto';
 
@@ -30,22 +31,50 @@ export default async function handler(req, res) {
   const SCRIPT_TOKEN = process.env.EMENDAS_SCRIPT_TOKEN;
 
   if (!SCRIPT_URL) {
-    return res.status(500).json({ error: 'Configuração de backend ausente' });
+    return res.status(500).json({ error: 'Configuração de backend ausente (GOOGLE_SCRIPT_URL).' });
   }
 
   // --------------------------------------------------------------------------
-  // GET — leitura (comportamento igual ao anterior)
+  // GET — leitura das emendas (compatível com Apps Script v3.4 POST + token)
   // --------------------------------------------------------------------------
   if (req.method === 'GET') {
     try {
-      const response = await fetch(SCRIPT_URL, { method: 'GET', redirect: 'follow' });
+      const response = SCRIPT_TOKEN
+        ? await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'list', token: SCRIPT_TOKEN }),
+            redirect: 'follow',
+          })
+        : await fetch(SCRIPT_URL, { method: 'GET', redirect: 'follow' });
+
       if (!response.ok) {
-        return res.status(502).json({ error: 'A planilha respondeu com erro' });
+        return res.status(502).json({ error: `A planilha respondeu com erro HTTP ${response.status}.` });
       }
-      const data = await response.json();
+
+      const texto = await response.text();
+      let data;
+      try {
+        data = JSON.parse(texto);
+      } catch (e) {
+        return res.status(502).json({ error: 'Resposta inválida do Apps Script de emendas.' });
+      }
+
+      if (data && data.status === 'erro') {
+        const msg = String(data.mensagem || 'Erro ao ler emendas');
+        const dica = /negado/i.test(msg)
+          ? SCRIPT_TOKEN
+            ? 'Acesso negado pelo Apps Script: confira se EMENDAS_SCRIPT_TOKEN na Vercel é igual ao SHARED_SECRET da planilha de Emendas.'
+            : 'O Apps Script v3.4 exige token: configure a variável EMENDAS_SCRIPT_TOKEN na Vercel com o valor de SHARED_SECRET.'
+          : msg;
+        return res.status(/negado/i.test(msg) ? 401 : 502).json({ error: dica });
+      }
+
+      const semCache = req.query && req.query.teste === '1';
+      res.setHeader('Cache-Control', semCache ? 'no-store' : 'public, s-maxage=300, stale-while-revalidate=3600');
       return res.status(200).json(data);
     } catch (error) {
-      return res.status(502).json({ error: 'Erro de comunicação com a planilha' });
+      return res.status(502).json({ error: 'Erro de comunicação com a planilha de emendas.' });
     }
   }
 
