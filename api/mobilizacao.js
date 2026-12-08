@@ -5,6 +5,13 @@
 //   - MOBILIZACAO_SCRIPT_TOKEN (mesmo valor de SHARED_SECRET nas Propriedades do Script)
 // ============================================================================
 
+const normChave = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+
 export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
@@ -88,22 +95,41 @@ export default async function handler(req, res) {
       ? dados.ativacoesMunicipios
           .map((item) => {
             const bairros = sanitizarLista(item.bairros);
+            const ativacoes = Math.max(0, Math.round(Number(item.ativacoes) || 0));
+            const formaPresenca = String(item.formaPresenca || '').trim();
+            const observacao = String(item.observacao || '').trim();
             return {
               id: String(item.id || '').trim(),
               aba: String(item.aba || '').trim(),
               articulador: String(item.articulador || '').trim(),
               municipio: String(item.municipio || '').trim(),
-              ativacoes: Math.max(0, Math.round(Number(item.ativacoes) || 0)),
+              ativacoes,
               bairros,
               bairrosTexto: String(item.bairrosTexto || bairros.join(', ')).trim(),
+              formaPresenca: formaPresenca || (ativacoes > 0 ? 'Ativações de campanha' : ''),
+              observacao,
             };
           })
-          .filter((item) => item.municipio && (item.ativacoes > 0 || item.bairros.length > 0))
+          .filter(
+            (item) =>
+              item.municipio &&
+              (item.ativacoes > 0 || item.bairros.length > 0 || item.formaPresenca || item.observacao)
+          )
       : [];
 
-    const totalAtivacoesInterior =
-      Number(dados.totalAtivacoesInterior) ||
-      ativacoesMunicipios.reduce((soma, item) => soma + item.ativacoes, 0);
+    const munisSet = new Set();
+    const bairrosSet = new Set();
+    let totalAtivacoesInterior = 0;
+
+    ativacoesMunicipios.forEach((item) => {
+      totalAtivacoesInterior += item.ativacoes;
+      const km = normChave(item.municipio);
+      if (km) munisSet.add(km);
+      item.bairros.forEach((b) => {
+        const kb = normChave(b);
+        if (km && kb) bairrosSet.add(`${km}|${kb}`);
+      });
+    });
 
     return res.status(200).json({
       atualizadoEm: dados.atualizadoEm || new Date().toISOString(),
@@ -111,9 +137,9 @@ export default async function handler(req, res) {
       totalRealizadas: acoes.filter((a) => !a.cancelado).length,
       acoes,
       bairrosOficiais,
-      totalAtivacoesInterior,
-      totalMunicipiosInterior: Number(dados.totalMunicipiosInterior) || 0,
-      totalBairrosInterior: Number(dados.totalBairrosInterior) || 0,
+      totalAtivacoesInterior: Number(dados.totalAtivacoesInterior) || totalAtivacoesInterior,
+      totalMunicipiosInterior: Number(dados.totalMunicipiosInterior) || munisSet.size,
+      totalBairrosInterior: Number(dados.totalBairrosInterior) || bairrosSet.size,
       ativacoesMunicipios,
     });
   } catch (err) {
