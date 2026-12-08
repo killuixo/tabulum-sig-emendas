@@ -570,6 +570,11 @@ export default function App() {
         if (!artMap.has(chaveMun(a))) artMap.set(chaveMun(a), a);
       });
     }
+    if (mobilizacao && Array.isArray(mobilizacao.articuladoresInterior)) {
+      mobilizacao.articuladoresInterior.forEach((a) => {
+        if (!artMap.has(chaveMun(a))) artMap.set(chaveMun(a), a);
+      });
+    }
 
     return {
       municipios: [...munMap.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
@@ -587,7 +592,7 @@ export default function App() {
       temasLeads: leads ? leads.temas : [],
       origensLeads: leads ? leads.origens : [],
     };
-  }, [normalizedEmendas, eleitoral, agenda, leads]);
+  }, [normalizedEmendas, eleitoral, agenda, leads, mobilizacao]);
 
   // Motor unificado estadual (SC)
   const dadosUnificados = useMemo(
@@ -1889,12 +1894,16 @@ export default function App() {
             anoComp={dadosUnificados.elComp ? dadosUnificados.elComp.ano : '2026'}
           />
 
-          {/* Resumo da Mobilização de Rua em Florianópolis */}
+          {/* Resumo da Mobilização (Florianópolis, Municípios do Interior e Articuladores) */}
           <MobilizacaoPerfil
             type={type}
             value={value}
             mobilizacao={mobilizacao}
             leads={leads}
+            eleitoral={eleitoral}
+            emendasTodas={normalizedEmendas}
+            agenda={agenda}
+            openEntityFicha={openEntityFicha}
             onAbrirPainel={() => {
               setSelectedEntityFicha(null);
               setCurrentView('mobilizacao');
@@ -2946,6 +2955,9 @@ export default function App() {
             recarregar={recarregarMobilizacao}
             leads={leads}
             eleitoral={eleitoral}
+            emendasTodas={normalizedEmendas}
+            agenda={agenda}
+            openEntityFicha={openEntityFicha}
             exportRows={exportRowsToCSV}
           />
         )}
