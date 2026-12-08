@@ -14,6 +14,9 @@ import {
   useMobilizacaoData, MobilizacaoPerfil, MobilizacaoStatus, MobilizacaoView,
 } from './mobilizacao.jsx';
 import {
+  useMateriaisData, MateriaisPerfil, MateriaisStatus,
+} from './materiais.jsx';
+import {
   useFloripaData, FloripaStatus, FloripaDashboard,
 } from './MapaFloripa.jsx';
 import { TemasView } from './TemasView.jsx';
@@ -487,6 +490,7 @@ export default function App() {
   const [currentView, setCurrentView] = useState('inicio');
   // Alternador direto no Início: 'sc' (Santa Catarina) | 'floripa' (Florianópolis 56 bairros)
   const [escalaInicio, setEscalaInicio] = useState('sc');
+  const [mobilizacaoAbaInicial, setMobilizacaoAbaInicial] = useState('floripa');
   const [viewMode, setViewMode] = useState('table');
   const [selectedEmenda, setSelectedEmenda] = useState(null);
   const [editingEmenda, setEditingEmenda] = useState(null);
@@ -515,6 +519,10 @@ export default function App() {
   const { leads, status: leadsStatus, erro: leadsErro, recarregar: recarregarLeads } = useLeadsData();
   const { estrategia, status: estrategiaStatus, erro: estrategiaErro, recarregar: recarregarEstrategia } = useEstrategiaData();
   const { mobilizacao, status: mobilizacaoStatus, erro: mobilizacaoErro, recarregar: recarregarMobilizacao } = useMobilizacaoData();
+  const {
+    materiais, status: materiaisStatus, erro: materiaisErro,
+    recarregar: recarregarMateriais, atualizarStatusLocal: atualizarStatusMaterialLocal,
+  } = useMateriaisData();
   const { floripaData, floripaGeoJson, status: floripaStatus, erro: floripaErro, recarregar: recarregarFloripa } = useFloripaData();
 
   useEffect(() => {
@@ -575,6 +583,11 @@ export default function App() {
         if (!artMap.has(chaveMun(a))) artMap.set(chaveMun(a), a);
       });
     }
+    if (materiais && Array.isArray(materiais.articuladores)) {
+      materiais.articuladores.forEach((a) => {
+        if (!artMap.has(chaveMun(a))) artMap.set(chaveMun(a), a);
+      });
+    }
 
     return {
       municipios: [...munMap.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
@@ -592,7 +605,7 @@ export default function App() {
       temasLeads: leads ? leads.temas : [],
       origensLeads: leads ? leads.origens : [],
     };
-  }, [normalizedEmendas, eleitoral, agenda, leads, mobilizacao]);
+  }, [normalizedEmendas, eleitoral, agenda, leads, mobilizacao, materiais]);
 
   // Motor unificado estadual (SC)
   const dadosUnificados = useMemo(
@@ -778,6 +791,7 @@ export default function App() {
     recarregarLeads();
     recarregarEstrategia();
     recarregarMobilizacao();
+    recarregarMateriais();
     recarregarFloripa();
     try {
       const response = await fetch('/api/emendas');
@@ -802,6 +816,7 @@ export default function App() {
       recarregarLeads();
       recarregarEstrategia();
       recarregarMobilizacao();
+      recarregarMateriais();
       recarregarFloripa();
       alert('Sincronização concluída com sucesso!');
     } catch (error) {
@@ -1904,8 +1919,24 @@ export default function App() {
             emendasTodas={normalizedEmendas}
             agenda={agenda}
             openEntityFicha={openEntityFicha}
+            onAbrirPainel={(abaDestino = 'floripa') => {
+              setSelectedEntityFicha(null);
+              setMobilizacaoAbaInicial(abaDestino);
+              setCurrentView('mobilizacao');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+
+          {/* Resumo dos Materiais de Campanha (Municípios e Articuladores) */}
+          <MateriaisPerfil
+            type={type}
+            value={value}
+            materiais={materiais}
+            eleitoral={eleitoral}
+            openEntityFicha={openEntityFicha}
             onAbrirPainel={() => {
               setSelectedEntityFicha(null);
+              setMobilizacaoAbaInicial('materiais');
               setCurrentView('mobilizacao');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -2287,6 +2318,7 @@ export default function App() {
             <LeadsStatus leads={leads} status={leadsStatus} erro={leadsErro} recarregar={recarregarLeads} />
             <EstrategiaStatus estrategia={estrategia} status={estrategiaStatus} erro={estrategiaErro} recarregar={recarregarEstrategia} />
             <MobilizacaoStatus mobilizacao={mobilizacao} status={mobilizacaoStatus} erro={mobilizacaoErro} recarregar={recarregarMobilizacao} />
+            <MateriaisStatus materiais={materiais} status={materiaisStatus} erro={materiaisErro} recarregar={recarregarMateriais} />
             <div className="border border-slate-200 p-5 bg-white">
               <h3 className="text-sm font-bold uppercase text-sky-700 border-b border-slate-200 pb-2 mb-4 flex items-center">
                 <UploadCloudIcon className="h-4 w-4 mr-2" /> Importação CSV Manual (Emendas)
@@ -2334,6 +2366,7 @@ export default function App() {
     leadsStatus === 'atualizando' ||
     estrategiaStatus === 'atualizando' ||
     mobilizacaoStatus === 'atualizando' ||
+    materiaisStatus === 'atualizando' ||
     floripaStatus === 'atualizando';
 
   return (
@@ -2957,6 +2990,12 @@ export default function App() {
             eleitoral={eleitoral}
             emendasTodas={normalizedEmendas}
             agenda={agenda}
+            materiais={materiais}
+            materiaisStatus={materiaisStatus}
+            materiaisErro={materiaisErro}
+            recarregarMateriais={recarregarMateriais}
+            atualizarStatusMaterialLocal={atualizarStatusMaterialLocal}
+            abaInicial={mobilizacaoAbaInicial}
             openEntityFicha={openEntityFicha}
             exportRows={exportRowsToCSV}
           />
