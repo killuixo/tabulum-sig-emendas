@@ -55,3 +55,13 @@ export function baixarSvgPng(container, nome, opcoes = {}) {
 // Escolhe a cor do texto (escuro ou branco) para ficar legível sobre uma cor de fundo.
 const CORES_CLARAS = new Set(['#f59e0b', '#facc15', '#fef08a', '#38bdf8', '#94a3b8', '#cbd5e1', '#e2e8f0']);
 export const corTextoSobre = (cor) => (CORES_CLARAS.has(cor) ? '#0f172a' : '#ffffff');
+
+// Normaliza um texto para comparação: sem acento, MAIÚSCULAS, só letras e números.
+// Ex.: "Pântano do Sul" -> "PANTANODOSUL". É a "chave" usada para casar nomes de planilhas diferentes.
+export function norm(s) {
+  return String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+}
