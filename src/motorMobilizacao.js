@@ -745,3 +745,288 @@ export function resumoDosFiltros(filtros = {}, info = null) {
 
   return { frase, itens, notas };
 }
+
+/* ===========================================================================
+   ADAPTADORES PARA AS TELAS DE FLORIANÓPOLIS
+   As telas antigas esperam resultados num formato específico. Estas funções
+   calculam tudo com o motor novo e devolvem NESSE MESMO formato, para que
+   painel, aba Mobilização e fichas mostrem sempre os mesmos números.
+   =========================================================================== */
+
+// Padroniza uma vez só por pacote de dados (evita recalcular a cada clique).
+const CACHE_PADRONIZADO = new WeakMap();
+export function padronizarComCache(payload, refSC = {}, opcoes = {}) {
+  if (!payload || typeof payload !== 'object') return null;
+  const fallback = Array.isArray(opcoes.bairrosFallback) ? opcoes.bairrosFallback : [];
+  let c = CACHE_PADRONIZADO.get(payload);
+  if (!c) {
+    const base =
+      Array.isArray(payload.bairrosOficiais) && payload.bairrosOficiais.length
+        ? payload
+        : { ...payload, bairrosOficiais: fallback };
+    c = { P: padronizarMobilizacao(base, refSC, opcoes), originais: null };
+    CACHE_PADRONIZADO.set(payload, c);
+  }
+  if (!c.originais) {
+    c.originais = new Map((Array.isArray(payload.acoes) ? payload.acoes : []).map((a, i) => [`fln-${a.id || i + 2}`, a]));
+  }
+  return c;
+}
+
+const maisFrequente = (contagem) => {
+  let melhor = '';
+  let qtd = 0;
+  contagem.forEach((q, nome) => {
+    if (q > qtd) {
+      qtd = q;
+      melhor = nome;
+    }
+  });
+  return melhor;
+};
+
+/**
+ * Resumo de Florianópolis para a aba Mobilização e para as fichas.
+ * Mesmos nomes de campos do cálculo antigo (porBairro, porDistrito, porRegiao, porEquipe,
+ * bairrosSemAcao, resumo, acoesFiltradas), com números calculados pelo motor novo.
+ *
+ * filtros (nomes antigos): busca, regiao, distrito, bairro, equipe, dataIni, dataFim,
+ *   incluirCancelados, e NOVO: bastidores (true = contar bastidores junto).
+ */
+export function calcularResumoFloripa({ mobilizacao, leads, votosBairros, filtros = {}, bairrosFallback = [] }) {
+  if (!mobilizacao) return null;
+  const cache = padronizarComCache(mobilizacao, {}, { bairrosFallback });
+  if (!cache) return null;
+  const { P, originais } = cache;
+
+  const fEngine = {
+    origem: 'florianopolis',
+    busca: filtros.busca || '',
+    regiaoAdm: filtros.regiao || '',
+    distrito: filtros.distrito || '',
+    bairro: filtros.bairro || '',
+    responsavel: filtros.equipe || '',
+    dataIni: filtros.dataIni || '',
+    dataFim: filtros.dataFim || '',
+    incluirCancelados: Boolean(filtros.incluirCancelados),
+    bastidores: filtros.bastidores ? 'incluir' : 'separado',
+    interior: 'incluir',
+  };
+  const r = filtrarRegistros(P.registros, fEngine);
+  const principais = r.registros;
+  const bastidoresAparte = r.separados.bastidores;
+  const resumoFiltros = resumoDosFiltros(fEngine, r.info);
+
+  const ativos = principais.filter((x) => !x.cancelado);
+  const buscaNorm = norm(filtros.busca);
+
+  // Lista para o "Cronograma completo": tudo o que casa com os filtros, inclusive bastidores
+  const ordem = new Map([...originais.keys()].map((k, i) => [k, i]));
+  const acoesFiltradas = [...principais, ...bastidoresAparte]
+    .sort((a, b) => (ordem.get(a.id) ?? 0) - (ordem.get(b.id) ?? 0))
+    .map((x) => ({ ...(originais.get(x.id) || {}), categoria: x.categoria, nivel: x.nivel }));
+
+  // Leads e votos por bairro (igual ao cálculo antigo)
+  const leadsPorBairro = new Map();
+  if (leads && Array.isArray(leads.grupos)) {
+    leads.grupos.forEach((g) => {
+      if (g.norm !== 'FLORIANOPOLIS' || !g.bairro) return;
+      const kb = norm(g.bairro);
+      if (kb) leadsPorBairro.set(kb, (leadsPorBairro.get(kb) || 0) + (Number(g.qtd) || 0));
+    });
+  }
+  const votosMap = votosBairros instanceof Map ? votosBairros : null;
+  const temVotosBairro = Boolean(votosMap && votosMap.size > 0);
+
+  const gBairro = agruparPorNivel(principais, 'bairro').porChave;
+  const gDistrito = agruparPorNivel(principais, 'distrito').porChave;
+  const gRegiao = agruparPorNivel(principais, 'regiaoAdm').porChave;
+  const gEquipe = agruparPorNivel(principais, 'responsavel').grupos;
+
+  // Lista de bairros: sempre a lista-mãe (aba APOIO_BAIRROS)
+  const oficiais = P.referencia.lista.map((b) => ({ ...b, norm: norm(b.bairro) }));
+  const porBairroTodos = oficiais
+    .filter((b) => {
+      if (filtros.regiao && b.regiao !== filtros.regiao) return false;
+      if (filtros.distrito && b.distrito !== filtros.distrito) return false;
+      if (filtros.bairro && b.bairro !== filtros.bairro) return false;
+      return true;
+    })
+    .map((b) => {
+      const g = gBairro.get(b.norm);
+      const vb = votosMap ? votosMap.get(b.norm) : null;
+      return {
+        norm: b.norm,
+        bairro: b.bairro,
+        distrito: b.distrito,
+        regiao: b.regiao,
+        acoes: g ? g.registros : 0,
+        canceladas: g ? g.canceladas : 0,
+        dias: g ? g.dias : 0,
+        equipesQtd: g ? g.responsaveis.length : 0,
+        equipesLista: g ? g.responsaveis.join(', ') : '',
+        primeiraData: g ? g.primeiraData : '',
+        ultimaData: g ? g.ultimaData : '',
+        leads: leadsPorBairro.get(b.norm) || 0,
+        vBase: vb ? vb.vBase || 0 : null,
+        vComp: vb ? vb.vComp || 0 : null,
+        delta: vb ? (vb.vComp || 0) - (vb.vBase || 0) : null,
+        deltaPct: vb && vb.vBase > 0 ? (((vb.vComp || 0) - (vb.vBase || 0)) / vb.vBase) * 100 : null,
+      };
+    });
+
+  const porBairro = porBairroTodos
+    .filter((b) => !buscaNorm || norm(`${b.bairro} ${b.distrito} ${b.regiao} ${b.equipesLista}`).includes(buscaNorm))
+    .sort((a, b) => b.acoes - a.acoes || b.leads - a.leads || ptBr(a.bairro, b.bairro));
+
+  // Distritos e regiões: o número de AÇÕES vem do motor (cada evento 1x; inclui ações
+  // registradas só até o distrito/região). Cobertura, leads e votos vêm dos bairros.
+  const montarGrupo = (campo, mapaMotor, extra) => {
+    const m = new Map();
+    porBairro.forEach((b) => {
+      const k = b[campo] || (campo === 'distrito' ? 'Sem distrito' : 'Sem região');
+      let g = m.get(k);
+      if (!g) {
+        const gm = mapaMotor.get(norm(k));
+        g = {
+          [campo]: k,
+          ...(campo === 'distrito' ? { regiao: b.regiao } : {}),
+          bairrosTotal: 0,
+          bairrosAtendidos: 0,
+          acoes: gm ? gm.registros : 0,
+          canceladas: gm ? gm.canceladas : 0,
+          leads: 0,
+          vBase: 0,
+          vComp: 0,
+        };
+        m.set(k, g);
+      }
+      g.bairrosTotal += 1;
+      if (b.acoes > 0) g.bairrosAtendidos += 1;
+      g.leads += b.leads;
+      if (b.vBase !== null) g.vBase += b.vBase;
+      if (b.vComp !== null) g.vComp += b.vComp;
+    });
+    return [...m.values()]
+      .map((g) => ({
+        ...g,
+        cobertura: g.bairrosTotal > 0 ? (g.bairrosAtendidos / g.bairrosTotal) * 100 : 0,
+        delta: temVotosBairro ? g.vComp - g.vBase : null,
+        ...extra(g),
+      }))
+      .sort((a, b) => b.acoes - a.acoes);
+  };
+
+  const porDistrito = montarGrupo('distrito', gDistrito, () => ({}));
+  const totalEventos = ativos.length;
+  const porRegiao = montarGrupo('regiao', gRegiao, (g) => ({
+    shareAcoes: totalEventos > 0 ? (g.acoes / totalEventos) * 100 : 0,
+  }));
+
+  // Equipes
+  const porEquipe = gEquipe
+    .map((g) => {
+      const doTime = principais.filter((x) => (x.responsavel || 'Sem responsável') === g.nome);
+      const bairros = new Set();
+      const regs = new Map();
+      doTime.forEach((x) => {
+        if (x.cancelado) return;
+        x.bairros.forEach((b) => bairros.add(b));
+        x.regioesAdm.forEach((rg) => regs.set(rg, (regs.get(rg) || 0) + 1));
+      });
+      return {
+        equipe: g.nome,
+        acoes: g.registros,
+        canceladas: g.canceladas,
+        dias: g.dias,
+        bairrosQtd: bairros.size,
+        regiaoPrincipal: maisFrequente(regs) || '—',
+      };
+    })
+    .sort((a, b) => b.acoes - a.acoes);
+
+  const bairrosAtendidos = porBairro.filter((b) => b.acoes > 0).length;
+  const passagensBairro = porBairro.reduce((s, b) => s + b.acoes, 0);
+  const semBairroNoMunicipio = ativos.filter((x) => x.municipio === FLORIPA && x.nivel !== 'bairro').length;
+
+  return {
+    acoesFiltradas,
+    porBairro,
+    porDistrito,
+    porRegiao,
+    porEquipe,
+    bairrosSemAcao: porBairro.filter((b) => b.acoes === 0),
+    temVotosBairro,
+    resumoFiltros,
+    qualidade: P.qualidade,
+    resumo: {
+      totalLinhas: acoesFiltradas.length,
+      realizadas: ativos.length,
+      canceladas: principais.length - ativos.length + bastidoresAparte.filter((x) => x.cancelado).length,
+      passagensBairro,
+      diasAtivos: new Set(ativos.map((x) => x.data).filter(Boolean)).size,
+      bairrosTotal: porBairro.length,
+      bairrosAtendidos,
+      coberturaBairros: porBairro.length > 0 ? (bairrosAtendidos / porBairro.length) * 100 : 0,
+      acoesSemBairro: semBairroNoMunicipio,
+      acoesForaFloripa: ativos.filter((x) => x.municipio !== FLORIPA).length,
+      bastidoresAparte: bastidoresAparte.filter((x) => !x.cancelado).length,
+      bastidoresContados: Boolean(filtros.bastidores),
+    },
+  };
+}
+
+/**
+ * Mobilização para o PAINEL de Florianópolis (mapa e fichas de bairro).
+ * Devolve, por bairro, o mesmo formato que o painel já usava ({ qtd, diasSet, equipesSet,
+ * ultimaData, lista }) e, de quebra, os totais corretos por distrito e por região.
+ */
+export function mobilizacaoParaPainel(mobilizacao, { dataIni = '', dataFim = '', incluirCancelados = false, equipes = null, bairrosFallback = [] } = {}) {
+  const vazio = { porBairro: new Map(), porRegiao: new Map(), porDistrito: new Map(), eventosDistintos: 0, presencas: 0, acoesFiltradas: [] };
+  if (!mobilizacao) return vazio;
+  const cache = padronizarComCache(mobilizacao, {}, { bairrosFallback });
+  if (!cache) return vazio;
+  const { P, originais } = cache;
+
+  const r = filtrarRegistros(P.registros, {
+    origem: 'florianopolis', dataIni, dataFim, incluirCancelados, bastidores: 'separado', interior: 'incluir',
+  });
+  const eqSet = equipes && equipes.size ? equipes : null;
+  const principais = r.registros.filter((x) => !eqSet || eqSet.has(x.responsavel));
+
+  const porBairro = new Map();
+  const porRegiao = new Map();
+  const porDistrito = new Map();
+  let presencas = 0;
+
+  principais.forEach((x) => {
+    const original = originais.get(x.id) || null;
+    x.bairros.forEach((nome) => {
+      const kb = norm(nome);
+      let g = porBairro.get(kb);
+      if (!g) {
+        g = { qtd: 0, diasSet: new Set(), equipesSet: new Set(), ultimaData: '', lista: [] };
+        porBairro.set(kb, g);
+      }
+      g.qtd += 1;
+      presencas += 1;
+      if (x.data) {
+        g.diasSet.add(x.data);
+        if (!g.ultimaData || x.data > g.ultimaData) g.ultimaData = x.data;
+      }
+      if (x.responsavel) g.equipesSet.add(x.responsavel);
+      if (original) g.lista.push(original);
+    });
+    x.distritos.forEach((d) => porDistrito.set(norm(d), (porDistrito.get(norm(d)) || 0) + 1));
+    x.regioesAdm.forEach((rg) => porRegiao.set(norm(rg), (porRegiao.get(norm(rg)) || 0) + 1));
+  });
+
+  return {
+    porBairro,
+    porRegiao,
+    porDistrito,
+    eventosDistintos: principais.length,
+    presencas,
+    acoesFiltradas: principais.map((x) => originais.get(x.id)).filter(Boolean),
+  };
+}
