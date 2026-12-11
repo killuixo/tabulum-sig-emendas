@@ -286,7 +286,7 @@ function MapaTrafegoSC({ analise, mapGeoJson, modo, celulaAtiva, mostrarPinsPsol
     }
     if (modo === 'cobertura') {
       const p = c.coberturaRgi || 0;
-      const fill = c.semLeituraRgi ? '#e2e8f0' : p >= 3 ? '#9f1239' : p >= 2 ? '#be123c' : p >= 1.3 ? '#0f766e' : p > 0 ? '#5eead4' : '#f1f5f9';
+      const fill = c.semLeituraRgi ? '#FECDD3' : p >= 3 ? '#0F766E' : p >= 2 ? '#14B8A6' : p >= 1.3 ? '#5EEAD4' : p > 0 ? '#EAB308' : '#FFE4E6';
       return { fill, opacity: 1, stroke: '#334155', sw: 0.65 };
     }
     const cel = MATRIZ_3X3_TRAFEGO[c.celId] || MATRIZ_3X3_TRAFEGO['0_0'];
@@ -687,14 +687,14 @@ export function TrafegoView({
             <button
               type="button"
               onClick={() => setExcluirFloripa(false)}
-              className={`px-2.5 py-1.5 text-xs font-extrabold ${!excluirFloripa ? 'bg-rose-700 text-white' : 'text-slate-700 hover:bg-amber-100'}`}
+              className={`px-2.5 py-1.5 text-xs font-extrabold ${!excluirFloripa ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-amber-100'}`}
             >
               SC Inteira (24 RGIs)
             </button>
             <button
               type="button"
               onClick={() => setExcluirFloripa(true)}
-              className={`px-2.5 py-1.5 text-xs font-extrabold border-l border-slate-900 ${excluirFloripa ? 'bg-rose-700 text-white' : 'text-slate-700 hover:bg-amber-100'}`}
+              className={`px-2.5 py-1.5 text-xs font-extrabold border-l border-slate-900 ${excluirFloripa ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-amber-100'}`}
             >
               Só Interior
             </button>
@@ -856,7 +856,7 @@ export function TrafegoView({
                         type="button"
                         onClick={() => { setMetricaX(mx.key); setCelulaAtiva(''); }}
                         className={`px-2 py-0.5 text-[11px] font-bold border ${
-                          metricaX === mx.key ? 'bg-rose-700 text-white border-rose-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50'
+                          metricaX === mx.key ? 'bg-amber-600 text-white border-amber-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                         }`}
                       >
                         {mx.label}
@@ -904,11 +904,11 @@ export function TrafegoView({
                 <div className="bg-white border border-slate-300 p-3.5 space-y-2 text-xs">
                   <p className="text-xs font-extrabold uppercase text-slate-900">Cobertura Digital (% do Eleitorado)</p>
                   {[
-                    ['#9f1239', 'Acima de 3,0% (Fortaleza)'],
-                    ['#be123c', '2,0% a 3,0% (Muito forte)'],
-                    ['#0f766e', '1,3% a 2,0% (Acima do corte)'],
-                    ['#5eead4', 'Até 1,3% (Medida)'],
-                    ['#e2e8f0', 'Sem leitura final (<1 mil)'],
+                    ['#0F766E', 'Acima de 3,0% (Fortaleza)'],
+                    ['#14B8A6', '2,0% a 3,0% (Muito forte)'],
+                    ['#5EEAD4', '1,3% a 2,0% (Acima do corte)'],
+                    ['#EAB308', 'Até 1,3% (Medida, abaixo do corte)'],
+                    ['#FECDD3', 'Sem leitura final (<1 mil)'],
                   ].map(([cor, lbl]) => (
                     <div key={lbl} className="flex items-center gap-2">
                       <span className="w-3.5 h-3.5 border border-slate-500" style={{ background: cor }} />
