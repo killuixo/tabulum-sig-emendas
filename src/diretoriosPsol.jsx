@@ -156,7 +156,7 @@ export function DiretorioPsolFaixa({ type, value, eleitoral, openEntityFicha }) 
                     <button
                       type="button"
                       onClick={() => openEntityFicha && openEntityFicha('municipio', d.municipio)}
-                      className="font-bold text-sky-800 hover:underline block truncate text-left"
+                      className="font-bold text-teal-800 hover:underline block truncate text-left"
                     >
                       {d.municipio}
                     </button>
