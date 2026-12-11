@@ -4,6 +4,7 @@ import {
   fmtInt, fmtPct, fmtDataBr, fmtBRLCompact, fmtSigned, fmtSignedPct, fmtHoras, parseCurrency, dinheiroCsv,
 } from './motorUnificado.js';
 import { useFonteDados } from './useFonteDados.js';
+import { calcularResumoFloripa, TEXTO_AVISO } from './motorMobilizacao.js';
 import { MateriaisView } from './materiais.jsx';
 
 /* ==========================================================================
@@ -189,251 +190,24 @@ export function useMobilizacaoData() {
 }
 
 /* --------------------- agregação: FLORIANÓPOLIS (REPLAN) ------------------ */
-function calcularResumoMobilizacao({ mobilizacao, leads, votosBairros, filtros }) {
-  if (!mobilizacao) return null;
-
-  const buscaNorm = norm(filtros.busca);
-  const fReg = filtros.regiao || '';
-  const fDist = filtros.distrito || '';
-  const fBairro = filtros.bairro || '';
-  const fEq = filtros.equipe || '';
-  const fIni = filtros.dataIni || '';
-  const fFim = filtros.dataFim || '';
-  const incluirCancelados = Boolean(filtros.incluirCancelados);
-
-  const acoesFiltradas = mobilizacao.acoes.filter((a) => {
-    if (!incluirCancelados && a.cancelado) return false;
-    if (fIni && a.data && a.data < fIni) return false;
-    if (fFim && a.data && a.data > fFim) return false;
-    if (fEq && a.equipe !== fEq) return false;
-    if (fReg && !a.regioes.includes(fReg)) return false;
-    if (fDist && !a.distritos.includes(fDist)) return false;
-    if (fBairro && !a.bairros.includes(fBairro)) return false;
-    if (buscaNorm) {
-      const texto = norm(`${a.equipe} ${a.acao} ${a.bairro} ${a.distrito} ${a.regiao}`);
-      if (!texto.includes(buscaNorm)) return false;
-    }
-    return true;
-  });
-
-  const leadsPorBairro = new Map();
-  if (leads && Array.isArray(leads.grupos)) {
-    leads.grupos.forEach((g) => {
-      if (g.norm !== 'FLORIANOPOLIS' || !g.bairro) return;
-      const kb = norm(g.bairro);
-      if (!kb) return;
-      leadsPorBairro.set(kb, (leadsPorBairro.get(kb) || 0) + (Number(g.qtd) || 0));
-    });
-  }
-
-  const votosMap = votosBairros instanceof Map ? votosBairros : null;
-  const temVotosBairro = Boolean(votosMap && votosMap.size > 0);
-
-  const bairroMap = new Map();
-  mobilizacao.bairrosOficiais.forEach((b) => {
-    if (fReg && b.regiao !== fReg) return;
-    if (fDist && b.distrito !== fDist) return;
-    if (fBairro && b.bairro !== fBairro) return;
-    const vb = votosMap ? votosMap.get(b.norm) : null;
-    bairroMap.set(b.norm, {
-      norm: b.norm,
-      bairro: b.bairro,
-      distrito: b.distrito,
-      regiao: b.regiao,
-      acoes: 0,
-      canceladas: 0,
-      diasSet: new Set(),
-      equipesSet: new Set(),
-      primeiraData: '',
-      ultimaData: '',
-      leads: leadsPorBairro.get(b.norm) || 0,
-      vBase: vb ? vb.vBase || 0 : null,
-      vComp: vb ? vb.vComp || 0 : null,
-      delta: vb ? (vb.vComp || 0) - (vb.vBase || 0) : null,
-      deltaPct: vb && vb.vBase > 0 ? (((vb.vComp || 0) - (vb.vBase || 0)) / vb.vBase) * 100 : null,
-    });
-  });
-
-  let acoesSemBairro = 0;
-  let acoesForaFloripa = 0;
-  const equipeMap = new Map();
-
-  acoesFiltradas.forEach((a) => {
-    let eq = equipeMap.get(a.equipe);
-    if (!eq) {
-      eq = {
-        equipe: a.equipe || 'Sem equipe',
-        acoes: 0,
-        canceladas: 0,
-        diasSet: new Set(),
-        bairrosSet: new Set(),
-        regioesCount: new Map(),
-      };
-      equipeMap.set(a.equipe, eq);
-    }
-    if (a.cancelado) eq.canceladas += 1;
-    else eq.acoes += 1;
-    if (a.data) eq.diasSet.add(a.data);
-
-    if (!a.bairros.length) {
-      acoesSemBairro += 1;
-      return;
-    }
-
-    let casouOficial = false;
-    a.bairros.forEach((bNome) => {
-      const kb = norm(bNome);
-      if (kb.includes('FORADEFLORIANOPOLIS') || kb.includes('PALHOCA')) {
-        acoesForaFloripa += 1;
-        return;
-      }
-      const row = bairroMap.get(kb);
-      if (!row) return;
-      casouOficial = true;
-      eq.bairrosSet.add(row.bairro);
-      if (row.regiao) eq.regioesCount.set(row.regiao, (eq.regioesCount.get(row.regiao) || 0) + 1);
-
-      if (a.cancelado) {
-        row.canceladas += 1;
-      } else {
-        row.acoes += 1;
-        if (a.data) {
-          row.diasSet.add(a.data);
-          if (!row.primeiraData || a.data < row.primeiraData) row.primeiraData = a.data;
-          if (!row.ultimaData || a.data > row.ultimaData) row.ultimaData = a.data;
-        }
-        if (a.equipe) row.equipesSet.add(a.equipe);
-      }
-    });
-
-    if (!casouOficial && !a.bairro.toLowerCase().includes('fora de')) {
-      acoesSemBairro += 1;
-    }
-  });
-
-  const porBairro = [...bairroMap.values()]
-    .map((b) => ({
-      ...b,
-      dias: b.diasSet.size,
-      equipesQtd: b.equipesSet.size,
-      equipesLista: [...b.equipesSet].sort((x, y) => x.localeCompare(y, 'pt-BR')).join(', '),
-    }))
-    .filter((b) => (!buscaNorm || norm(`${b.bairro} ${b.distrito} ${b.regiao} ${b.equipesLista}`).includes(buscaNorm)))
-    .sort((a, b) => (b.acoes - a.acoes) || (b.leads - a.leads) || a.bairro.localeCompare(b.bairro, 'pt-BR'));
-
-  const distMap = new Map();
-  porBairro.forEach((b) => {
-    const k = b.distrito || 'Sem distrito';
-    let d = distMap.get(k);
-    if (!d) {
-      d = {
-        distrito: k,
-        regiao: b.regiao,
-        bairrosTotal: 0,
-        bairrosAtendidos: 0,
-        acoes: 0,
-        canceladas: 0,
-        leads: 0,
-        vBase: 0,
-        vComp: 0,
-      };
-      distMap.set(k, d);
-    }
-    d.bairrosTotal += 1;
-    if (b.acoes > 0) d.bairrosAtendidos += 1;
-    d.acoes += b.acoes;
-    d.canceladas += b.canceladas;
-    d.leads += b.leads;
-    if (b.vBase !== null) d.vBase += b.vBase;
-    if (b.vComp !== null) d.vComp += b.vComp;
-  });
-  const porDistrito = [...distMap.values()]
-    .map((d) => ({
-      ...d,
-      cobertura: d.bairrosTotal > 0 ? (d.bairrosAtendidos / d.bairrosTotal) * 100 : 0,
-      delta: temVotosBairro ? d.vComp - d.vBase : null,
-    }))
-    .sort((a, b) => b.acoes - a.acoes);
-
-  const regMap = new Map();
-  porBairro.forEach((b) => {
-    const k = b.regiao || 'Sem região';
-    let r = regMap.get(k);
-    if (!r) {
-      r = {
-        regiao: k,
-        bairrosTotal: 0,
-        bairrosAtendidos: 0,
-        acoes: 0,
-        canceladas: 0,
-        leads: 0,
-        vBase: 0,
-        vComp: 0,
-      };
-      regMap.set(k, r);
-    }
-    r.bairrosTotal += 1;
-    if (b.acoes > 0) r.bairrosAtendidos += 1;
-    r.acoes += b.acoes;
-    r.canceladas += b.canceladas;
-    r.leads += b.leads;
-    if (b.vBase !== null) r.vBase += b.vBase;
-    if (b.vComp !== null) r.vComp += b.vComp;
-  });
-  const totalPassagensBairro = porBairro.reduce((s, b) => s + b.acoes, 0);
-  const porRegiao = [...regMap.values()]
-    .map((r) => ({
-      ...r,
-      cobertura: r.bairrosTotal > 0 ? (r.bairrosAtendidos / r.bairrosTotal) * 100 : 0,
-      shareAcoes: totalPassagensBairro > 0 ? (r.acoes / totalPassagensBairro) * 100 : 0,
-      delta: temVotosBairro ? r.vComp - r.vBase : null,
-    }))
-    .sort((a, b) => b.acoes - a.acoes);
-
-  const porEquipe = [...equipeMap.values()]
-    .map((e) => {
-      let topReg = '';
-      let topQtd = 0;
-      e.regioesCount.forEach((q, rg) => {
-        if (q > topQtd) { topQtd = q; topReg = rg; }
-      });
-      return {
-        equipe: e.equipe,
-        acoes: e.acoes,
-        canceladas: e.canceladas,
-        dias: e.diasSet.size,
-        bairrosQtd: e.bairrosSet.size,
-        regiaoPrincipal: topReg || '—',
-      };
-    })
-    .sort((a, b) => b.acoes - a.acoes);
-
-  const diasUnicos = new Set(acoesFiltradas.filter((a) => !a.cancelado && a.data).map((a) => a.data)).size;
-  const bairrosAtendidos = porBairro.filter((b) => b.acoes > 0).length;
-  const bairrosSemAcao = porBairro.filter((b) => b.acoes === 0);
-
-  return {
-    acoesFiltradas,
-    porBairro,
-    porDistrito,
-    porRegiao,
-    porEquipe,
-    bairrosSemAcao,
-    temVotosBairro,
-    resumo: {
-      totalLinhas: acoesFiltradas.length,
-      realizadas: acoesFiltradas.filter((a) => !a.cancelado).length,
-      canceladas: acoesFiltradas.filter((a) => a.cancelado).length,
-      passagensBairro: totalPassagensBairro,
-      diasAtivos: diasUnicos,
-      bairrosTotal: porBairro.length,
-      bairrosAtendidos,
-      coberturaBairros: porBairro.length > 0 ? (bairrosAtendidos / porBairro.length) * 100 : 0,
-      acoesSemBairro,
-      acoesForaFloripa,
-    },
-  };
+// O cálculo vive em motorMobilizacao.js (motor único), o mesmo usado pelo painel de
+// Florianópolis. Assim aba, mapa e fichas mostram sempre os mesmos números.
+function calcularResumoMobilizacao(args) {
+  return calcularResumoFloripa(args);
 }
+
+// Avisos de qualidade que dizem respeito às planilhas de Florianópolis
+const AVISOS_FLORIPA = new Set([
+  'bairro_desconhecido', 'distrito_desconhecido', 'regiao_desconhecida',
+  'distrito_em_duas_regioes', 'bairros_e_fora_de_floripa', 'sem_local',
+]);
+
+const NIVEL_CONTADO_EM = {
+  bairro: 'Bairro',
+  distrito: 'Distrito',
+  regiaoAdm: 'Região',
+  municipio: 'Florianópolis (sem local)',
+};
 
 /* ---------------- agregação: INTERIOR / ARTICULADORES --------------------- */
 export function calcularResumoInterior({
@@ -1434,6 +1208,7 @@ export function MobilizacaoView({
     dataIni: '',
     dataFim: '',
     incluirCancelados: false,
+    bastidores: false, // true = contar reuniões/preparação junto com as ações de rua
   });
   const setFiltrosFloripa = (p) => setFiltrosFloripaState((prev) => ({ ...prev, ...p }));
 
@@ -1476,11 +1251,11 @@ export function MobilizacaoView({
 
   const temFiltroFloripa = Boolean(
     filtrosFloripa.busca || filtrosFloripa.regiao || filtrosFloripa.distrito || filtrosFloripa.bairro ||
-    filtrosFloripa.equipe || filtrosFloripa.dataIni || filtrosFloripa.dataFim || filtrosFloripa.incluirCancelados
+    filtrosFloripa.equipe || filtrosFloripa.dataIni || filtrosFloripa.dataFim || filtrosFloripa.incluirCancelados || filtrosFloripa.bastidores
   );
   const limparFiltrosFloripa = () =>
     setFiltrosFloripaState({
-      busca: '', regiao: '', distrito: '', bairro: '', equipe: '', dataIni: '', dataFim: '', incluirCancelados: false,
+      busca: '', regiao: '', distrito: '', bairro: '', equipe: '', dataIni: '', dataFim: '', incluirCancelados: false, bastidores: false,
     });
 
   const temFiltroInterior = Boolean(
@@ -1855,14 +1630,27 @@ export function MobilizacaoView({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <label className="flex items-center gap-1.5 text-slate-700 font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={filtrosFloripa.incluirCancelados}
-                  onChange={(e) => setFiltrosFloripa({ incluirCancelados: e.target.checked })}
-                />
-                Incluir ações canceladas / parciais no cálculo
-              </label>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                <label className="flex items-center gap-1.5 text-slate-700 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={filtrosFloripa.incluirCancelados}
+                    onChange={(e) => setFiltrosFloripa({ incluirCancelados: e.target.checked })}
+                  />
+                  Incluir ações canceladas / parciais no cálculo
+                </label>
+                <label
+                  className="flex items-center gap-1.5 text-slate-700 font-semibold cursor-pointer"
+                  title="Reuniões, preparação e compra de material, costura e retirada de material não são mobilização de rua. Ficam à parte, a menos que você marque aqui."
+                >
+                  <input
+                    type="checkbox"
+                    checked={filtrosFloripa.bastidores}
+                    onChange={(e) => setFiltrosFloripa({ bastidores: e.target.checked })}
+                  />
+                  Contar também os bastidores (reunião, preparação, costura)
+                </label>
+              </div>
 
               {temFiltroFloripa && (
                 <button onClick={limparFiltrosFloripa} className="text-rose-700 font-bold hover:underline">
@@ -1872,11 +1660,55 @@ export function MobilizacaoView({
             </div>
           </div>
 
+          {dadosFloripa.resumoFiltros && (
+            <div className="bg-white border border-slate-300 border-l-4 border-l-amber-400 p-3.5 space-y-2">
+              <p className="text-sm font-semibold text-slate-900">{dadosFloripa.resumoFiltros.frase}</p>
+              {dadosFloripa.resumoFiltros.itens.filter((it) => it.chave !== 'origem').length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {dadosFloripa.resumoFiltros.itens
+                    .filter((it) => it.chave !== 'origem')
+                    .map((it) => (
+                      <button
+                        key={it.chave}
+                        type="button"
+                        onClick={() => {
+                          const limpar = {
+                            periodo: { dataIni: '', dataFim: '' },
+                            regiaoAdm: { regiao: '', distrito: '', bairro: '' },
+                            distrito: { distrito: '', bairro: '' },
+                            bairro: { bairro: '' },
+                            responsavel: { equipe: '' },
+                            busca: { busca: '' },
+                            incluirCancelados: { incluirCancelados: false },
+                          }[it.chave];
+                          if (limpar) setFiltrosFloripa(limpar);
+                        }}
+                        title="Clique para remover este filtro"
+                        className="px-2 py-1 text-[11px] font-semibold bg-slate-100 border border-slate-300 text-slate-800 hover:bg-amber-100"
+                      >
+                        {it.rotulo}: <strong>{it.valor}</strong> ✕
+                      </button>
+                    ))}
+                </div>
+              )}
+              {dadosFloripa.resumoFiltros.notas.length > 0 && (
+                <ul className="text-xs text-slate-600 space-y-0.5 list-disc pl-4">
+                  {dadosFloripa.resumoFiltros.notas.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             <div className="bg-white border border-slate-300 border-t-4 border-t-pink-600 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Ações Realizadas</p>
               <p className="text-2xl font-extrabold text-pink-700">{fmtInt(RF.realizadas)}</p>
-              <p className="text-xs text-slate-600">{fmtInt(RF.passagensBairro)} presenças em bairros</p>
+              <p className="text-xs text-slate-600">
+                {fmtInt(RF.passagensBairro)} presenças em bairros
+                {RF.bastidoresAparte > 0 && !RF.bastidoresContados ? ` • ${fmtInt(RF.bastidoresAparte)} de bastidores à parte` : ''}
+              </p>
             </div>
             <div className="bg-white border border-slate-300 border-t-4 border-t-sky-600 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Bairros REPLAN Alcançados</p>
@@ -1937,6 +1769,25 @@ export function MobilizacaoView({
               })}
             </div>
           </div>
+
+          {(() => {
+            const avisos = (dadosFloripa.qualidade ? dadosFloripa.qualidade.avisos : []).filter((a) => AVISOS_FLORIPA.has(a.tipo));
+            if (!avisos.length) return null;
+            return (
+              <details className="bg-white border border-slate-300 border-l-4 border-l-rose-700 p-3.5 text-xs print:hidden">
+                <summary className="cursor-pointer font-extrabold uppercase text-slate-900">
+                  Qualidade dos dados: {avisos.length} {avisos.length === 1 ? 'ponto' : 'pontos'} para corrigir na planilha
+                </summary>
+                <ul className="mt-2 space-y-1 text-slate-700">
+                  {avisos.map((a) => (
+                    <li key={`${a.tipo}|${a.valor}`}>
+                      <strong>{a.ocorrencias}×</strong> {(TEXTO_AVISO[a.tipo] || (() => a.tipo))(a.valor)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })()}
 
           <div className="flex flex-wrap border-b border-slate-300 print:hidden">
             {[
@@ -2038,10 +1889,24 @@ export function MobilizacaoView({
                   { key: 'data', label: 'Data', align: 'left', render: (a) => <strong>{fmtDataBr(a.data)}</strong> },
                   { key: 'dia', label: 'Dia', align: 'left' },
                   { key: 'equipe', label: 'Equipe', align: 'left', render: (a) => <strong className="text-rose-700">{a.equipe}</strong> },
-                  { key: 'acao', label: 'Ação / Local', align: 'left', nowrap: false },
+                  {
+                    key: 'acao', label: 'Ação / Local', align: 'left', nowrap: false,
+                    render: (a) => (
+                      <span>
+                        {a.acao}
+                        {a.categoria === 'bastidores' && (
+                          <span className="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold uppercase bg-slate-200 text-slate-700 align-middle">bastidores</span>
+                        )}
+                      </span>
+                    ),
+                  },
                   { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (a) => a.bairro || <span className="text-slate-300">—</span> },
                   { key: 'distrito', label: 'Distrito', align: 'left', render: (a) => a.distrito || <span className="text-slate-300">—</span> },
                   { key: 'regiao', label: 'Região Adm.', align: 'left', render: (a) => a.regiao || <span className="text-slate-300">—</span> },
+                  {
+                    key: 'nivel', label: 'Contado em', align: 'left',
+                    render: (a) => <span className="text-slate-600">{NIVEL_CONTADO_EM[a.nivel] || '—'}</span>,
+                  },
                   {
                     key: 'status', label: 'Status', align: 'center',
                     render: (a) => (
