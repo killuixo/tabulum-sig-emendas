@@ -27,9 +27,9 @@ export const CLASSES_TEMAS = [
     id: 'cuidado_natureza',
     nome: 'CUIDADO COM A NATUREZA',
     curto: 'Cuidado com a Natureza',
-    cor: '#1D6E7A',
-    corClara: '#EAF5F6',
-    corTexto: '#134E57',
+    cor: '#0F766E',
+    corClara: '#F0FDFA',
+    corTexto: '#115E59',
     badge: 'bg-teal-700 text-white',
     borda: 'border-t-teal-700',
     desc: 'Meio ambiente, emergência climática, saneamento, resíduos, oceanos, unidades de conservação e bem-estar animal.',
@@ -56,10 +56,10 @@ export const CLASSES_TEMAS = [
     id: 'comida_verdade',
     nome: 'COMIDA DE VERDADE',
     curto: 'Comida de Verdade',
-    cor: '#D4A024',
-    corClara: '#FCF5DF',
-    corTexto: '#855F08',
-    badge: 'bg-amber-400 text-slate-900',
+    cor: '#EAB308',
+    corClara: '#FEFCE8',
+    corTexto: '#854D0E',
+    badge: 'bg-amber-400 text-slate-950',
     borda: 'border-t-amber-400',
     desc: 'Agroecologia, agricultura familiar, agricultura urbana, hortas comunitárias e segurança alimentar e nutricional.',
     subclasses: [
@@ -73,9 +73,9 @@ export const CLASSES_TEMAS = [
     id: 'garantia_direitos',
     nome: 'GARANTIA DE DIREITOS',
     curto: 'Garantia de Direitos',
-    cor: '#B5334B',
-    corClara: '#FBECEF',
-    corTexto: '#872034',
+    cor: '#BE123C',
+    corClara: '#FFF1F2',
+    corTexto: '#881337',
     badge: 'bg-rose-700 text-white',
     borda: 'border-t-rose-700',
     desc: 'Educação, saúde pública, direitos humanos, mulheres, população negra, indígenas, quilombolas, moradia, mobilidade e servidores.',
@@ -110,11 +110,11 @@ export const CLASSES_TEMAS = [
     id: 'saude_integral',
     nome: 'SAÚDE INTEGRAL E SISTÊMICA',
     curto: 'Saúde Integral',
-    cor: '#0369A1',
-    corClara: '#E0F2FE',
-    corTexto: '#0C4A6E',
-    badge: 'bg-sky-700 text-white',
-    borda: 'border-t-sky-700',
+    cor: '#14B8A6',
+    corClara: '#CCFBF1',
+    corTexto: '#0F766E',
+    badge: 'bg-teal-500 text-slate-950',
+    borda: 'border-t-teal-500',
     desc: 'Saúde mental, bem nascer e justiça reprodutiva, cannabis medicinal, PICS e hortos medicinais.',
     subclasses: [
       { subclasse: '(geral)', rotulo: 'SAÚDE INTEGRAL E SISTÊMICA - Geral' },
@@ -128,11 +128,11 @@ export const CLASSES_TEMAS = [
     id: 'retomada_economica',
     nome: 'RETOMADA ECONÔMICA SOLIDÁRIA',
     curto: 'Economia Solidária',
-    cor: '#DB2777',
-    corClara: '#FDF2F8',
-    corTexto: '#831843',
-    badge: 'bg-pink-600 text-white',
-    borda: 'border-t-pink-600',
+    cor: '#A16207',
+    corClara: '#FEF3C7',
+    corTexto: '#78350F',
+    badge: 'bg-amber-700 text-white',
+    borda: 'border-t-amber-700',
     desc: 'Cultura, turismo de base comunitária, pesca artesanal e maricultura, cooperativas, economia solidária e mundo do trabalho.',
     subclasses: [
       { subclasse: '(geral)', rotulo: 'RETOMADA ECONÔMICA SOLIDÁRIA - Geral' },
@@ -230,37 +230,37 @@ export const MODOS_MAPA_TEMAS = [
 export const RESULTADOS_TEMAS = {
   tema_converteu: {
     label: 'Atuou no tema e cresceu',
-    cor: '#B5334B',
+    cor: '#0F766E',
     texto: '#ffffff',
-    badge: 'bg-rose-700 text-white',
+    badge: 'bg-teal-700 text-white',
     desc: 'Teve atuação no tema selecionado (emenda, agenda ou lead) e os votos cresceram acima da média do recorte',
   },
   tema_pouco: {
     label: 'Atuou no tema, cresceu pouco',
-    cor: '#D4A024',
+    cor: '#CA8A04',
     texto: '#0f172a',
-    badge: 'bg-amber-300 text-slate-900',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Teve atuação no tema selecionado; ganhou votos, mas abaixo da média do recorte',
   },
   tema_nao_cresceu: {
     label: 'Atuou no tema e não cresceu',
-    cor: '#872034',
+    cor: '#9F1239',
     texto: '#ffffff',
-    badge: 'bg-rose-900 text-white',
+    badge: 'bg-rose-800 text-white',
     desc: 'Teve atuação no tema selecionado, mas os votos ficaram estáveis ou recuaram',
   },
   cresceu_sem_tema: {
     label: 'Cresceu sem ação no tema',
-    cor: '#1D6E7A',
-    texto: '#ffffff',
-    badge: 'bg-teal-700 text-white',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Não teve registro neste tema, mas cresceu em votos (oportunidade de levar esta pauta)',
   },
   sem_tema_sem_cresc: {
     label: 'Sem ação no tema e sem crescimento',
-    cor: '#cbd5e1',
-    texto: '#334155',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Sem ação registrada neste tema e sem crescimento de votos no período',
   },
 };
@@ -378,10 +378,10 @@ function calcularFaixas3(valores, tipo, fmt) {
 function descreverRelacao(rho, assunto) {
   if (rho === null) return { nivel: 'Dados insuficientes', tom: 'slate', rho: null, frase: `Poucas cidades neste recorte para medir ${assunto}.` };
   const a = Math.abs(rho);
-  if (rho < 0.15) return { nivel: 'Sem relação clara', tom: 'slate', rho, frase: `Neste recorte, ${assunto} ainda não mostram ligação direta com a variação de votos.` };
+  if (rho < 0.15) return { nivel: 'Sem relação clara', tom: 'rose', rho, frase: `Neste recorte, ${assunto} ainda não mostram ligação direta com a variação de votos.` };
   if (a < 0.35) return { nivel: 'Relação leve', tom: 'amber', rho, frase: `Há um sinal leve de que ${assunto} acompanham mais votos.` };
-  if (a < 0.55) return { nivel: 'Relação moderada', tom: 'sky', rho, frase: `Onde há atuação em ${assunto}, os votos costumam andar junto em boa parte das cidades.` };
-  return { nivel: 'Relação forte', tom: 'pink', rho, frase: `Cidades com atuação em ${assunto} concentram claramente os melhores resultados nas urnas.` };
+  if (a < 0.55) return { nivel: 'Relação moderada', tom: 'tealLight', rho, frase: `Onde há atuação em ${assunto}, os votos costumam andar junto em boa parte das cidades.` };
+  return { nivel: 'Relação forte', tom: 'teal', rho, frase: `Cidades com atuação em ${assunto} concentram claramente os melhores resultados nas urnas.` };
 }
 
 /* --------------------- motor principal de Temas --------------------------- */
