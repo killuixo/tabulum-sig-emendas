@@ -129,12 +129,12 @@ export function LeadsStatus({ leads, status, erro, recarregar }) {
   const ok = Boolean(leads);
   return (
     <div className="border border-slate-200 p-5 bg-white">
-      <h3 className="text-sm font-bold uppercase text-sky-800 border-b border-slate-200 pb-2 mb-3">
+      <h3 className="text-sm font-bold uppercase text-teal-800 border-b border-slate-200 pb-2 mb-3">
         Central de Leads (Agregados + Acesso Nominal Restrito — LGPD)
       </h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading'
             ? 'carregando...'
             : ok
@@ -319,7 +319,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
     <div className="p-4 border-b border-slate-200 bg-white space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs sm:text-sm font-bold uppercase text-slate-800 tracking-wider flex items-center">
-          <span className="w-2 h-4 bg-sky-600 mr-2" />
+          <span className="w-2 h-4 bg-teal-700 mr-2" />
           Base de Leads & Mobilização
           <span className="ml-2 normal-case font-medium text-[11px] text-slate-500">
             ({fmtInt(totalLeads)} contatos válidos • {fmtPct(shareTotal)} da base)
@@ -347,11 +347,11 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                       key={tema}
                       onClick={() => tema !== 'Sem tema específico' && openEntityFicha && openEntityFicha('tema', tema)}
                       className={`px-3 py-1.5 flex justify-between gap-2 ${
-                        tema !== 'Sem tema específico' ? 'hover:bg-sky-50 cursor-pointer' : 'text-slate-400 italic'
+                        tema !== 'Sem tema específico' ? 'hover:bg-amber-50/60 cursor-pointer' : 'text-slate-400 italic'
                       }`}
                     >
                       <span className="truncate" title={tema}>{tema}</span>
-                      <strong className="text-sky-800 whitespace-nowrap">{fmtInt(qtd)}</strong>
+                      <strong className="text-teal-800 whitespace-nowrap">{fmtInt(qtd)}</strong>
                     </div>
                   ))}
                 </div>
@@ -367,7 +367,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                 {porOrigem.slice(0, 15).map(([orig, qtd]) => (
                   <div key={orig} className="px-3 py-1.5 flex justify-between gap-2">
                     <span className="truncate text-slate-700" title={orig}>{orig}</span>
-                    <strong className="text-pink-700 whitespace-nowrap">{fmtInt(qtd)}</strong>
+                    <strong className="text-amber-800 whitespace-nowrap">{fmtInt(qtd)}</strong>
                   </div>
                 ))}
               </div>
@@ -383,7 +383,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                   {porBairro.slice(0, 20).map(([bairro, qtd]) => (
                     <div key={bairro} className="px-3 py-1.5 flex justify-between gap-2">
                       <span className="truncate font-medium text-slate-800">{bairro}</span>
-                      <strong className="text-sky-800 whitespace-nowrap">{fmtInt(qtd)}</strong>
+                      <strong className="text-teal-800 whitespace-nowrap">{fmtInt(qtd)}</strong>
                     </div>
                   ))}
                 </div>
@@ -401,9 +401,9 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                     <div
                       key={cid}
                       onClick={() => openEntityFicha && openEntityFicha('municipio', cid)}
-                      className="px-3 py-1.5 flex justify-between gap-2 hover:bg-sky-50 cursor-pointer"
+                      className="px-3 py-1.5 flex justify-between gap-2 hover:bg-amber-50/60 cursor-pointer"
                     >
-                      <span className="truncate font-semibold text-sky-800 hover:underline">{cid}</span>
+                      <span className="truncate font-semibold text-teal-800 hover:underline">{cid}</span>
                       <strong className="text-slate-900 whitespace-nowrap">{fmtInt(qtd)}</strong>
                     </div>
                   ))}
@@ -453,12 +453,12 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                     value={senhaInput}
                     onChange={(e) => setSenhaInput(e.target.value)}
                     placeholder="Senha de acesso..."
-                    className="px-3 py-1.5 text-xs bg-white border border-slate-300 focus:outline-none focus:border-sky-700 w-44"
+                    className="px-3 py-1.5 text-xs bg-white border border-slate-300 focus:outline-none focus:border-teal-700 w-44"
                   />
                   <button
                     type="submit"
                     disabled={!senhaInput || nomEstado.status === 'loading'}
-                    className="px-3.5 py-1.5 text-xs font-bold uppercase bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
+                    className="px-3.5 py-1.5 text-xs font-bold uppercase bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-50"
                   >
                     {nomEstado.status === 'loading' ? 'Verificando...' : 'Liberar lista'}
                   </button>
@@ -485,7 +485,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                       value={buscaNom}
                       onChange={(e) => setBuscaNom(e.target.value)}
                       placeholder="Buscar nome, bairro, telefone, e-mail..."
-                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 w-56 focus:outline-none focus:border-sky-700"
+                      className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 w-56 focus:outline-none focus:border-teal-700"
                     />
                     {temasNominais.length > 0 && (
                       <select
@@ -517,7 +517,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                     </button>
                     <button
                       onClick={() => window.print()}
-                      className="px-3 py-1.5 text-xs font-bold bg-sky-700 text-white hover:bg-sky-800"
+                      className="px-3 py-1.5 text-xs font-bold bg-teal-700 text-white hover:bg-teal-800"
                     >
                       Imprimir / PDF
                     </button>
@@ -544,10 +544,10 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                       {contatosFiltrados.slice(0, limiteNom).map((c) => {
                         const linkZap = formatarLinkZap(c.whatsapp);
                         return (
-                          <tr key={c.id} className="hover:bg-sky-50/50">
+                          <tr key={c.id} className="hover:bg-amber-50/60">
                             <td className="py-1.5 px-2.5 font-semibold text-slate-900">{c.nome || '—'}</td>
                             {type !== 'municipio' && (
-                              <td className="py-1.5 px-2.5 text-sky-800 font-medium whitespace-nowrap">{c.municipio || '—'}</td>
+                              <td className="py-1.5 px-2.5 text-teal-800 font-medium whitespace-nowrap">{c.municipio || '—'}</td>
                             )}
                             <td className="py-1.5 px-2.5 text-slate-600">{c.bairro || '—'}</td>
                             <td className="py-1.5 px-2.5 whitespace-nowrap">
@@ -556,7 +556,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                                   href={linkZap}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-sky-700 font-semibold hover:underline"
+                                  className="text-teal-700 font-semibold hover:underline"
                                 >
                                   {c.whatsapp}
                                 </a>
@@ -566,7 +566,7 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                             </td>
                             <td className="py-1.5 px-2.5">
                               {c.email ? (
-                                <a href={`mailto:${c.email}`} className="text-slate-700 hover:text-sky-700 hover:underline">
+                                <a href={`mailto:${c.email}`} className="text-slate-700 hover:text-teal-700 hover:underline">
                                   {c.email}
                                 </a>
                               ) : (
@@ -722,12 +722,12 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
             value={buscaInterna}
             onChange={(e) => setBuscaInterna(e.target.value)}
             placeholder="Filtrar cidade, tema ou campanha..."
-            className="px-3 py-1.5 text-xs bg-white border border-slate-300 w-64 focus:outline-none focus:border-sky-700"
+            className="px-3 py-1.5 text-xs bg-white border border-slate-300 w-64 focus:outline-none focus:border-teal-700"
           />
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
             Baixar CSV
           </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             PDF
           </button>
         </div>
@@ -743,7 +743,7 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
             key={k}
             onClick={() => setSubAba(k)}
             className={`px-4 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${
-              subAba === k ? 'bg-white border-slate-300 text-sky-800' : 'bg-slate-100 border-transparent text-slate-500 hover:text-slate-800'
+              subAba === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             {l}
@@ -765,11 +765,11 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {origensFiltradas.map((r) => (
-                <tr key={r.origem} className="hover:bg-sky-50/50">
+                <tr key={r.origem} className="hover:bg-amber-50/60">
                   <td className="py-2 px-3 font-medium text-slate-900">{r.origem}</td>
                   <td className="py-2 px-3 text-slate-700">
                     {r.tema ? (
-                      <button onClick={() => openEntityFicha && openEntityFicha('tema', r.tema)} className="text-sky-800 hover:underline text-left">
+                      <button onClick={() => openEntityFicha && openEntityFicha('tema', r.tema)} className="text-teal-800 hover:underline text-left">
                         {r.tema}
                       </button>
                     ) : (
@@ -777,7 +777,7 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
                     )}
                   </td>
                   <td className="py-2 px-3 text-center font-semibold">{fmtInt(r.cidades)}</td>
-                  <td className="py-2 px-3 text-right font-extrabold text-pink-700">{fmtInt(r.qtd)}</td>
+                  <td className="py-2 px-3 text-right font-extrabold text-teal-700">{fmtInt(r.qtd)}</td>
                   <td className="py-2 px-3 text-right text-slate-600">{fmtPct(totalLeadsRecorte > 0 ? (r.qtd / totalLeadsRecorte) * 100 : null)}</td>
                 </tr>
               ))}
@@ -806,12 +806,12 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
                 <tr
                   key={r.tema}
                   onClick={() => r.tema !== 'Sem tema específico' && openEntityFicha && openEntityFicha('tema', r.tema)}
-                  className={r.tema !== 'Sem tema específico' ? 'hover:bg-sky-50/50 cursor-pointer' : 'text-slate-500 italic'}
+                  className={r.tema !== 'Sem tema específico' ? 'hover:bg-amber-50/60 cursor-pointer' : 'text-slate-500 italic'}
                 >
-                  <td className="py-2 px-3 font-semibold text-sky-900">{r.tema}</td>
+                  <td className="py-2 px-3 font-semibold text-teal-900">{r.tema}</td>
                   <td className="py-2 px-3 text-center">{fmtInt(r.origens)}</td>
                   <td className="py-2 px-3 text-center">{fmtInt(r.cidades)}</td>
-                  <td className="py-2 px-3 text-right font-extrabold text-pink-700">{fmtInt(r.qtd)}</td>
+                  <td className="py-2 px-3 text-right font-extrabold text-teal-700">{fmtInt(r.qtd)}</td>
                   <td className="py-2 px-3 text-right text-slate-600">{fmtPct(totalLeadsRecorte > 0 ? (r.qtd / totalLeadsRecorte) * 100 : null)}</td>
                 </tr>
               ))}
@@ -838,10 +838,10 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {gruposFiltrados.slice(0, 250).map((g) => (
-                <tr key={g.id} className="hover:bg-sky-50/50">
+                <tr key={g.id} className="hover:bg-amber-50/60">
                   <td className="py-2 px-3">
                     {g.municipio ? (
-                      <button onClick={() => openEntityFicha && openEntityFicha('municipio', g.municipio)} className="font-bold text-sky-800 hover:underline">
+                      <button onClick={() => openEntityFicha && openEntityFicha('municipio', g.municipio)} className="font-bold text-teal-800 hover:underline">
                         {g.municipio}
                       </button>
                     ) : (
@@ -852,7 +852,7 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
                   <td className="py-2 px-3 text-slate-700">{g.bairro || <span className="text-slate-300">—</span>}</td>
                   <td className="py-2 px-3 text-slate-700">{g.tema || <span className="text-slate-300">—</span>}</td>
                   <td className="py-2 px-3 text-slate-700">{g.origem || '—'}</td>
-                  <td className="py-2 px-3 text-right font-extrabold text-pink-700">{fmtInt(g.qtd)}</td>
+                  <td className="py-2 px-3 text-right font-extrabold text-teal-700">{fmtInt(g.qtd)}</td>
                 </tr>
               ))}
               {gruposFiltrados.length === 0 && (
