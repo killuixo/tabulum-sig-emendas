@@ -110,10 +110,11 @@ const GEO_FLORIPA = (() => {
 const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
   const cores = {
     slate: 'text-slate-900 border-t-slate-700',
-    pink: 'text-pink-700 border-t-pink-600',
-    sky: 'text-sky-800 border-t-sky-600',
-    amber: 'text-amber-700 border-t-amber-400',
-    rose: 'text-rose-700 border-t-rose-700',
+    teal: 'text-teal-800 border-t-teal-700',
+    tealLight: 'text-teal-700 border-t-teal-500',
+    amber: 'text-amber-800 border-t-amber-500',
+    amberDark: 'text-amber-900 border-t-amber-700',
+    rose: 'text-rose-800 border-t-rose-700',
   };
   const [corTexto, corBorda] = (cores[destaque] || cores.slate).split(' ');
   return (
@@ -140,7 +141,7 @@ const Bloco = ({ title, subtitle, right, children, className = '' }) => (
 
 const DeltaVotos = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-bold ${cor}`}>
       {fmtSigned(v)}
@@ -221,7 +222,7 @@ function TabelaFloripa({ columns, rows, initialSort, onRowClick, pageSize = 80, 
               <tr
                 key={r.norm || r.local || r.nome || r.id || i}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={onRowClick ? 'hover:bg-pink-50/50 cursor-pointer transition-colors' : ''}
+                className={onRowClick ? 'hover:bg-amber-50/60 cursor-pointer transition-colors' : ''}
               >
                 {columns.map((c) => (
                   <td
@@ -258,12 +259,12 @@ function Legenda3x3Floripa({ modoInfo, metaX, faixasY, faixasX, contagemCelulas,
     <div className="bg-white border border-slate-300 p-3.5 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold uppercase text-slate-900">Matriz 3 × 3 (Cores Primárias)</p>
+          <p className="text-xs font-extrabold uppercase text-slate-900">Matriz 3 × 3 (Ciano, Mostarda e Carmesim)</p>
           <p className="text-xs text-slate-600">Toque em qualquer quadrado para filtrar o mapa</p>
         </div>
         <button
           onClick={() => setGuiaAberto((v) => !v)}
-          className="text-xs font-bold text-sky-700 underline hover:text-pink-600 whitespace-nowrap"
+          className="text-xs font-bold text-teal-800 underline hover:text-rose-700 whitespace-nowrap"
         >
           {guiaAberto ? 'Fechar guia' : 'O que cada cor diz?'}
         </button>
@@ -443,7 +444,7 @@ function MapaFloripaSVG({
   const ehZoomAproximado = zoomKey !== 'todos';
 
   return (
-    <div className="relative bg-sky-50/70 border border-slate-200">
+    <div className="relative bg-teal-50/60 border border-slate-200">
       <svg viewBox={vbAtual} className="w-full h-auto max-h-[620px] select-none" onClick={() => setHover(null)}>
         {/* Terra (fundo): as lagoas e o mar ficam como furos/vazios */}
         <path d={geo.dTerra} fill="#e2e8f0" fillRule="evenodd" className="pointer-events-none" />
@@ -536,7 +537,7 @@ function MapaFloripaSVG({
                 )}
                 <p>
                   <strong>Mobilização de rua:</strong>{' '}
-                  <strong className="text-pink-700">{fmtInt(hover.b.mobilizacao)}</strong> ações
+                  <strong className="text-amber-800">{fmtInt(hover.b.mobilizacao)}</strong> ações
                   {hover.b.mobDias > 0 ? ` (${hover.b.mobDias} dias)` : ''}
                 </p>
                 <p>
@@ -591,7 +592,7 @@ function FichaBairroModal({ bairro, dados, onClose }) {
 
   return (
     <div className="bg-white border-2 border-slate-900 shadow-lg overflow-hidden">
-      <div className="bg-sky-700 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-2">
+      <div className="bg-teal-800 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-2">
         <div>
           <span className="inline-block bg-amber-300 text-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase mb-1">
             Ficha Completa do Bairro • {bairro.regiao} • Distrito {bairro.distrito}
@@ -611,7 +612,7 @@ function FichaBairroModal({ bairro, dados, onClose }) {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div className="border border-slate-200 p-3 bg-slate-50/50">
             <p className="text-[10px] font-bold uppercase text-slate-500">Votos {dados.elComp.ano}</p>
-            <p className="text-lg font-extrabold text-sky-800">
+            <p className="text-lg font-extrabold text-teal-800">
               {bairro.temUrna ? fmtInt(bairro.vComp) : 'Sem urna'}
             </p>
             {bairro.temUrna && (
@@ -620,7 +621,7 @@ function FichaBairroModal({ bairro, dados, onClose }) {
           </div>
           <div className="border border-slate-200 p-3 bg-slate-50/50">
             <p className="text-[10px] font-bold uppercase text-slate-500">Mobilização de Rua</p>
-            <p className="text-lg font-extrabold text-pink-700">{fmtInt(bairro.mobilizacao)} ações</p>
+            <p className="text-lg font-extrabold text-amber-800">{fmtInt(bairro.mobilizacao)} ações</p>
             <p className="text-[11px] text-slate-500">{fmtInt(bairro.mobDias)} dias • {fmtInt(bairro.mobEquipesQtd)} equipes</p>
           </div>
           <div className="border border-slate-200 p-3 bg-slate-50/50">
@@ -630,7 +631,7 @@ function FichaBairroModal({ bairro, dados, onClose }) {
           </div>
           <div className="border border-slate-200 p-3 bg-slate-50/50">
             <p className="text-[10px] font-bold uppercase text-slate-500">Leads Cadastrados</p>
-            <p className="text-lg font-extrabold text-sky-700">{fmtInt(bairro.leads)}</p>
+            <p className="text-lg font-extrabold text-teal-700">{fmtInt(bairro.leads)}</p>
             <p className="text-[11px] text-slate-500 truncate">{bairro.leadsTopTema || 'Sem tema dominante'}</p>
           </div>
           <div className="border border-slate-200 p-3 bg-slate-50/50">
@@ -678,7 +679,7 @@ function FichaBairroModal({ bairro, dados, onClose }) {
                   { key: 'zona', label: 'Zona', align: 'center', render: (c) => `Z${c.zona}` },
                   { key: 'local', label: 'Colégio', align: 'left', nowrap: false, render: (c) => <strong>{c.local}</strong> },
                   { key: 'vBase', label: `${dados.elBase.ano}`, align: 'right', render: (c) => fmtInt(c.vBase) },
-                  { key: 'vComp', label: `${dados.elComp.ano}`, align: 'right', render: (c) => <strong className="text-sky-800">{fmtInt(c.vComp)}</strong> },
+                  { key: 'vComp', label: `${dados.elComp.ano}`, align: 'right', render: (c) => <strong className="text-teal-800">{fmtInt(c.vComp)}</strong> },
                   { key: 'delta', label: 'Var.', align: 'right', render: (c) => <DeltaVotos v={c.delta} pct={c.deltaPct} /> },
                 ]}
               />
@@ -714,12 +715,12 @@ export function FloripaStatus({ floripaData, status, erro, recarregar }) {
   const ok = Boolean(floripaData);
   return (
     <div className="border border-slate-200 p-5 bg-white">
-      <h3 className="text-sm font-bold uppercase text-sky-800 border-b border-slate-200 pb-2 mb-3">
+      <h3 className="text-sm font-bold uppercase text-teal-800 border-b border-slate-200 pb-2 mb-3">
         Mapa de Florianópolis (Bairros REPLAN & Colégios)
       </h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading'
             ? 'carregando...'
             : ok
@@ -796,7 +797,7 @@ export function FloripaDashboard({
           ) : (
             <>
               <p className="text-sm text-rose-700 font-semibold">{floripaErro || 'Não foi possível carregar /api/floripa.'}</p>
-              <button onClick={recarregarTudo} className="px-4 py-2 text-xs font-bold uppercase bg-pink-600 text-white">
+              <button onClick={recarregarTudo} className="px-4 py-2 text-xs font-bold uppercase bg-teal-700 text-white">
                 Tentar novamente
               </button>
             </>
@@ -932,9 +933,10 @@ export function FloripaDashboard({
   const badgeRelacao = (info) => {
     if (!info) return null;
     const estilos = {
-      pink: 'bg-pink-600 text-white',
-      sky: 'bg-sky-700 text-white',
-      amber: 'bg-amber-300 text-slate-900',
+      teal: 'bg-teal-700 text-white',
+      tealLight: 'bg-teal-200 text-teal-950 border border-teal-500',
+      amber: 'bg-amber-300 text-slate-950',
+      rose: 'bg-rose-100 text-rose-900 border border-rose-300',
       slate: 'bg-slate-200 text-slate-700',
     };
     return (
@@ -1023,10 +1025,10 @@ export function FloripaDashboard({
               <tr
                 key={b.norm}
                 onClick={() => setBairroSelNorm(b.norm)}
-                className="hover:bg-pink-50/50 cursor-pointer transition-colors"
+                className="hover:bg-amber-50/60 cursor-pointer transition-colors"
               >
                 <td className="py-2 px-3">
-                  <span className="font-bold text-sky-800 hover:underline block">{b.bairro}</span>
+                  <span className="font-bold text-teal-800 hover:underline block">{b.bairro}</span>
                   <span className="text-[10px] text-slate-500 uppercase">{b.regiao} • {b.distrito}</span>
                 </td>
                 <td className="py-2 px-3 text-right whitespace-nowrap text-slate-800">{renderDir(b)}</td>
@@ -1064,7 +1066,7 @@ export function FloripaDashboard({
               </button>
               <button
                 type="button"
-                className="px-3 py-1.5 text-xs font-extrabold bg-pink-600 text-white border-l border-slate-900"
+                className="px-3 py-1.5 text-xs font-extrabold bg-teal-700 text-white border-l border-slate-900"
               >
                 Mapa de Florianópolis
               </button>
@@ -1073,7 +1075,7 @@ export function FloripaDashboard({
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
             Baixar CSV
           </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             Imprimir / PDF
           </button>
           <button onClick={recarregarTudo} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
@@ -1095,7 +1097,7 @@ export function FloripaDashboard({
                   type="button"
                   onClick={() => toggleLista('regioes', rg)}
                   className={`px-2.5 py-1 text-xs font-bold border transition-colors ${
-                    ativo ? 'bg-pink-600 text-white border-pink-700' : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-amber-50'
+                    ativo ? 'bg-teal-700 text-white border-teal-800' : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-amber-50'
                   }`}
                 >
                   {rg}
@@ -1114,7 +1116,7 @@ export function FloripaDashboard({
                   type="button"
                   onClick={() => toggleLista('zonas', z)}
                   className={`px-2 py-1 text-xs font-bold border ${
-                    ativo ? 'bg-sky-700 text-white border-sky-800' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-sky-50'
+                    ativo ? 'bg-amber-600 text-white border-amber-800' : 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-amber-50'
                   }`}
                 >
                   Z{z}
@@ -1130,7 +1132,7 @@ export function FloripaDashboard({
             value={filtros.busca}
             onChange={(e) => setFiltros({ busca: e.target.value })}
             placeholder="Buscar bairro, distrito, equipe..."
-            className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-pink-600 focus:bg-white"
+            className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-teal-700 focus:bg-white"
           />
           <select
             value={filtros.distritos[0] || ''}
@@ -1152,7 +1154,7 @@ export function FloripaDashboard({
             value={dados.baseKey}
             onChange={(e) => setFiltros({ baseKey: e.target.value })}
             title="Eleição de partida (antes)"
-            className="px-2 py-1.5 bg-sky-50 border border-sky-300 font-semibold text-sky-950"
+            className="px-2 py-1.5 bg-teal-50 border border-teal-300 font-semibold text-teal-950"
           >
             {dados.eleicoes.map((el) => <option key={el.key} value={el.key}>De: {el.label}</option>)}
           </select>
@@ -1160,7 +1162,7 @@ export function FloripaDashboard({
             value={dados.compKey}
             onChange={(e) => setFiltros({ compKey: e.target.value })}
             title="Eleição de chegada (depois)"
-            className="px-2 py-1.5 bg-sky-50 border border-sky-300 font-semibold text-sky-950"
+            className="px-2 py-1.5 bg-teal-50 border border-teal-300 font-semibold text-teal-950"
           >
             {dados.eleicoes.map((el) => <option key={el.key} value={el.key}>Para: {el.label}</option>)}
           </select>
@@ -1217,13 +1219,13 @@ export function FloripaDashboard({
         <CartaoKpi
           label={`Votos ${dados.elComp.label}`}
           value={fmtInt(R.votosComp)}
-          destaque="sky"
+          destaque="teal"
           sub={`${fmtSigned(R.deltaVotos)} (${fmtSignedPct(R.deltaPct)}) vs ${anoBase} • ${fmtInt(R.colegios)} colégios`}
         />
         <CartaoKpi
           label="Mobilização de Rua"
           value={`${fmtInt(R.mobTotal)} ações`}
-          destaque="pink"
+          destaque="amberDark"
           sub={`${fmtInt(R.bairrosMobilizados)} de ${fmtInt(R.bairros)} bairros REPLAN alcançados`}
         />
         <CartaoKpi
@@ -1235,7 +1237,7 @@ export function FloripaDashboard({
         <CartaoKpi
           label="Leads em Florianópolis"
           value={`${fmtInt(R.leadsTotal)} leads`}
-          destaque="sky"
+          destaque="tealLight"
           sub={`distribuídos em ${fmtInt(R.bairrosComLeads)} bairros`}
         />
         <CartaoKpi
@@ -1272,7 +1274,7 @@ export function FloripaDashboard({
                 {mostrarNomes ? 'Ocultar nomes' : 'Mostrar nomes'}
               </button>
               <button
-                onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_floripa_${modoMapa}.png`, { largura: 520, altura: 740, fundo: '#f0f9ff' })}
+                onClick={() => baixarSvgPng(mapaRef.current, `tabulum_mapa_floripa_${modoMapa}.png`, { largura: 520, altura: 740, fundo: '#f0fdfa' })}
                 className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-amber-200"
               >
                 Baixar imagem (PNG)
@@ -1288,7 +1290,7 @@ export function FloripaDashboard({
                   onClick={() => setModoMapa(m.key)}
                   className={`px-3 py-1.5 text-xs font-bold border transition-colors ${
                     modoMapa === m.key
-                      ? 'bg-pink-600 text-white border-pink-700'
+                      ? 'bg-teal-700 text-white border-teal-800'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                   }`}
                 >
@@ -1307,7 +1309,7 @@ export function FloripaDashboard({
                       onClick={() => setMetricaX(mx.key)}
                       className={`px-2.5 py-0.5 text-xs font-semibold border ${
                         metricaX === mx.key
-                          ? 'bg-sky-700 text-white border-sky-800'
+                          ? 'bg-amber-600 text-white border-amber-800'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                       }`}
                     >
@@ -1356,9 +1358,9 @@ export function FloripaDashboard({
 
           <Bloco title="O que os dados mostram na Capital" subtitle={`Régua da capital (${anoBase}→${anoComp}): ${fmtSignedPct(dados.crescCapital)}`}>
             <div className="p-3.5 space-y-3 text-xs text-slate-800">
-              <div className="p-2.5 bg-pink-50/70 border-l-4 border-pink-600 space-y-1">
+              <div className="p-2.5 bg-teal-50/70 border-l-4 border-teal-700 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold uppercase text-[11px] text-pink-900">Efeito da Mobilização de Rua</span>
+                  <span className="font-bold uppercase text-[11px] text-teal-950">Efeito da Mobilização de Rua</span>
                   {badgeRelacao(I.mobilizacao)}
                 </div>
                 <p className="leading-snug">
@@ -1379,9 +1381,9 @@ export function FloripaDashboard({
                 </p>
               </div>
 
-              <div className="p-2.5 bg-sky-50/70 border-l-4 border-sky-600 space-y-1">
+              <div className="p-2.5 bg-teal-50/50 border-l-4 border-teal-500 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold uppercase text-[11px] text-sky-900">Efeito dos Leads</span>
+                  <span className="font-bold uppercase text-[11px] text-teal-900">Efeito dos Leads</span>
                   {badgeRelacao(I.leads)}
                 </div>
                 <p className="leading-snug">
@@ -1391,7 +1393,7 @@ export function FloripaDashboard({
               </div>
 
               <details className="pt-1 text-[11px] text-slate-500">
-                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-sky-800">
+                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-teal-800">
                   Ver nota técnica (cálculos em Florianópolis)
                 </summary>
                 <div className="mt-2 p-2.5 bg-slate-50 border border-slate-200 space-y-1">
@@ -1431,10 +1433,10 @@ export function FloripaDashboard({
             onRowClick={(b) => setBairroSelNorm(b.norm)}
             pageSize={60}
             columns={[
-              { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-sky-800">{b.bairro}</strong> },
+              { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-teal-800">{b.bairro}</strong> },
               { key: 'regiao', label: 'Região', align: 'left' },
               { key: 'distrito', label: 'Distrito', align: 'left' },
-              { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (b) => <strong className="text-pink-700">{fmtInt(b.mobilizacao)}</strong> },
+              { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (b) => <strong className="text-amber-800">{fmtInt(b.mobilizacao)}</strong> },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (b) => fmtInt(b.agendas) },
               { key: 'leads', label: 'Leads', align: 'right', render: (b) => fmtInt(b.leads) },
               { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (b) => fmtInt(b.vBase) },
@@ -1454,7 +1456,7 @@ export function FloripaDashboard({
           (b) => (
             <div>
               <DeltaVotos v={b.delta} pct={b.deltaPct} />
-              <span className="block text-[11px] text-pink-700 font-semibold">{fmtInt(b.mobilizacao)} ações • {fmtInt(b.vComp)} votos</span>
+              <span className="block text-[11px] text-amber-800 font-semibold">{fmtInt(b.mobilizacao)} ações • {fmtInt(b.vComp)} votos</span>
             </div>
           )
         )}
@@ -1464,7 +1466,7 @@ export function FloripaDashboard({
           dados.destaques.altaVotacaoSemMob,
           (b) => (
             <div>
-              <strong className="text-sky-800">{fmtInt(b.vComp)} votos</strong>
+              <strong className="text-teal-800">{fmtInt(b.vComp)} votos</strong>
               <span className="block text-[11px]"><DeltaVotos v={b.delta} pct={b.deltaPct} /></span>
             </div>
           )
@@ -1487,7 +1489,7 @@ export function FloripaDashboard({
           (b) => (
             <div>
               <DeltaVotos v={b.delta} pct={b.deltaPct} />
-              <span className="block text-[11px] text-pink-700 font-semibold">{fmtInt(b.mobilizacao)} ações de rua</span>
+              <span className="block text-[11px] text-amber-800 font-semibold">{fmtInt(b.mobilizacao)} ações de rua</span>
             </div>
           )
         )}
@@ -1506,7 +1508,7 @@ export function FloripaDashboard({
               key={k}
               onClick={() => setAbaTabela(k)}
               className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${
-                abaTabela === k ? 'bg-white border-slate-300 text-pink-700' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
+                abaTabela === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
               {label}
@@ -1522,16 +1524,16 @@ export function FloripaDashboard({
               onRowClick={(b) => setBairroSelNorm(b.norm)}
               pageSize={60}
               columns={[
-                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-sky-800 hover:underline">{b.bairro}</strong> },
+                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-teal-800 hover:underline">{b.bairro}</strong> },
                 { key: 'regiao', label: 'Região', align: 'left' },
                 { key: 'distrito', label: 'Distrito', align: 'left' },
                 { key: 'zonasLabel', label: 'Zona', align: 'center' },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (b) => (b.temUrna ? fmtInt(b.vBase) : <span className="text-slate-300">—</span>) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (b) => (b.temUrna ? <strong>{fmtInt(b.vComp)}</strong> : <span className="text-slate-400 text-[10px]">sem urna</span>) },
                 { key: 'delta', label: 'Variação', align: 'right', render: (b) => (b.temUrna ? <DeltaVotos v={b.delta} pct={b.deltaPct} /> : <span className="text-slate-300">—</span>) },
-                { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (b) => (b.mobilizacao ? <strong className="text-pink-700">{fmtInt(b.mobilizacao)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (b) => (b.mobilizacao ? <strong className="text-amber-800">{fmtInt(b.mobilizacao)}</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'agendas', label: 'Agendas', align: 'right', render: (b) => (b.agendas ? fmtInt(b.agendas) : <span className="text-slate-300">0</span>) },
-                { key: 'leads', label: 'Leads', align: 'right', render: (b) => (b.leads ? <strong className="text-sky-700">{fmtInt(b.leads)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'leads', label: 'Leads', align: 'right', render: (b) => (b.leads ? <strong className="text-teal-700">{fmtInt(b.leads)}</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'emendas', label: 'Emendas', align: 'right', render: (b) => (b.emendas ? fmtBRLCompact(b.emendas) : <span className="text-slate-300">—</span>) },
                 { key: 'resMob', label: 'Mob. × Votos', align: 'left', render: (b) => <BadgeResultado mapa={RESULTADOS_MOBILIZACAO} chave={b.resMob} /> },
               ]}
@@ -1545,14 +1547,14 @@ export function FloripaDashboard({
               onRowClick={(g) => setFiltros({ regioes: filtros.regioes.includes(g.nome) ? [] : [g.nome] })}
               pageSize={10}
               columns={[
-                { key: 'nome', label: 'Região Administrativa', align: 'left', render: (g) => <strong className="text-sky-800 hover:underline">{g.nome}</strong> },
+                { key: 'nome', label: 'Região Administrativa', align: 'left', render: (g) => <strong className="text-teal-800 hover:underline">{g.nome}</strong> },
                 { key: 'bairros', label: 'Bairros', align: 'center' },
                 { key: 'secoes', label: 'Seções', align: 'center', render: (g) => fmtInt(g.secoes) },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (g) => fmtInt(g.vBase) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
                 { key: 'delta', label: 'Variação', align: 'right', render: (g) => <DeltaVotos v={g.delta} pct={g.deltaPct} /> },
                 { key: 'shareCapital', label: '% da Capital', align: 'right', render: (g) => fmtPct(g.shareCapital, 1) },
-                { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (g) => <strong className="text-pink-700">{fmtInt(g.mobilizacao)}</strong> },
+                { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (g) => <strong className="text-amber-800">{fmtInt(g.mobilizacao)}</strong> },
                 { key: 'coberturaMob', label: 'Cobert. Mob.', align: 'right', render: (g) => fmtPct(g.coberturaMob, 0) },
                 { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => fmtInt(g.agendas) },
                 { key: 'leads', label: 'Leads', align: 'right', render: (g) => fmtInt(g.leads) },
@@ -1567,13 +1569,13 @@ export function FloripaDashboard({
               onRowClick={(g) => setFiltros({ distritos: filtros.distritos.includes(g.nome) ? [] : [g.nome] })}
               pageSize={30}
               columns={[
-                { key: 'nome', label: 'Distrito', align: 'left', render: (g) => <strong className="text-sky-800 hover:underline">{g.nome}</strong> },
+                { key: 'nome', label: 'Distrito', align: 'left', render: (g) => <strong className="text-teal-800 hover:underline">{g.nome}</strong> },
                 { key: 'regiao', label: 'Região', align: 'left' },
                 { key: 'bairros', label: 'Bairros', align: 'center' },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (g) => fmtInt(g.vBase) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
                 { key: 'delta', label: 'Variação', align: 'right', render: (g) => <DeltaVotos v={g.delta} pct={g.deltaPct} /> },
-                { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (g) => <strong className="text-pink-700">{fmtInt(g.mobilizacao)}</strong> },
+                { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (g) => <strong className="text-amber-800">{fmtInt(g.mobilizacao)}</strong> },
                 { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => fmtInt(g.agendas) },
                 { key: 'leads', label: 'Leads', align: 'right', render: (g) => fmtInt(g.leads) },
               ]}
@@ -1589,12 +1591,12 @@ export function FloripaDashboard({
               columns={[
                 { key: 'zona', label: 'Zona', align: 'center', render: (c) => <strong>Z{c.zona}</strong> },
                 { key: 'local', label: 'Colégio / Local de Votação', align: 'left', nowrap: false, render: (c) => <strong className="text-slate-900">{c.local}</strong> },
-                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (c) => <span className="font-bold text-sky-800 hover:underline">{c.bairro}</span> },
+                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (c) => <span className="font-bold text-teal-800 hover:underline">{c.bairro}</span> },
                 { key: 'distrito', label: 'Distrito', align: 'left' },
                 { key: 'regiao', label: 'Região', align: 'left' },
                 { key: 'secoes', label: 'Seções', align: 'center', render: (c) => fmtInt(c.secoes) },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (c) => fmtInt(c.vBase) },
-                { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (c) => <strong className="text-sky-800">{fmtInt(c.vComp)}</strong> },
+                { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (c) => <strong className="text-teal-800">{fmtInt(c.vComp)}</strong> },
                 { key: 'delta', label: 'Variação', align: 'right', render: (c) => <DeltaVotos v={c.delta} pct={c.deltaPct} /> },
               ]}
             />
