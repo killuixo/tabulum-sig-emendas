@@ -168,37 +168,37 @@ export const RESULTADOS_EMENDAS = RESULTADOS;
 export const RESULTADOS_AGENDAS = {
   visitado_cresceu: {
     label: 'Visitado e cresceu',
-    cor: '#db2777',
+    cor: '#0F766E',
     texto: '#ffffff',
-    badge: 'bg-pink-600 text-white',
+    badge: 'bg-teal-700 text-white',
     desc: 'Teve visita do mandato e os votos cresceram acima da média do estado',
   },
   visitado_pouco: {
     label: 'Visitado, cresceu pouco',
-    cor: '#f59e0b',
+    cor: '#CA8A04',
     texto: '#0f172a',
-    badge: 'bg-amber-300 text-slate-900',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Teve visita do mandato; os votos cresceram, mas abaixo da média do estado',
   },
   visitado_caiu: {
     label: 'Visitado e não cresceu',
-    cor: '#be123c',
+    cor: '#9F1239',
     texto: '#ffffff',
-    badge: 'bg-rose-700 text-white',
+    badge: 'bg-rose-800 text-white',
     desc: 'Teve visita do mandato e os votos caíram ou ficaram estáveis',
   },
   cresceu_sem_visita: {
     label: 'Cresceu sem visita',
-    cor: '#0284c7',
-    texto: '#ffffff',
-    badge: 'bg-sky-600 text-white',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Não teve visita no período, mas os votos cresceram (base espontânea)',
   },
   sem_visita_sem_cresc: {
     label: 'Sem visita e sem crescimento',
-    cor: '#cbd5e1',
-    texto: '#334155',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Não teve visita no período e os votos não cresceram',
   },
 };
@@ -206,37 +206,37 @@ export const RESULTADOS_AGENDAS = {
 export const RESULTADOS_LEADS = {
   lead_cresceu: {
     label: 'Com leads e cresceu',
-    cor: '#db2777',
+    cor: '#0F766E',
     texto: '#ffffff',
-    badge: 'bg-pink-600 text-white',
+    badge: 'bg-teal-700 text-white',
     desc: 'Tem leads cadastrados e os votos cresceram acima da média do estado',
   },
   lead_pouco: {
     label: 'Com leads, cresceu pouco',
-    cor: '#f59e0b',
+    cor: '#CA8A04',
     texto: '#0f172a',
-    badge: 'bg-amber-300 text-slate-900',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Tem leads cadastrados; cresceu em votos, mas abaixo da média do estado',
   },
   lead_nao_cresceu: {
     label: 'Com leads e não cresceu',
-    cor: '#be123c',
+    cor: '#9F1239',
     texto: '#ffffff',
-    badge: 'bg-rose-700 text-white',
+    badge: 'bg-rose-800 text-white',
     desc: 'Tem leads cadastrados, mas os votos ficaram estáveis ou caíram',
   },
   cresceu_sem_lead: {
     label: 'Cresceu sem leads',
-    cor: '#0284c7',
-    texto: '#ffffff',
-    badge: 'bg-sky-600 text-white',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Não tem leads cadastrados, mas cresceu nas urnas (oportunidade de captação)',
   },
   sem_lead_sem_cresc: {
     label: 'Sem leads e sem crescimento',
-    cor: '#cbd5e1',
-    texto: '#334155',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Não tem leads cadastrados e os votos não cresceram',
   },
 };
@@ -245,7 +245,7 @@ export const RESULTADOS_TRAFEGO = {
   trafego_cresceu: {
     label: 'Tráfego forte e cresceu',
     curto: 'Converteu',
-    cor: '#0f766e',
+    cor: '#0F766E',
     texto: '#ffffff',
     badge: 'bg-teal-700 text-white',
     desc: 'Região com engajamento digital acima do corte estadual e votação cresceu acima da média',
@@ -253,7 +253,7 @@ export const RESULTADOS_TRAFEGO = {
   trafego_pouco: {
     label: 'Tráfego forte, cresceu pouco',
     curto: 'Cresceu pouco',
-    cor: '#f59e0b',
+    cor: '#CA8A04',
     texto: '#0f172a',
     badge: 'bg-amber-400 text-slate-950',
     desc: 'Região com engajamento digital forte e aumento de votos, mas abaixo da média estadual',
@@ -261,25 +261,25 @@ export const RESULTADOS_TRAFEGO = {
   trafego_caiu: {
     label: 'Tráfego forte, não converteu',
     curto: 'Não converteu',
-    cor: '#be123c',
+    cor: '#9F1239',
     texto: '#ffffff',
-    badge: 'bg-rose-700 text-white',
+    badge: 'bg-rose-800 text-white',
     desc: 'Região com engajamento digital forte, mas sem ganho de votos no período',
   },
   cresceu_sem_trafego: {
     label: 'Cresceu sem tráfego forte',
     curto: 'Orgânico/Rua',
-    cor: '#14b8a6',
+    cor: '#5EEAD4',
     texto: '#0f172a',
-    badge: 'bg-teal-100 text-teal-900 border border-teal-400',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Região com baixa cobertura digital (ou <1 mil envolvidos), mas cresceu acima da média',
   },
   sem_trafego: {
     label: 'Baixo tráfego / sem leitura',
     curto: 'Baixo/Sem leitura',
-    cor: '#cbd5e1',
-    texto: '#334155',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Região com cobertura abaixo do corte ou menos de 1 mil envolvidos medidos pela Meta',
   },
 };
@@ -320,89 +320,89 @@ export const QUADRANTES_4 = {
   Q1: {
     id: 'Q1',
     label: 'Visita + Emenda',
-    cor: '#db2777',
+    cor: '#0F766E',
     texto: '#ffffff',
-    badge: 'bg-pink-600 text-white',
+    badge: 'bg-teal-700 text-white',
     desc: 'Cidades que receberam visitas e emendas no período',
   },
   Q2: {
     id: 'Q2',
     label: 'Emenda sem visita',
-    cor: '#facc15',
-    texto: '#422006',
-    badge: 'bg-amber-300 text-slate-900',
+    cor: '#EAB308',
+    texto: '#0f172a',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Receberam emendas, mas ainda não tiveram visita no período',
   },
   Q3: {
     id: 'Q3',
     label: 'Visita sem emenda',
-    cor: '#0284c7',
-    texto: '#ffffff',
-    badge: 'bg-sky-600 text-white',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Tiveram visitas do mandato, mas nenhuma emenda no período',
   },
   Q4: {
     id: 'Q4',
     label: 'Sem visita e sem emenda',
-    cor: '#e2e8f0',
-    texto: '#475569',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FFE4E6',
+    texto: '#881337',
+    badge: 'bg-rose-100 text-rose-900 border border-rose-300',
     desc: 'Sem visita e sem emenda registrada no recorte atual',
   },
 };
 
-/* ----------------- matriz bivariada 3x3 (cores primárias) ----------------- */
+/* ----------- matriz bivariada 3x3 (Mondrian Carmesim / Mostarda / Ciano) -- */
 export const MATRIZ_3X3 = {
   '2_0': {
-    id: '2_0', y: 2, x: 0, cor: '#f9a8d4', texto: '#831843',
+    id: '2_0', y: 2, x: 0, cor: '#9F1239', texto: '#ffffff',
     titulo: 'Faixa alta, poucos votos',
     curto: 'Esforço a converter',
     desc: 'Alta atuação ou círculo de Consolidação, mas com resultado ainda baixo ou queda. Vale priorizar conversa com as lideranças locais.',
   },
   '2_1': {
-    id: '2_1', y: 2, x: 1, cor: '#f43f5e', texto: '#ffffff',
+    id: '2_1', y: 2, x: 1, cor: '#CA8A04', texto: '#ffffff',
     titulo: 'Faixa alta, voto intermediário',
     curto: 'Em crescimento',
     desc: 'Base forte ou Consolidação com desempenho intermediário. Bom terreno para fortalecer e chegar ao topo.',
   },
   '2_2': {
-    id: '2_2', y: 2, x: 2, cor: '#db2777', texto: '#ffffff',
+    id: '2_2', y: 2, x: 2, cor: '#0F766E', texto: '#ffffff',
     titulo: 'Faixa alta e muitos votos',
     curto: 'Polo forte',
     desc: 'Cidades onde há forte trabalho/mobilização (ou Consolidação) e grande resposta nas urnas. Núcleo principal da base.',
   },
   '1_0': {
-    id: '1_0', y: 1, x: 0, cor: '#fef08a', texto: '#713f12',
+    id: '1_0', y: 1, x: 0, cor: '#FB7185', texto: '#0f172a',
     titulo: 'Faixa média, poucos votos',
     curto: 'Início de trabalho',
     desc: 'Atuação moderada (ou Expansão) com votação ainda inicial ou estável.',
   },
   '1_1': {
-    id: '1_1', y: 1, x: 1, cor: '#facc15', texto: '#422006',
+    id: '1_1', y: 1, x: 1, cor: '#EAB308', texto: '#0f172a',
     titulo: 'Faixa média e voto médio',
     curto: 'Faixa intermediária',
     desc: 'Municípios no meio da tabela nos dois critérios comparados.',
   },
   '1_2': {
-    id: '1_2', y: 1, x: 2, cor: '#f59e0b', texto: '#ffffff',
+    id: '1_2', y: 1, x: 2, cor: '#14B8A6', texto: '#0f172a',
     titulo: 'Faixa média, muitos votos',
     curto: 'Ótimo retorno',
     desc: 'Responde muito bem nas urnas mesmo em faixa intermediária (ou Expansão avançando forte).',
   },
   '0_0': {
-    id: '0_0', y: 0, x: 0, cor: '#bae6fd', texto: '#0c4a6e',
+    id: '0_0', y: 0, x: 0, cor: '#FFE4E6', texto: '#881337',
     titulo: 'Faixa baixa e poucos votos',
     curto: 'Baixa presença',
     desc: 'Território com pouca atuação registrada (ou Semeadura inicial) e votação baixa.',
   },
   '0_1': {
-    id: '0_1', y: 0, x: 1, cor: '#38bdf8', texto: '#082f49',
+    id: '0_1', y: 0, x: 1, cor: '#FEF08A', texto: '#713f12',
     titulo: 'Faixa baixa, voto intermediário',
     curto: 'Voto espontâneo',
     desc: 'Já mostra resposta nas urnas mesmo na Semeadura ou com pouca atuação registrada.',
   },
   '0_2': {
-    id: '0_2', y: 0, x: 2, cor: '#0284c7', texto: '#ffffff',
+    id: '0_2', y: 0, x: 2, cor: '#5EEAD4', texto: '#0f172a',
     titulo: 'Faixa baixa, muitos votos',
     curto: 'Germinou forte (prioridade!)',
     desc: 'Grande resposta nas urnas mesmo partindo de Semeadura ou sem atuação proporcional. Prioridade para fortalecer vínculo.',
@@ -547,15 +547,15 @@ function descreverRelacao(rho, assunto) {
   }
   const a = Math.abs(rho);
   if (rho < 0.15) {
-    return { nivel: 'Sem relação clara', tom: 'slate', rho, frase: `Neste recorte, ${assunto} ainda não mostram ligação direta.` };
+    return { nivel: 'Sem relação clara', tom: 'rose', rho, frase: `Neste recorte, ${assunto} ainda não mostram ligação direta.` };
   }
   if (a < 0.35) {
     return { nivel: 'Relação leve', tom: 'amber', rho, frase: `Há um sinal leve de que mais ${assunto} acompanham mais votos.` };
   }
   if (a < 0.55) {
-    return { nivel: 'Relação moderada', tom: 'sky', rho, frase: `Onde há mais ${assunto}, os votos costumam andar junto em boa parte das cidades.` };
+    return { nivel: 'Relação moderada', tom: 'tealLight', rho, frase: `Onde há mais ${assunto}, os votos costumam andar junto em boa parte das cidades.` };
   }
-  return { nivel: 'Relação forte', tom: 'pink', rho, frase: `Cidades com mais ${assunto} concentram claramente os melhores resultados nas urnas.` };
+  return { nivel: 'Relação forte', tom: 'teal', rho, frase: `Cidades com mais ${assunto} concentram claramente os melhores resultados nas urnas.` };
 }
 
 function nomeMaisBonito(atual, novo) {
