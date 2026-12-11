@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { norm, tituloMunicipio, VotosEvolucao, textoEvolucaoMunicipio, BadgeRes } from './eleitoral.jsx';
 import { BadgeLeads } from './leads.jsx';
+import { BadgeTrafego } from './TrafegoView.jsx';
 import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
 import { BadgeCirculo, BadgeEvolucaoCirculo } from './estrategia.jsx';
 import {
   fmtInt, fmtDec, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
-  MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS,
+  MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_TRAFEGO,
   CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO, QUADRANTES_4, MATRIZ_3X3,
 } from './motorUnificado.js';
 import { baixarSvgPng, corTextoSobre } from './utilitarios.js';
@@ -30,6 +31,7 @@ const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
     slate: 'text-slate-900 border-t-slate-700',
     pink: 'text-pink-700 border-t-pink-600',
     sky: 'text-sky-800 border-t-sky-600',
+    teal: 'text-teal-800 border-t-teal-700',
     amber: 'text-amber-700 border-t-amber-400',
     rose: 'text-rose-700 border-t-rose-700',
   };
@@ -206,10 +208,11 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
     (filtros.resEmenda && filtros.resEmenda.length > 0) ||
     (filtros.resAgenda && filtros.resAgenda.length > 0) ||
     (filtros.resLeads && filtros.resLeads.length > 0) ||
+    (filtros.resTrafego && filtros.resTrafego.length > 0) ||
     Boolean(filtros.quadrante4);
 
   const limparAtalhos = () =>
-    setFiltros({ circulos: [], evolucaoCirculo: [], resEmenda: [], resAgenda: [], resLeads: [], quadrante4: '' });
+    setFiltros({ circulos: [], evolucaoCirculo: [], resEmenda: [], resAgenda: [], resLeads: [], resTrafego: [], quadrante4: '' });
 
   return (
     <div className="border-t border-slate-200 bg-slate-50/95 print:hidden">
@@ -369,6 +372,35 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
                   <span>{r.label}</span>
                   <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
                     {(dados.contagemLeads && dados.contagemLeads[k]) || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Linha 5: Conversão do Tráfego Online (BN3 / Meta) */}
+        {dados.temBaseTrafego && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-extrabold uppercase text-teal-800 mr-1 min-w-[118px]">
+              Tráfego ({dados.elBase.ano}→{dados.elComp.ano}):
+            </span>
+            {Object.entries(RESULTADOS_TRAFEGO).map(([k, r]) => {
+              const ativo = (filtros.resTrafego || []).includes(k);
+              return (
+                <button
+                  key={k}
+                  onClick={() => toggleLista('resTrafego', k)}
+                  title={r.desc}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
+                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-teal-50'
+                  }`}
+                  style={ativo ? { background: r.cor, borderColor: r.cor, color: r.texto || corTextoSobre(r.cor) } : undefined}
+                >
+                  {!ativo && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: r.cor }} />}
+                  <span>{r.label}</span>
+                  <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
+                    {(dados.contagemTrafego && dados.contagemTrafego[k]) || 0}
                   </span>
                 </button>
               );
@@ -600,6 +632,10 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
       const c = RESULTADOS_LEADS[r.resLeads];
       return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
     }
+    if (modoMapa === 'conv_trafego') {
+      const c = RESULTADOS_TRAFEGO[r.resTrafego];
+      return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
+    }
     if (modoMapa === 'quad_presenca') {
       const c = QUADRANTES_4[r.quad4];
       return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
@@ -704,6 +740,19 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                     ) : null}
                   </p>
                 )}
+                {dados.temBaseTrafego && (
+                  <p>
+                    <strong className="text-teal-800">Tráfego (RGI):</strong>{' '}
+                    {hover.r.semLeituraTrafego ? (
+                      <span className="text-slate-400">&lt; 1 mil ({hover.r.rgi || '—'})</span>
+                    ) : (
+                      <span>
+                        <strong className="text-rose-700">{fmtPct(hover.r.coberturaTrafego, 1)}</strong>{' '}
+                        <span className="text-[11px] text-slate-500">({hover.r.rgi})</span>
+                      </span>
+                    )}
+                  </p>
+                )}
                 <p className="text-[11px]">
                   <strong className={dirHover ? 'text-purple-900' : 'text-slate-500'}>Diretório PSOL:</strong>{' '}
                   {dirHover ? (
@@ -734,6 +783,8 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                   <BadgeAgenda resultado={hover.r.resAgenda} />
                 ) : modoMapa === 'conv_leads' ? (
                   <BadgeLeads resultado={hover.r.resLeads} />
+                ) : modoMapa === 'conv_trafego' ? (
+                  <BadgeTrafego resultado={hover.r.resTrafego} />
                 ) : (
                   <span className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase ${QUADRANTES_4[hover.r.quad4].badge}`}>
                     {QUADRANTES_4[hover.r.quad4].label}
@@ -900,6 +951,15 @@ export function InicioDashboard({
               setFiltros({ resLeads: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
             },
           }))
+        : modoMapa === 'conv_trafego'
+        ? Object.entries(RESULTADOS_TRAFEGO).map(([k, r]) => ({
+            k, label: r.label, desc: r.desc, cor: r.cor, qtd: (dados.contagemTrafego && dados.contagemTrafego[k]) || 0,
+            ativo: (filtros.resTrafego || []).includes(k),
+            onClick: () => {
+              const atual = filtros.resTrafego || [];
+              setFiltros({ resTrafego: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
+            },
+          }))
         : Object.entries(QUADRANTES_4).map(([k, r]) => ({
             k, label: r.label, desc: r.desc, cor: r.cor, qtd: dados.contagemQuadrantes[k] || 0,
             ativo: filtros.quadrante4 === k,
@@ -951,7 +1011,7 @@ export function InicioDashboard({
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
             Visão unificada de <strong>Votos</strong>, <strong>Círculos Territoriais</strong>, <strong>Emendas (ROI)</strong>,{' '}
-            <strong>Diárias/Agendas</strong>{dados.temBaseLeads ? <> e <strong>Leads</strong></> : null} em{' '}
+            <strong>Diárias/Agendas</strong>{dados.temBaseLeads ? <>, <strong>Leads</strong></> : null}{dados.temBaseTrafego ? <> e <strong>Tráfego Online</strong></> : null} em{' '}
             <strong>{fmtInt(R.cidades)} {R.cidades === 1 ? 'município' : 'municípios'}</strong>{labelEscopo}.
           </p>
         </div>
@@ -996,7 +1056,13 @@ export function InicioDashboard({
       </div>
 
       {/* 1. Cartões de Resumo Principal */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${dados.temBaseLeads ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3.5`}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${
+        dados.temBaseLeads && dados.temBaseTrafego
+          ? 'lg:grid-cols-3 xl:grid-cols-6'
+          : dados.temBaseLeads || dados.temBaseTrafego
+          ? 'lg:grid-cols-5'
+          : 'lg:grid-cols-4'
+      } gap-3.5`}>
         <CartaoKpi
           label={`Votos ${dados.elComp ? dados.elComp.label : ''}`}
           value={fmtInt(R.votosComp)}
@@ -1025,6 +1091,14 @@ export function InicioDashboard({
             value={`${fmtInt(R.leadsTotal)} leads`}
             destaque="sky"
             sub={`${fmtInt(R.comLeads)} cidades • cobrem ${fmtPct(R.coberturaVotosLeads, 0)} dos votos`}
+          />
+        )}
+        {dados.temBaseTrafego && (
+          <CartaoKpi
+            label="Tráfego Online (BN3)"
+            value={`${fmtInt(R.comTrafegoForte)} cidades`}
+            destaque="teal"
+            sub={`em RGIs fortes (≥ ${fmtPct(dados.corteCoberturaTrafego, 1)}) • cobrem ${fmtPct(R.coberturaVotosTrafego, 0)} dos votos`}
           />
         )}
         <CartaoKpi
@@ -1133,7 +1207,7 @@ export function InicioDashboard({
           {/* Botões para trocar a leitura do Mapa Único */}
           <div className="p-3 border-b border-slate-200 bg-slate-50/80 space-y-2 print:hidden">
             <div className="flex flex-wrap gap-1.5">
-              {MODOS_MAPA.map((m) => (
+              {MODOS_MAPA.filter((m) => (m.key === 'matriz_trafego' || m.key === 'conv_trafego' ? dados.temBaseTrafego : true)).map((m) => (
                 <button
                   key={m.key}
                   onClick={() => setModoMapa(m.key)}
@@ -1240,6 +1314,26 @@ export function InicioDashboard({
                 </div>
               )}
 
+              {/* Comparação 3B: Tráfego Online (BN3) */}
+              {dados.temBaseTrafego && I.trafego && (
+                <div className="p-2.5 bg-teal-50/70 border-l-4 border-teal-700 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase text-[11px] text-teal-950">Efeito do Tráfego Online (BN3)</span>
+                    {badgeRelacao(I.trafego)}
+                  </div>
+                  <p className="leading-snug">
+                    Cidades em RGIs com cobertura digital forte (≥ {fmtPct(I.corteCoberturaTrafego, 1)}) tiveram ganho típico de{' '}
+                    <strong>{fmtSigned(I.ganhoMedianoComTrafego)} votos ({fmtSignedPct(I.crescTipicoComTrafego)})</strong>, contra{' '}
+                    <strong>{fmtSigned(I.ganhoMedianoSemTrafego)} ({fmtSignedPct(I.crescTipicoSemTrafego)})</strong> nas demais.
+                  </p>
+                  {I.taxaCresceramTrafego !== null && (
+                    <p className="text-[11px] text-slate-600">
+                      {fmtPct(I.taxaCresceramTrafego, 0)} das cidades com tráfego forte aumentaram a votação.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Comparação 4: Diretórios do PSOL */}
               {D && D.comQtd > 0 && D.semQtd > 0 && (
                 <div className="p-2.5 bg-purple-50/70 border-l-4 border-purple-800 space-y-1">
@@ -1285,6 +1379,9 @@ export function InicioDashboard({
                     {dados.temBaseLeads && (
                       <li>Leads × Variação de votos: <strong>{I.notaTecnica.rhoLdDelta !== null ? I.notaTecnica.rhoLdDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     )}
+                    {dados.temBaseTrafego && (
+                      <li>Tráfego Online (Cob. RGI) × Variação de votos: <strong>{I.notaTecnica.rhoTrDelta !== null ? I.notaTecnica.rhoTrDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
+                    )}
                     <li>Atuação Total × Variação: <strong>{I.notaTecnica.rhoCombDelta !== null ? I.notaTecnica.rhoCombDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                   </ul>
                 </div>
@@ -1328,6 +1425,9 @@ export function InicioDashboard({
               { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (r) => (r.roiAtual !== null ? fmtBRL(r.roiAtual) : '—') },
               ...(dados.temBaseLeads
                 ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-sky-700">{fmtInt(r.leads)}</strong> : '0') }]
+                : []),
+              ...(dados.temBaseTrafego
+                ? [{ key: 'coberturaTrafego', label: 'Tráfego (RGI)', align: 'right', render: (r) => (r.semLeituraTrafego ? <span className="text-slate-400">&lt;1k</span> : <strong className="text-teal-800">{fmtPct(r.coberturaTrafego, 1)}</strong>) }]
                 : []),
               { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (r) => fmtInt(r.vBase) },
               { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (r) => <strong>{fmtInt(r.vComp)}</strong> },
@@ -1625,6 +1725,11 @@ export function InicioDashboard({
                 Leads ({fmtInt(R.leadsTotal)}) →
               </button>
             )}
+            {dados.temBaseTrafego && (
+              <button onClick={() => irParaTela('trafego')} className="font-bold text-teal-800 hover:underline">
+                Tráfego Online →
+              </button>
+            )}
           </div>
         </Bloco>
       </div>
@@ -1724,6 +1829,12 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
     ...(dados.temBaseLeads
       ? [{ key: 'resLeads', label: 'Leads × Votos', align: 'left', render: (r) => <BadgeLeads resultado={r.resLeads} /> }]
       : []),
+    ...(dados.temBaseTrafego
+      ? [
+          { key: 'coberturaTrafego', label: 'Tráfego (Cob. RGI)', align: 'right', render: (r) => (r.semLeituraTrafego ? <span className="text-slate-300">&lt;1k</span> : <strong className="text-teal-800">{fmtPct(r.coberturaTrafego, 1)}</strong>) },
+          { key: 'resTrafego', label: 'Tráfego × Votos', align: 'left', render: (r) => <BadgeTrafego resultado={r.resTrafego} /> },
+        ]
+      : []),
     {
       key: 'celId', label: 'Matriz 3×3', align: 'left',
       sortValue: (r) => r.fy * 10 + r.fx,
@@ -1775,6 +1886,11 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           'Resultado Emendas': RESULTADOS_EMENDAS[r.resEmenda] ? RESULTADOS_EMENDAS[r.resEmenda].label : '',
           'Resultado Agendas': RESULTADOS_AGENDAS[r.resAgenda] ? RESULTADOS_AGENDAS[r.resAgenda].label : '',
           ...(dados.temBaseLeads ? { 'Resultado Leads': RESULTADOS_LEADS[r.resLeads] ? RESULTADOS_LEADS[r.resLeads].label : '' } : {}),
+          ...(dados.temBaseTrafego ? {
+            'RGI (BN3)': r.rgi || '',
+            'Cobertura Digital RGI (%)': r.semLeituraTrafego ? '' : r.coberturaTrafego.toFixed(1).replace('.', ','),
+            'Resultado Tráfego': RESULTADOS_TRAFEGO[r.resTrafego] ? RESULTADOS_TRAFEGO[r.resTrafego].label : '',
+          } : {}),
           'Matriz 3x3': MATRIZ_3X3[r.celId].titulo,
           Articuladores: r.articuladores,
         };
