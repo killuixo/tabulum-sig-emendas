@@ -167,55 +167,60 @@ export function obterRgiMunicipio(nomeOuNorm) {
   return RGI_POR_MUNICIPIO_NORM.get(norm(nomeOuNorm)) || '';
 }
 
-/* ---------------- Classificações (Paleta Carmesim / Teal / Amarelo) ------- */
+/* ----------- Classificações (Mondrian Ciano / Mostarda / Carmesim) -------- */
 export const RESULTADOS_TRAFEGO = {
   trafego_cresceu: {
     label: 'Tráfego forte e cresceu',
     curto: 'Converteu',
-    cor: '#0f766e',
+    cor: '#0F766E',
+    texto: '#ffffff',
     badge: 'bg-teal-700 text-white',
     desc: 'Região com engajamento digital acima do corte estadual e votação cresceu acima da média.',
   },
   trafego_pouco: {
     label: 'Tráfego forte, cresceu pouco',
     curto: 'Cresceu pouco',
-    cor: '#f59e0b',
+    cor: '#CA8A04',
+    texto: '#0f172a',
     badge: 'bg-amber-400 text-slate-950',
     desc: 'Região com engajamento digital forte e aumento de votos, mas abaixo da média estadual.',
   },
   trafego_caiu: {
     label: 'Tráfego forte, não converteu',
     curto: 'Não converteu',
-    cor: '#be123c',
-    badge: 'bg-rose-700 text-white',
+    cor: '#9F1239',
+    texto: '#ffffff',
+    badge: 'bg-rose-800 text-white',
     desc: 'Região com engajamento digital forte, mas sem ganho de votos no período.',
   },
   cresceu_sem_trafego: {
     label: 'Cresceu sem tráfego forte',
     curto: 'Orgânico/Rua',
-    cor: '#14b8a6',
-    badge: 'bg-teal-100 text-teal-900 border border-teal-400',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Região com baixa cobertura digital (ou <1 mil envolvidos), mas a votação cresceu acima da média.',
   },
   sem_trafego: {
     label: 'Baixo tráfego / sem leitura',
     curto: 'Baixo/Sem leitura',
-    cor: '#cbd5e1',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Região com cobertura abaixo do corte ou menos de 1 mil envolvidos medidos pela Meta.',
   },
 };
 
 export const MATRIZ_3X3_TRAFEGO = {
-  '2_2': { id: '2_2', fy: 2, fx: 2, titulo: 'Alta Cobertura + Alto Voto', curto: 'Fortaleza Digital', cor: '#9f1239', texto: '#ffffff', desc: 'Base digital forte convertendo em alta votação.' },
-  '2_1': { id: '2_1', fy: 2, fx: 1, titulo: 'Alta Cobertura + Voto Médio', curto: 'Em Conversão', cor: '#e11d48', texto: '#ffffff', desc: 'Forte presença nas redes com espaço para ampliar votos.' },
-  '2_0': { id: '2_0', fy: 2, fx: 0, titulo: 'Alta Cobertura + Voto Baixo', curto: 'Gap Digital → Urna', cor: '#fbbf24', texto: '#0f172a', desc: 'Audiência engajada online que ainda não se refletiu em votos.' },
-  '1_2': { id: '1_2', fy: 1, fx: 2, titulo: 'Cobertura Média + Alto Voto', curto: 'Base Sólida', cor: '#0f766e', texto: '#ffffff', desc: 'Alta votação com engajamento digital intermediário.' },
-  '1_1': { id: '1_1', fy: 1, fx: 1, titulo: 'Cobertura Média + Voto Médio', curto: 'Equilíbrio', cor: '#fcd34d', texto: '#0f172a', desc: 'Tráfego e votação em patamar intermediário.' },
-  '1_0': { id: '1_0', fy: 1, fx: 0, titulo: 'Cobertura Média + Voto Baixo', curto: 'Semente Digital', cor: '#fef3c7', texto: '#0f172a', desc: 'Tráfego começando a formar base eleitoral.' },
-  '0_2': { id: '0_2', fy: 0, fx: 2, titulo: 'Baixa Cobertura + Alto Voto', curto: 'Voto Orgânico/Rua', cor: '#14b8a6', texto: '#0f172a', desc: 'Votação forte puxada por rua/emendas, com baixa cobertura digital.' },
-  '0_1': { id: '0_1', fy: 0, fx: 1, titulo: 'Baixa Cobertura + Voto Médio', curto: 'Subexplorada Online', cor: '#ccfbf1', texto: '#0f172a', desc: 'Potencial de crescer investindo em mídia regional.' },
-  '0_0': { id: '0_0', fy: 0, fx: 0, titulo: 'Baixa Cobertura + Voto Baixo', curto: 'Fronteira Aberta', cor: '#f1f5f9', texto: '#334155', desc: 'Sem leitura digital relevante (<1k) e baixa votação.' },
+  '2_2': { id: '2_2', fy: 2, fx: 2, titulo: 'Alta Cobertura + Alto Voto', curto: 'Fortaleza Digital', cor: '#0F766E', texto: '#ffffff', desc: 'Base digital forte convertendo em alta votação.' },
+  '2_1': { id: '2_1', fy: 2, fx: 1, titulo: 'Alta Cobertura + Voto Médio', curto: 'Em Conversão', cor: '#CA8A04', texto: '#ffffff', desc: 'Forte presença nas redes com espaço para ampliar votos.' },
+  '2_0': { id: '2_0', fy: 2, fx: 0, titulo: 'Alta Cobertura + Voto Baixo', curto: 'Gap Digital → Urna', cor: '#9F1239', texto: '#ffffff', desc: 'Audiência engajada online que ainda não se refletiu em votos.' },
+  '1_2': { id: '1_2', fy: 1, fx: 2, titulo: 'Cobertura Média + Alto Voto', curto: 'Base Sólida', cor: '#14B8A6', texto: '#0f172a', desc: 'Alta votação com engajamento digital intermediário.' },
+  '1_1': { id: '1_1', fy: 1, fx: 1, titulo: 'Cobertura Média + Voto Médio', curto: 'Equilíbrio', cor: '#EAB308', texto: '#0f172a', desc: 'Tráfego e votação em patamar intermediário.' },
+  '1_0': { id: '1_0', fy: 1, fx: 0, titulo: 'Cobertura Média + Voto Baixo', curto: 'Semente Digital', cor: '#FB7185', texto: '#0f172a', desc: 'Tráfego começando a formar base eleitoral.' },
+  '0_2': { id: '0_2', fy: 0, fx: 2, titulo: 'Baixa Cobertura + Alto Voto', curto: 'Voto Orgânico/Rua', cor: '#5EEAD4', texto: '#0f172a', desc: 'Votação forte puxada por rua/emendas, com baixa cobertura digital.' },
+  '0_1': { id: '0_1', fy: 0, fx: 1, titulo: 'Baixa Cobertura + Voto Médio', curto: 'Subexplorada Online', cor: '#FEF08A', texto: '#713f12', desc: 'Potencial de crescer investindo em mídia regional.' },
+  '0_0': { id: '0_0', fy: 0, fx: 0, titulo: 'Baixa Cobertura + Voto Baixo', curto: 'Fronteira Aberta', cor: '#FFE4E6', texto: '#881337', desc: 'Sem leitura digital relevante (<1k) e baixa votação.' },
 };
 
 /* ---------------- Parsing resiliente (inclui correção pt-BR) -------------- */
