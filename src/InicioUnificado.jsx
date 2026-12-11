@@ -29,11 +29,11 @@ const obterDirCidade = (r) => {
 const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
   const cores = {
     slate: 'text-slate-900 border-t-slate-700',
-    pink: 'text-pink-700 border-t-pink-600',
-    sky: 'text-sky-800 border-t-sky-600',
     teal: 'text-teal-800 border-t-teal-700',
-    amber: 'text-amber-700 border-t-amber-400',
-    rose: 'text-rose-700 border-t-rose-700',
+    tealLight: 'text-teal-700 border-t-teal-500',
+    amber: 'text-amber-800 border-t-amber-500',
+    amberDark: 'text-amber-900 border-t-amber-700',
+    rose: 'text-rose-800 border-t-rose-700',
   };
   const cls = cores[destaque] || cores.slate;
   const [corTexto, corBorda] = cls.split(' ');
@@ -61,7 +61,7 @@ const Bloco = ({ title, subtitle, right, children, className = '' }) => (
 
 const DeltaVotos = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-bold ${cor}`}>
       {fmtSigned(v)}
@@ -142,7 +142,7 @@ function TabelaSimples({ columns, rows, initialSort, onRowClick, pageSize = 80, 
               <tr
                 key={r.norm || r.id || r.key || i}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={onRowClick ? 'hover:bg-pink-50/50 cursor-pointer transition-colors' : ''}
+                className={onRowClick ? 'hover:bg-amber-50/60 cursor-pointer transition-colors' : ''}
               >
                 {columns.map((c) => (
                   <td
@@ -171,7 +171,7 @@ function TabelaSimples({ columns, rows, initialSort, onRowClick, pageSize = 80, 
   );
 }
 
-function BarrasAnuais({ itens, cor = 'bg-pink-600' }) {
+function BarrasAnuais({ itens, cor = 'bg-teal-700' }) {
   if (!itens || !itens.length) return <p className="p-4 text-xs text-slate-400">Sem agendas neste período.</p>;
   const max = Math.max(1, ...itens.map((i) => i.valor || 0));
   return (
@@ -253,7 +253,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
             )}
             <button
               onClick={() => setInfoAberto((v) => !v)}
-              className="text-xs font-semibold text-sky-800 hover:underline whitespace-nowrap"
+              className="text-xs font-semibold text-teal-800 hover:underline whitespace-nowrap"
             >
               Como funciona?
             </button>
@@ -285,7 +285,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
 
         {/* Linha 2: Conversão das Emendas */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-extrabold uppercase text-sky-900 mr-1 min-w-[118px]">
+          <span className="text-[11px] font-extrabold uppercase text-rose-800 mr-1 min-w-[118px]">
             Emendas ({dados.elBase.ano}→{dados.elComp.ano}):
           </span>
           {Object.entries(RESULTADOS_EMENDAS).map(([k, r]) => {
@@ -312,7 +312,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
 
         {/* Linha 3: Conversão das Agendas + Emenda sem visita */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-extrabold uppercase text-pink-700 mr-1 min-w-[118px]">
+          <span className="text-[11px] font-extrabold uppercase text-amber-800 mr-1 min-w-[118px]">
             Agendas ({dados.elBase.ano}→{dados.elComp.ano}):
           </span>
           {Object.entries(RESULTADOS_AGENDAS).map(([k, r]) => {
@@ -323,7 +323,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
                 onClick={() => toggleLista('resAgenda', k)}
                 title={r.desc}
                 className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
-                  ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-pink-50'
+                  ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-amber-50'
                 }`}
                 style={ativo ? { background: r.cor, borderColor: r.cor, color: corTextoSobre(r.cor) } : undefined}
               >
@@ -353,7 +353,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
         {/* Linha 4: Conversão dos Leads */}
         {dados.temBaseLeads && (
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-extrabold uppercase text-sky-700 mr-1 min-w-[118px]">
+            <span className="text-[11px] font-extrabold uppercase text-teal-700 mr-1 min-w-[118px]">
               Leads ({dados.elBase.ano}→{dados.elComp.ano}):
             </span>
             {Object.entries(RESULTADOS_LEADS).map(([k, r]) => {
@@ -364,7 +364,7 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
                   onClick={() => toggleLista('resLeads', k)}
                   title={r.desc}
                   className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
-                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-sky-50'
+                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-teal-50'
                   }`}
                   style={ativo ? { background: r.cor, borderColor: r.cor, color: corTextoSobre(r.cor) } : undefined}
                 >
@@ -421,12 +421,12 @@ function Legenda3x3({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, celula
     <div className="bg-white border border-slate-300 p-3.5 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-extrabold uppercase text-slate-900">Matriz 3 × 3 (Cores Primárias)</p>
+          <p className="text-xs font-extrabold uppercase text-slate-900">Matriz 3 × 3 (Ciano, Mostarda e Carmesim)</p>
           <p className="text-xs text-slate-600">Toque em qualquer quadrado para filtrar o mapa</p>
         </div>
         <button
           onClick={() => setGuiaAberto((v) => !v)}
-          className="text-xs font-bold text-sky-700 underline hover:text-pink-600 whitespace-nowrap"
+          className="text-xs font-bold text-teal-800 underline hover:text-rose-700 whitespace-nowrap"
         >
           {guiaAberto ? 'Fechar guia' : 'O que cada cor diz?'}
         </button>
@@ -729,7 +729,7 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                 <p>
                   <strong>Emendas:</strong> {fmtInt(hover.r.emendasQtd)} • {fmtBRLCompact(hover.r.emendas)}
                   {hover.r.roiAtual !== null ? (
-                    <span className="text-[11px] text-sky-800"> ({fmtBRL(hover.r.roiAtual)}/voto)</span>
+                    <span className="text-[11px] text-teal-800"> ({fmtBRL(hover.r.roiAtual)}/voto)</span>
                   ) : null}
                 </p>
                 {dados.temBaseLeads && (
@@ -854,9 +854,10 @@ export function InicioDashboard({
   const badgeRelacao = (info) => {
     if (!info) return null;
     const estilos = {
-      pink: 'bg-pink-600 text-white',
-      sky: 'bg-sky-700 text-white',
-      amber: 'bg-amber-300 text-slate-900',
+      teal: 'bg-teal-700 text-white',
+      tealLight: 'bg-teal-200 text-teal-950 border border-teal-500',
+      amber: 'bg-amber-300 text-slate-950',
+      rose: 'bg-rose-100 text-rose-900 border border-rose-300',
       slate: 'bg-slate-200 text-slate-700',
     };
     return (
@@ -881,10 +882,10 @@ export function InicioDashboard({
               <tr
                 key={r.norm}
                 onClick={() => abrirMunicipio(r.nome)}
-                className="hover:bg-pink-50/50 cursor-pointer transition-colors"
+                className="hover:bg-amber-50/60 cursor-pointer transition-colors"
               >
                 <td className="py-2 px-3">
-                  <span className="font-bold text-sky-800 hover:underline block">{r.nome}</span>
+                  <span className="font-bold text-teal-800 hover:underline block">{r.nome}</span>
                   {r.regiao && <span className="text-[10px] text-slate-500 uppercase">{r.regiao}</span>}
                 </td>
                 <td className="py-2 px-3 text-right whitespace-nowrap text-slate-800">
@@ -1032,7 +1033,7 @@ export function InicioDashboard({
                   onClick={() => selecionarEscopo(opt.id)}
                   className={`px-3 py-1.5 text-xs font-bold transition-colors ${
                     idx > 0 ? 'border-l border-slate-300' : ''
-                  } ${ativo ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-pink-50'}`}
+                  } ${ativo ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-teal-50'}`}
                 >
                   {opt.label}
                 </button>
@@ -1042,7 +1043,7 @@ export function InicioDashboard({
 
           <button
             onClick={() => window.print()}
-            className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white"
+            className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white"
           >
             Imprimir / PDF
           </button>
@@ -1066,7 +1067,7 @@ export function InicioDashboard({
         <CartaoKpi
           label={`Votos ${dados.elComp ? dados.elComp.label : ''}`}
           value={fmtInt(R.votosComp)}
-          destaque="sky"
+          destaque="teal"
           sub={
             anoBase
               ? `${fmtSigned(R.deltaVotos)} (${fmtSignedPct(R.deltaPct)}) em relação a ${anoBase}`
@@ -1082,14 +1083,14 @@ export function InicioDashboard({
         <CartaoKpi
           label="Presença & Diárias (Agenda)"
           value={`${fmtDec(R.diariasAgenda)} diárias`}
-          destaque="pink"
+          destaque="amberDark"
           sub={`${fmtInt(R.agendasQtd)} agendas em ${fmtInt(R.visitados)} cidades • ${fmtHoras(R.horas)}`}
         />
         {dados.temBaseLeads && (
           <CartaoKpi
             label="Base de Leads (SC)"
             value={`${fmtInt(R.leadsTotal)} leads`}
-            destaque="sky"
+            destaque="tealLight"
             sub={`${fmtInt(R.comLeads)} cidades • cobrem ${fmtPct(R.coberturaVotosLeads, 0)} dos votos`}
           />
         )}
@@ -1141,21 +1142,21 @@ export function InicioDashboard({
                   type="button"
                   onClick={() => selecionarEscopo(bl.id)}
                   className={`p-3.5 text-left transition-colors ${
-                    ativo ? 'bg-amber-50/90 ring-2 ring-inset ring-pink-600' : 'hover:bg-slate-50'
+                    ativo ? 'bg-teal-50/80 ring-2 ring-inset ring-teal-700' : 'hover:bg-slate-50'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className={`text-xs font-extrabold uppercase ${ativo ? 'text-pink-700' : 'text-slate-700'}`}>
+                    <span className={`text-xs font-extrabold uppercase ${ativo ? 'text-teal-800' : 'text-slate-700'}`}>
                       {bl.titulo}
                     </span>
                     {ativo && (
-                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-pink-600 text-white">
+                      <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-teal-700 text-white">
                         Recorte ativo
                       </span>
                     )}
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-lg font-extrabold text-sky-900">
+                    <span className="text-lg font-extrabold text-teal-900">
                       {d.roiAtual !== null ? `${fmtBRL(d.roiAtual)} / voto` : '—'}
                     </span>
                     <span className="text-[11px] text-slate-500">({anoComp})</span>
@@ -1213,7 +1214,7 @@ export function InicioDashboard({
                   onClick={() => setModoMapa(m.key)}
                   className={`px-3 py-1.5 text-xs font-bold border transition-colors ${
                     modoMapa === m.key
-                      ? 'bg-pink-600 text-white border-pink-700'
+                      ? 'bg-teal-700 text-white border-teal-800'
                       : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                   }`}
                 >
@@ -1231,7 +1232,7 @@ export function InicioDashboard({
                     onClick={() => setMetricaX(mx.key)}
                     className={`px-2.5 py-0.5 text-xs font-semibold border ${
                       metricaX === mx.key
-                        ? 'bg-sky-700 text-white border-sky-800'
+                        ? 'bg-amber-600 text-white border-amber-800'
                         : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                     }`}
                   >
@@ -1261,9 +1262,9 @@ export function InicioDashboard({
           <Bloco title="O que os dados mostram" subtitle="Resumo em linguagem direta para a estratégia">
             <div className="p-3.5 space-y-3 text-xs text-slate-800">
               {/* Comparação 1: Diárias / Visitas no período */}
-              <div className="p-2.5 bg-pink-50/70 border-l-4 border-pink-600 space-y-1">
+              <div className="p-2.5 bg-amber-50/70 border-l-4 border-amber-600 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold uppercase text-[11px] text-pink-900">Efeito das Diárias / Visitas</span>
+                  <span className="font-bold uppercase text-[11px] text-amber-950">Efeito das Diárias / Visitas</span>
                   {badgeRelacao(I.diarias || I.presenca)}
                 </div>
                 <p className="leading-snug">
@@ -1279,9 +1280,9 @@ export function InicioDashboard({
               </div>
 
               {/* Comparação 2: Emendas */}
-              <div className="p-2.5 bg-sky-50/70 border-l-4 border-sky-600 space-y-1">
+              <div className="p-2.5 bg-rose-50/60 border-l-4 border-rose-700 space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold uppercase text-[11px] text-sky-900">Efeito das Emendas</span>
+                  <span className="font-bold uppercase text-[11px] text-rose-900">Efeito das Emendas</span>
                   {badgeRelacao(I.emendas)}
                 </div>
                 <p className="leading-snug">
@@ -1297,9 +1298,9 @@ export function InicioDashboard({
 
               {/* Comparação 3: Leads */}
               {dados.temBaseLeads && I.leads && (
-                <div className="p-2.5 bg-sky-50/50 border-l-4 border-sky-500 space-y-1">
+                <div className="p-2.5 bg-teal-50/50 border-l-4 border-teal-500 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold uppercase text-[11px] text-sky-950">Efeito dos Leads</span>
+                    <span className="font-bold uppercase text-[11px] text-teal-900">Efeito dos Leads</span>
                     {badgeRelacao(I.leads)}
                   </div>
                   <p className="leading-snug">
@@ -1366,7 +1367,7 @@ export function InicioDashboard({
 
               {/* Nota técnica recolhida */}
               <details className="pt-1 text-[11px] text-slate-500">
-                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-sky-800">
+                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-teal-800">
                   Ver nota técnica (cálculos detalhados)
                 </summary>
                 <div className="mt-2 p-2.5 bg-slate-50 border border-slate-200 space-y-1 text-[11px]">
@@ -1408,7 +1409,7 @@ export function InicioDashboard({
             onRowClick={(r) => abrirMunicipio(r.nome)}
             pageSize={40}
             columns={[
-              { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800">{r.nome}</strong> },
+              { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-teal-800">{r.nome}</strong> },
               { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || '—' },
               {
                 key: 'circuloOrdem', label: 'Círculo', align: 'left',
@@ -1419,12 +1420,12 @@ export function InicioDashboard({
                 sortValue: (r) => (obterDirCidade(r) ? 1 : 0),
                 render: (r) => (obterDirCidade(r) ? <span className="font-bold text-purple-900">Sim</span> : <span className="text-slate-300">—</span>),
               },
-              { key: 'diariasAgenda', label: 'Diárias', align: 'right', render: (r) => (r.diariasAgenda ? <strong className="text-pink-700">{fmtDec(r.diariasAgenda)}</strong> : '0') },
+              { key: 'diariasAgenda', label: 'Diárias', align: 'right', render: (r) => (r.diariasAgenda ? <strong className="text-amber-800">{fmtDec(r.diariasAgenda)}</strong> : '0') },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => fmtInt(r.agendas) },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (r) => (r.emendas ? fmtBRLCompact(r.emendas) : '—') },
               { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (r) => (r.roiAtual !== null ? fmtBRL(r.roiAtual) : '—') },
               ...(dados.temBaseLeads
-                ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-sky-700">{fmtInt(r.leads)}</strong> : '0') }]
+                ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-teal-700">{fmtInt(r.leads)}</strong> : '0') }]
                 : []),
               ...(dados.temBaseTrafego
                 ? [{ key: 'coberturaTrafego', label: 'Tráfego (RGI)', align: 'right', render: (r) => (r.semLeituraTrafego ? <span className="text-slate-400">&lt;1k</span> : <strong className="text-teal-800">{fmtPct(r.coberturaTrafego, 1)}</strong>) }]
@@ -1454,7 +1455,7 @@ export function InicioDashboard({
               <button
                 type="button"
                 onClick={() => setModoMapa('conv_circulos')}
-                className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-pink-100"
+                className="px-2.5 py-1 text-xs font-bold bg-white border border-slate-400 hover:bg-teal-100"
               >
                 Ver mapa Evolução
               </button>
@@ -1486,7 +1487,7 @@ export function InicioDashboard({
                     type="button"
                     onClick={() => toggleCirculo(c.id)}
                     className={`text-left border p-3.5 transition-all ${
-                      ativo ? 'border-slate-900 ring-2 ring-pink-600 bg-amber-50/50' : 'border-slate-300 bg-white hover:bg-slate-50'
+                      ativo ? 'border-slate-900 ring-2 ring-teal-700 bg-amber-50/50' : 'border-slate-300 bg-white hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -1499,7 +1500,7 @@ export function InicioDashboard({
                     <p className="text-xs text-slate-700 leading-snug mb-2">{frase}</p>
                     <div className="pt-2 border-t border-slate-200 flex flex-wrap justify-between gap-2 text-[11px] text-slate-600">
                       <span>Votos: <strong className="text-slate-900">{fmtInt(c.vBase)} → {fmtInt(c.vComp)}</strong></span>
-                      <span>ROI: <strong className="text-sky-800">{c.roiAtual !== null ? `${fmtBRL(c.roiAtual)}/voto` : '—'}</strong></span>
+                      <span>ROI: <strong className="text-teal-800">{c.roiAtual !== null ? `${fmtBRL(c.roiAtual)}/voto` : '—'}</strong></span>
                     </div>
                   </button>
                 );
@@ -1520,9 +1521,9 @@ export function InicioDashboard({
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (c) => <strong>{fmtInt(c.vComp)}</strong> },
                 { key: 'delta', label: 'Variação', align: 'right', render: (c) => <DeltaVotos v={c.delta} pct={c.deltaPct} /> },
                 { key: 'pctCresceram', label: '% Cresceram', align: 'center', render: (c) => fmtPct(c.pctCresceram, 0) },
-                { key: 'diariasAgenda', label: 'Diárias (Ag.)', align: 'right', render: (c) => <strong className="text-pink-700">{fmtDec(c.diariasAgenda)}</strong> },
+                { key: 'diariasAgenda', label: 'Diárias (Ag.)', align: 'right', render: (c) => <strong className="text-amber-800">{fmtDec(c.diariasAgenda)}</strong> },
                 { key: 'emendas', label: 'Emendas', align: 'right', render: (c) => fmtBRLCompact(c.emendas) },
-                { key: 'roiAtual', label: `ROI (${anoComp})`, align: 'right', render: (c) => <strong className="text-sky-800">{c.roiAtual !== null ? fmtBRL(c.roiAtual) : '—'}</strong> },
+                { key: 'roiAtual', label: `ROI (${anoComp})`, align: 'right', render: (c) => <strong className="text-teal-800">{c.roiAtual !== null ? fmtBRL(c.roiAtual) : '—'}</strong> },
                 ...(dados.temBaseLeads
                   ? [{ key: 'leads', label: 'Leads', align: 'right', render: (c) => fmtInt(c.leads) }]
                   : []),
@@ -1542,7 +1543,7 @@ export function InicioDashboard({
             dados.destaques.germinaram,
             (r) => (
               <div>
-                <strong className="text-sky-800">{fmtInt(r.vBase)} → {fmtInt(r.vComp)} votos</strong>
+                <strong className="text-teal-800">{fmtInt(r.vBase)} → {fmtInt(r.vComp)} votos</strong>
                 <span className="block text-[11px] text-slate-600">
                   {fmtDec(r.diariasAgenda)} diárias • {r.emendas ? fmtBRLCompact(r.emendas) : 'sem emenda'}
                 </span>
@@ -1557,7 +1558,7 @@ export function InicioDashboard({
             dados.destaques.viraramConsolidacao,
             (r) => (
               <div>
-                <strong className="text-pink-700">{fmtInt(r.vBase)} → {fmtInt(r.vComp)} votos</strong>
+                <strong className="text-amber-800">{fmtInt(r.vBase)} → {fmtInt(r.vComp)} votos</strong>
                 <span className="block text-[11px]"><DeltaVotos v={r.delta} pct={r.deltaPct} /></span>
               </div>
             )
@@ -1581,7 +1582,7 @@ export function InicioDashboard({
           dados.destaques.baseOrganica,
           (r) => (
             <div>
-              <strong className="text-sky-800">{fmtInt(r.vComp)} votos</strong>
+              <strong className="text-teal-800">{fmtInt(r.vComp)} votos</strong>
               <span className="block text-[11px]"><DeltaVotos v={r.delta} pct={r.deltaPct} /></span>
             </div>
           )
@@ -1610,7 +1611,7 @@ export function InicioDashboard({
             dados.destaques.votosSemLeads || [],
             (r) => (
               <div>
-                <strong className="text-sky-800">{fmtInt(r.vComp)} votos</strong>
+                <strong className="text-teal-800">{fmtInt(r.vComp)} votos</strong>
                 <span className="block text-[11px]"><DeltaVotos v={r.delta} pct={r.deltaPct} /></span>
               </div>
             )
@@ -1623,7 +1624,7 @@ export function InicioDashboard({
             dados.destaques.leadsSemCrescimento || [],
             (r) => (
               <div>
-                <strong className="text-pink-700">{fmtInt(r.leads)} leads</strong>
+                <strong className="text-amber-800">{fmtInt(r.leads)} leads</strong>
                 <span className="block text-[11px]"><DeltaVotos v={r.delta} pct={r.deltaPct} /></span>
               </div>
             )
@@ -1657,12 +1658,12 @@ export function InicioDashboard({
           columns={[
             { key: 'nome', label: 'Articulador', align: 'left', render: (a) => <strong className="text-rose-700 hover:underline">{a.nome}</strong> },
             { key: 'municipios', label: 'Cidades', align: 'center', render: (a) => fmtInt(a.municipios) },
-            { key: 'agendas', label: 'Agendas', align: 'right', render: (a) => <strong className="text-pink-700">{fmtInt(a.agendas)}</strong> },
+            { key: 'agendas', label: 'Agendas', align: 'right', render: (a) => <strong className="text-amber-800">{fmtInt(a.agendas)}</strong> },
             { key: 'horas', label: 'Horas', align: 'right', render: (a) => fmtHoras(a.horas) },
             { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (a) => a.emendasQtd || '—' },
             { key: 'emendas', label: 'Valor Destinado', align: 'right', render: (a) => (a.emendas ? fmtBRLCompact(a.emendas) : '—') },
             ...(dados.temBaseLeads
-              ? [{ key: 'leads', label: 'Leads nas cidades', align: 'right', render: (a) => (a.leads ? <strong className="text-sky-700">{fmtInt(a.leads)}</strong> : '—') }]
+              ? [{ key: 'leads', label: 'Leads nas cidades', align: 'right', render: (a) => (a.leads ? <strong className="text-teal-700">{fmtInt(a.leads)}</strong> : '—') }]
               : []),
             { key: 'vComp', label: `Votos ${anoComp} nas cidades`, align: 'right', render: (a) => <strong>{fmtInt(a.vComp)}</strong> },
             { key: 'delta', label: 'Variação nas cidades', align: 'right', render: (a) => <DeltaVotos v={a.delta} pct={a.deltaPct} /> },
@@ -1692,18 +1693,18 @@ export function InicioDashboard({
             onRowClick={(g) => g.definida && openEntityFicha('regiao', g.nome)}
             pageSize={30}
             columns={[
-              { key: 'nome', label: 'Região', align: 'left', render: (g) => <strong className={g.definida ? 'text-sky-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
+              { key: 'nome', label: 'Região', align: 'left', render: (g) => <strong className={g.definida ? 'text-teal-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
               { key: 'munis', label: 'Cidades', align: 'center' },
               {
                 key: 'comDiretorio', label: 'PSOL', align: 'center', title: 'Diretórios municipais do PSOL na região',
                 render: (g) => (g.comDiretorio ? <strong className="text-purple-900">{g.comDiretorio}</strong> : <span className="text-slate-300">0</span>),
               },
-              { key: 'diariasAgenda', label: 'Diárias', align: 'right', render: (g) => (g.diariasAgenda ? <strong className="text-pink-700">{fmtDec(g.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>) },
+              { key: 'diariasAgenda', label: 'Diárias', align: 'right', render: (g) => (g.diariasAgenda ? <strong className="text-amber-800">{fmtDec(g.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>) },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => fmtInt(g.agendas) },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (g) => (g.emendas ? fmtBRLCompact(g.emendas) : '—') },
               { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (g) => (g.roiAtual !== null ? fmtBRL(g.roiAtual) : '—') },
               ...(dados.temBaseLeads
-                ? [{ key: 'leads', label: 'Leads', align: 'right', render: (g) => (g.leads ? <strong className="text-sky-700">{fmtInt(g.leads)}</strong> : '—') }]
+                ? [{ key: 'leads', label: 'Leads', align: 'right', render: (g) => (g.leads ? <strong className="text-teal-700">{fmtInt(g.leads)}</strong> : '—') }]
                 : []),
               { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
               { key: 'delta', label: 'Variação', align: 'right', render: (g) => <DeltaVotos v={g.delta} pct={g.deltaPct} /> },
@@ -1712,16 +1713,16 @@ export function InicioDashboard({
         </Bloco>
 
         <Bloco className="lg:col-span-4" title="Evolução das Agendas por Ano" subtitle="Total de agendas políticas no recorte">
-          <BarrasAnuais itens={dados.evolucaoAgendas} cor="bg-pink-600" />
+          <BarrasAnuais itens={dados.evolucaoAgendas} cor="bg-teal-700" />
           <div className="px-3.5 py-2.5 border-t border-slate-200 bg-slate-50 flex flex-wrap justify-between gap-2 text-xs">
             <button onClick={() => irParaTela('emendas')} className="font-bold text-rose-700 hover:underline">
               Emendas ({fmtInt(dados.emendasFiltradas.length)}) →
             </button>
-            <button onClick={() => irParaTela('agendas')} className="font-bold text-pink-700 hover:underline">
+            <button onClick={() => irParaTela('agendas')} className="font-bold text-amber-800 hover:underline">
               Agendas ({fmtInt(dados.agendasFiltradas.length)}) →
             </button>
             {dados.temBaseLeads && (
-              <button onClick={() => irParaTela('leads')} className="font-bold text-sky-700 hover:underline">
+              <button onClick={() => irParaTela('leads')} className="font-bold text-teal-700 hover:underline">
                 Leads ({fmtInt(R.leadsTotal)}) →
               </button>
             )}
@@ -1752,7 +1753,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
   const temAssoc = dados.cidadesFiltradas.some((r) => r.associacao);
 
   const colunas = [
-    { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-sky-800 hover:underline">{r.nome}</strong> },
+    { key: 'nome', label: 'Município', align: 'left', render: (r) => <strong className="text-teal-800 hover:underline">{r.nome}</strong> },
     { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
     {
       key: 'circuloOrdem', label: `Círculo (${anoBase})`, align: 'left',
@@ -1812,17 +1813,17 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
   }
 
   colunas.push(
-    { key: 'diariasAgenda', label: 'Diárias (Ag.)', align: 'right', title: 'Diárias calculadas pela Agenda no período filtrado', render: (r) => (r.diariasAgenda ? <strong className="text-pink-700">{fmtDec(r.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>) },
+    { key: 'diariasAgenda', label: 'Diárias (Ag.)', align: 'right', title: 'Diárias calculadas pela Agenda no período filtrado', render: (r) => (r.diariasAgenda ? <strong className="text-amber-800">{fmtDec(r.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>) },
     { key: 'diariasPlanilha', label: 'Diárias (Plan.)', align: 'right', title: 'Diárias registradas na planilha DADOS GERAIS', render: (r) => (r.diariasPlanilha ? fmtDec(r.diariasPlanilha) : <span className="text-slate-300">—</span>) },
     { key: 'agendas', label: 'Agendas', align: 'right', render: (r) => (r.agendas ? fmtInt(r.agendas) : <span className="text-slate-300">0</span>) },
     { key: 'ultimaVisita', label: 'Última visita', align: 'center', render: (r) => (r.ultimaVisita ? fmtDataBr(r.ultimaVisita) : <span className="text-slate-300">—</span>) },
     ...(dados.temBaseLeads
-      ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-sky-700">{fmtInt(r.leads)}</strong> : <span className="text-slate-300">0</span>) }]
+      ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-teal-700">{fmtInt(r.leads)}</strong> : <span className="text-slate-300">0</span>) }]
       : []),
     { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (r) => r.emendasQtd || <span className="text-slate-300">—</span> },
     { key: 'emendas', label: 'Destinado', align: 'right', render: (r) => (r.emendas ? fmtBRL(r.emendas) : <span className="text-slate-300">—</span>) },
     { key: 'pago', label: 'Pago', align: 'right', render: (r) => (r.pago ? fmtBRL(r.pago) : <span className="text-slate-300">—</span>) },
-    { key: 'roiAtual', label: `ROI (${anoComp})`, align: 'right', title: `Investimento em emendas dividido pelos votos de ${anoComp}`, render: (r) => (r.roiAtual !== null ? <strong className="text-sky-800">{fmtBRL(r.roiAtual)}</strong> : <span className="text-slate-300">—</span>) },
+    { key: 'roiAtual', label: `ROI (${anoComp})`, align: 'right', title: `Investimento em emendas dividido pelos votos de ${anoComp}`, render: (r) => (r.roiAtual !== null ? <strong className="text-teal-800">{fmtBRL(r.roiAtual)}</strong> : <span className="text-slate-300">—</span>) },
     { key: 'roiBase', label: `ROI (${anoBase})`, align: 'right', title: `Fórmula da planilha: emendas divididas pelos votos de ${anoBase}`, render: (r) => (r.roiBase !== null ? fmtBRL(r.roiBase) : <span className="text-slate-300">—</span>) },
     { key: 'resEmenda', label: 'Emendas × Votos', align: 'left', render: (r) => <BadgeRes resultado={r.resEmenda} /> },
     { key: 'resAgenda', label: 'Agendas × Votos', align: 'left', render: (r) => <BadgeAgenda resultado={r.resAgenda} /> },
@@ -1914,7 +1915,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           <button
             onClick={() => setMostrarTodasEleicoes((v) => !v)}
             className={`px-3 py-1.5 text-xs font-bold border ${
-              mostrarTodasEleicoes ? 'bg-sky-700 text-white border-sky-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+              mostrarTodasEleicoes ? 'bg-amber-600 text-white border-amber-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
             }`}
           >
             {mostrarTodasEleicoes ? 'Voltar à visão resumida' : 'Mostrar todas as eleições'}
@@ -1922,7 +1923,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
             Baixar CSV ({fmtInt(dados.cidadesFiltradas.length)})
           </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             PDF
           </button>
         </div>
@@ -2006,12 +2007,12 @@ export function AgendasListaView({ dados, openEntityFicha, exportRows }) {
             value={buscaInterna}
             onChange={(e) => setBuscaInterna(e.target.value)}
             placeholder="Filtrar compromisso, cidade ou pessoa..."
-            className="px-3 py-1.5 text-xs bg-white border border-slate-300 w-64 focus:outline-none focus:border-pink-600"
+            className="px-3 py-1.5 text-xs bg-white border border-slate-300 w-64 focus:outline-none focus:border-teal-700"
           />
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
             Baixar CSV ({fmtInt(lista.length)})
           </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             PDF
           </button>
         </div>
@@ -2044,7 +2045,7 @@ export function AgendasListaView({ dados, openEntityFicha, exportRows }) {
                 e.municipio ? (
                   <button
                     onClick={(ev) => { ev.stopPropagation(); openEntityFicha('municipio', e.municipio); }}
-                    className="font-bold text-sky-800 hover:underline"
+                    className="font-bold text-teal-800 hover:underline"
                   >
                     {e.municipio}
                   </button>
