@@ -704,7 +704,7 @@ export function calcularResumoInterior({
 /* --------------------- componentes internos visuais ----------------------- */
 const DeltaVotos = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-bold ${cor}`}>
       {fmtSigned(v)}
@@ -721,11 +721,11 @@ const BadgeFormaPresenca = ({ forma }) => {
   const k = norm(s);
   let cls = 'bg-slate-100 text-slate-800 border-slate-300';
   if (k.includes('PESSOASTRABALHANDO') || k.includes('PRESENCA')) {
-    cls = 'bg-teal-50 text-teal-900 border-teal-600/60';
+    cls = 'bg-teal-100 text-teal-950 border-teal-600/60';
   } else if (k.includes('COBERTURA') || k.includes('REGIONAL')) {
     cls = 'bg-amber-100 text-amber-950 border-amber-500';
   } else if (k.includes('ATIVAC') || k.includes('BANQUINHA') || k.includes('RUA')) {
-    cls = 'bg-pink-50 text-pink-800 border-pink-600/60';
+    cls = 'bg-teal-700 text-white border-teal-900';
   }
   return (
     <span className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase border whitespace-nowrap ${cls}`}>
@@ -791,7 +791,7 @@ function TabelaMob({ columns, rows, initialSort, onRowClick, pageSize = 80, empt
               <tr
                 key={r.id || r.norm || r.distrito || r.regiao || r.associacao || r.equipe || r.articulador || i}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={onRowClick ? 'hover:bg-pink-50/50 cursor-pointer transition-colors' : ''}
+                className={onRowClick ? 'hover:bg-amber-50/60 cursor-pointer transition-colors' : ''}
               >
                 {columns.map((c) => (
                   <td
@@ -825,12 +825,12 @@ export function MobilizacaoStatus({ mobilizacao, status, erro, recarregar }) {
   const ok = Boolean(mobilizacao);
   return (
     <div className="border border-slate-200 p-5 bg-white">
-      <h3 className="text-sm font-bold uppercase text-pink-700 border-b border-slate-200 pb-2 mb-3">
+      <h3 className="text-sm font-bold uppercase text-teal-800 border-b border-slate-200 pb-2 mb-3">
         Mobilização de Campanha (Florianópolis + Interior/Articuladores)
       </h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading'
             ? 'carregando...'
             : ok
@@ -898,17 +898,17 @@ export function MobilizacaoPerfil({
     const R = resumoFloripa.resumo;
     const maxReg = Math.max(1, ...resumoFloripa.porRegiao.map((r) => r.acoes));
     return (
-      <div className="p-4 border-b border-slate-200 bg-pink-50/30 space-y-3">
+      <div className="p-4 border-b border-slate-200 bg-teal-50/35 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs sm:text-sm font-bold uppercase text-slate-800 tracking-wider flex items-center">
-            <span className="w-2 h-4 bg-pink-600 mr-2" />
+            <span className="w-2 h-4 bg-teal-700 mr-2" />
             Mobilização de Rua em Florianópolis (Bairros REPLAN)
           </h2>
           {onAbrirPainel && (
             <button
               type="button"
               onClick={() => onAbrirPainel('floripa')}
-              className="px-2.5 py-1 text-[11px] font-bold bg-pink-600 text-white hover:bg-pink-700 print:hidden"
+              className="px-2.5 py-1 text-[11px] font-bold bg-teal-700 text-white hover:bg-teal-800 print:hidden"
             >
               Abrir painel completo de Mobilização →
             </button>
@@ -918,12 +918,12 @@ export function MobilizacaoPerfil({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Ações Realizadas</p>
-            <p className="text-lg font-extrabold text-pink-700">{fmtInt(R.realizadas)}</p>
+            <p className="text-lg font-extrabold text-amber-800">{fmtInt(R.realizadas)}</p>
             <p className="text-[11px] text-slate-500">{fmtInt(R.diasAtivos)} dias de campanha</p>
           </div>
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Cobertura de Bairros</p>
-            <p className="text-lg font-extrabold text-sky-800">
+            <p className="text-lg font-extrabold text-teal-800">
               {fmtInt(R.bairrosAtendidos)} / {fmtInt(R.bairrosTotal)}
             </p>
             <p className="text-[11px] text-slate-500">{fmtPct(R.coberturaBairros, 0)} dos bairros REPLAN</p>
@@ -935,7 +935,7 @@ export function MobilizacaoPerfil({
           </div>
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Bairros sem ação</p>
-            <p className="text-lg font-extrabold text-amber-700">{fmtInt(resumoFloripa.bairrosSemAcao.length)}</p>
+            <p className="text-lg font-extrabold text-rose-700">{fmtInt(resumoFloripa.bairrosSemAcao.length)}</p>
             <p className="text-[11px] text-slate-500">oportunidades para próximo ciclo</p>
           </div>
         </div>
@@ -947,10 +947,10 @@ export function MobilizacaoPerfil({
               <div key={rg.regiao} className="border border-slate-200 p-2 bg-slate-50/50">
                 <div className="flex justify-between items-baseline gap-1">
                   <span className="font-bold text-slate-800">{rg.regiao}</span>
-                  <span className="font-extrabold text-pink-700">{fmtInt(rg.acoes)}</span>
+                  <span className="font-extrabold text-amber-800">{fmtInt(rg.acoes)}</span>
                 </div>
                 <div className="h-1.5 bg-slate-200 mt-1 mb-1">
-                  <div className="h-1.5 bg-pink-600" style={{ width: `${(rg.acoes / maxReg) * 100}%` }} />
+                  <div className="h-1.5 bg-teal-700" style={{ width: `${(rg.acoes / maxReg) * 100}%` }} />
                 </div>
                 <span className="text-[10px] text-slate-500">
                   {rg.bairrosAtendidos}/{rg.bairrosTotal} bairros ({fmtPct(rg.shareAcoes, 0)})
@@ -967,11 +967,11 @@ export function MobilizacaoPerfil({
   if (ehMunInterior && resumoInterior && resumoInterior.porMunicipio.length > 0) {
     const m = resumoInterior.porMunicipio[0];
     return (
-      <div className="p-4 border-b border-slate-200 bg-pink-50/30 space-y-3">
+      <div className="p-4 border-b border-slate-200 bg-teal-50/35 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xs sm:text-sm font-bold uppercase text-slate-800 tracking-wider flex items-center">
-              <span className="w-2 h-4 bg-pink-600 mr-2" />
+              <span className="w-2 h-4 bg-teal-700 mr-2" />
               Mobilização de Campanha em {m.municipio}
             </h2>
             {m.formasLista.map((fp) => (
@@ -982,7 +982,7 @@ export function MobilizacaoPerfil({
             <button
               type="button"
               onClick={() => onAbrirPainel('interior')}
-              className="px-2.5 py-1 text-[11px] font-bold bg-pink-600 text-white hover:bg-pink-700 print:hidden"
+              className="px-2.5 py-1 text-[11px] font-bold bg-teal-700 text-white hover:bg-teal-800 print:hidden"
             >
               Abrir painel de Mobilização →
             </button>
@@ -992,7 +992,7 @@ export function MobilizacaoPerfil({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Ativações Registradas</p>
-            <p className="text-lg font-extrabold text-pink-700">{fmtInt(m.ativacoes)}</p>
+            <p className="text-lg font-extrabold text-amber-800">{fmtInt(m.ativacoes)}</p>
             <p className="text-[11px] text-slate-500">
               Articulação:{' '}
               {openEntityFicha && m.articuladores ? (
@@ -1012,7 +1012,7 @@ export function MobilizacaoPerfil({
             <p className="text-[10px] font-bold uppercase text-slate-500">
               {m.bairrosQtd > 0 ? 'Bairros Atendidos' : 'Associação Oficial'}
             </p>
-            <p className="text-lg font-extrabold text-sky-800">
+            <p className="text-lg font-extrabold text-teal-800">
               {m.bairrosQtd > 0 ? fmtInt(m.bairrosQtd) : m.associacaoSigla}
             </p>
             <p className="text-[11px] text-slate-500">
@@ -1023,7 +1023,7 @@ export function MobilizacaoPerfil({
             <p className="text-[10px] font-bold uppercase text-slate-500">
               {m.bairrosQtd > 0 ? 'Leads nos Bairros Ativados' : 'Leads no Município'}
             </p>
-            <p className="text-lg font-extrabold text-sky-700">
+            <p className="text-lg font-extrabold text-teal-700">
               {fmtInt(m.bairrosQtd > 0 ? m.leadsNosBairros : m.leadsMun)}
             </p>
             <p className="text-[11px] text-slate-500">
@@ -1058,7 +1058,7 @@ export function MobilizacaoPerfil({
               columns={[
                 { key: 'bairro', label: 'Bairro Atendido', align: 'left', render: (b) => <strong className="text-slate-900">{b.bairro}</strong> },
                 { key: 'articuladores', label: 'Articulador', align: 'left', render: (b) => <span className="font-semibold text-rose-700">{b.articuladores}</span> },
-                { key: 'leadsBairro', label: 'Leads no Bairro', align: 'right', render: (b) => (b.leadsBairro ? <strong className="text-sky-700">{fmtInt(b.leadsBairro)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'leadsBairro', label: 'Leads no Bairro', align: 'right', render: (b) => (b.leadsBairro ? <strong className="text-teal-700">{fmtInt(b.leadsBairro)}</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'leadsTopTema', label: 'Principal Tema (Leads)', align: 'left', nowrap: false, render: (b) => b.leadsTopTema || <span className="text-slate-300">—</span> },
                 { key: 'emendasBairroVal', label: 'Emendas (menção bairro)', align: 'right', render: (b) => (b.emendasBairroQtd ? <strong>{fmtInt(b.emendasBairroQtd)} ({fmtBRLCompact(b.emendasBairroVal)})</strong> : <span className="text-slate-300">—</span>) },
                 { key: 'agendasBairroQtd', label: 'Agendas (menção bairro)', align: 'center', render: (b) => (b.agendasBairroQtd ? fmtInt(b.agendasBairroQtd) : <span className="text-slate-300">—</span>) },
@@ -1075,17 +1075,17 @@ export function MobilizacaoPerfil({
     const R = resumoInterior.resumo;
     const temBairros = R.bairros > 0;
     return (
-      <div className="p-4 border-b border-slate-200 bg-pink-50/30 space-y-3">
+      <div className="p-4 border-b border-slate-200 bg-teal-50/35 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs sm:text-sm font-bold uppercase text-slate-800 tracking-wider flex items-center">
-            <span className="w-2 h-4 bg-pink-600 mr-2" />
+            <span className="w-2 h-4 bg-teal-700 mr-2" />
             Mobilização de Campanha — Atuação Territorial de {value}
           </h2>
           {onAbrirPainel && (
             <button
               type="button"
               onClick={() => onAbrirPainel('interior')}
-              className="px-2.5 py-1 text-[11px] font-bold bg-pink-600 text-white hover:bg-pink-700 print:hidden"
+              className="px-2.5 py-1 text-[11px] font-bold bg-teal-700 text-white hover:bg-teal-800 print:hidden"
             >
               Abrir painel completo de Mobilização →
             </button>
@@ -1095,12 +1095,12 @@ export function MobilizacaoPerfil({
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Ativações Registradas</p>
-            <p className="text-lg font-extrabold text-pink-700">{fmtInt(R.ativacoes)}</p>
+            <p className="text-lg font-extrabold text-amber-800">{fmtInt(R.ativacoes)}</p>
             <p className="text-[11px] text-slate-500">campanha 2026</p>
           </div>
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Municípios Atuados</p>
-            <p className="text-lg font-extrabold text-sky-800">{fmtInt(R.municipios)}</p>
+            <p className="text-lg font-extrabold text-teal-800">{fmtInt(R.municipios)}</p>
             <p className="text-[11px] text-slate-500">
               {fmtInt(resumoInterior.porAssociacao.filter((a) => a.definida).length)} associações • {fmtInt(resumoInterior.porRegiao.length)} regiões
             </p>
@@ -1120,7 +1120,7 @@ export function MobilizacaoPerfil({
             <p className="text-[10px] font-bold uppercase text-slate-500">
               {temBairros ? 'Leads nos Bairros' : 'Leads nas Cidades'}
             </p>
-            <p className="text-lg font-extrabold text-sky-700">
+            <p className="text-lg font-extrabold text-teal-700">
               {fmtInt(temBairros ? R.leadsNosBairros : R.leadsMun)}
             </p>
             <p className="text-[11px] text-slate-500">
@@ -1129,7 +1129,7 @@ export function MobilizacaoPerfil({
           </div>
           <div className="bg-white border border-slate-200 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Votos nas Cidades ({resumoInterior.anoComp})</p>
-            <p className="text-lg font-extrabold text-sky-800">{fmtInt(R.vComp)}</p>
+            <p className="text-lg font-extrabold text-teal-800">{fmtInt(R.vComp)}</p>
             <p className="text-[11px]"><DeltaVotos v={R.delta} pct={R.deltaPct} /></p>
           </div>
         </div>
@@ -1144,10 +1144,10 @@ export function MobilizacaoPerfil({
             onRowClick={openEntityFicha ? (m) => openEntityFicha('municipio', m.municipio) : undefined}
             pageSize={30}
             columns={[
-              { key: 'municipio', label: 'Município', align: 'left', render: (m) => <strong className="text-sky-800 hover:underline">{m.municipio}</strong> },
+              { key: 'municipio', label: 'Município', align: 'left', render: (m) => <strong className="text-teal-800 hover:underline">{m.municipio}</strong> },
               { key: 'associacaoSigla', label: 'Associação', align: 'left', render: (m) => <span className="font-semibold text-slate-700">{m.associacaoSigla}</span> },
               { key: 'formaPresenca', label: 'Forma de Presença', align: 'left', render: (m) => <BadgeFormaPresenca forma={m.formasLista[0] || m.formaPresenca} /> },
-              { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => <strong className="text-pink-700">{fmtInt(m.ativacoes)}</strong> },
+              { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => <strong className="text-amber-800">{fmtInt(m.ativacoes)}</strong> },
               {
                 key: 'detalheTerritorial', label: temBairros ? 'Bairros / Observações' : 'Equipes / Observações', align: 'left', nowrap: false,
                 render: (m) => (
@@ -1158,7 +1158,7 @@ export function MobilizacaoPerfil({
                   </div>
                 ),
               },
-              { key: 'leadsMun', label: 'Leads', align: 'right', render: (m) => (m.leadsMun ? <strong className="text-sky-700">{fmtInt(m.leadsMun)}</strong> : <span className="text-slate-300">0</span>) },
+              { key: 'leadsMun', label: 'Leads', align: 'right', render: (m) => (m.leadsMun ? <strong className="text-teal-700">{fmtInt(m.leadsMun)}</strong> : <span className="text-slate-300">0</span>) },
               { key: 'emendasVal', label: 'Emendas', align: 'right', render: (m) => (m.emendasVal ? fmtBRLCompact(m.emendasVal) : <span className="text-slate-300">—</span>) },
               { key: 'vComp', label: `Votos ${resumoInterior.anoComp}`, align: 'right', render: (m) => <strong>{fmtInt(m.vComp)}</strong> },
               { key: 'delta', label: 'Variação', align: 'right', render: (m) => <DeltaVotos v={m.delta} pct={m.deltaPct} /> },
@@ -1495,7 +1495,7 @@ export function MobilizacaoView({
               type="button"
               onClick={() => setEscopo('floripa')}
               className={`px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                escopo === 'floripa' ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-amber-100'
+                escopo === 'floripa' ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-amber-100'
               }`}
             >
               Florianópolis{mobilizacao ? ` (${fmtInt(mobilizacao.totalRealizadas)} ações)` : ''}
@@ -1504,7 +1504,7 @@ export function MobilizacaoView({
               type="button"
               onClick={() => setEscopo('interior')}
               className={`px-3 py-1.5 text-xs font-extrabold border-l border-slate-900 transition-colors ${
-                escopo === 'interior' ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-amber-100'
+                escopo === 'interior' ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-amber-100'
               }`}
             >
               Interior / Articuladores{mobilizacao ? ` (${fmtInt(mobilizacao.totalAtivacoesInterior)} ativ. · ${fmtInt(mobilizacao.totalMunicipiosInterior)} cid.)` : ''}
@@ -1530,7 +1530,7 @@ export function MobilizacaoView({
               </button>
             </>
           )}
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             Imprimir / PDF
           </button>
         </div>
@@ -1563,7 +1563,7 @@ export function MobilizacaoView({
             <>
               <p className="text-sm text-slate-700 mb-2">Não foi possível carregar os dados de mobilização.</p>
               <p className="text-xs text-rose-700 font-semibold mb-3">{erro}</p>
-              <button onClick={recarregar} className="bg-pink-600 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-pink-700">
+              <button onClick={recarregar} className="bg-teal-700 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-teal-800">
                 Tentar novamente
               </button>
             </>
@@ -1581,7 +1581,7 @@ export function MobilizacaoView({
                 value={filtrosFloripa.busca}
                 onChange={(e) => setFiltrosFloripa({ busca: e.target.value })}
                 placeholder="Buscar local, ação, bairro..."
-                className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-pink-600 focus:bg-white"
+                className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-teal-700 focus:bg-white"
               />
               <select
                 value={filtrosFloripa.regiao}
@@ -1702,34 +1702,34 @@ export function MobilizacaoView({
           )}
 
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <div className="bg-white border border-slate-300 border-t-4 border-t-pink-600 p-3.5">
+            <div className="bg-white border border-slate-300 border-t-4 border-t-teal-700 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Ações Realizadas</p>
-              <p className="text-2xl font-extrabold text-pink-700">{fmtInt(RF.realizadas)}</p>
+              <p className="text-2xl font-extrabold text-teal-800">{fmtInt(RF.realizadas)}</p>
               <p className="text-xs text-slate-600">
                 {fmtInt(RF.passagensBairro)} presenças em bairros
                 {RF.bastidoresAparte > 0 && !RF.bastidoresContados ? ` • ${fmtInt(RF.bastidoresAparte)} de bastidores à parte` : ''}
               </p>
             </div>
-            <div className="bg-white border border-slate-300 border-t-4 border-t-sky-600 p-3.5">
+            <div className="bg-white border border-slate-300 border-t-4 border-t-teal-500 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Bairros REPLAN Alcançados</p>
-              <p className="text-2xl font-extrabold text-sky-800">
+              <p className="text-2xl font-extrabold text-teal-700">
                 {fmtInt(RF.bairrosAtendidos)} / {fmtInt(RF.bairrosTotal)}
               </p>
               <p className="text-xs text-slate-600">{fmtPct(RF.coberturaBairros, 0)} de cobertura</p>
             </div>
-            <div className="bg-white border border-slate-300 border-t-4 border-t-amber-400 p-3.5">
+            <div className="bg-white border border-slate-300 border-t-4 border-t-amber-500 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Dias de Rua</p>
-              <p className="text-2xl font-extrabold text-amber-700">{fmtInt(RF.diasAtivos)}</p>
+              <p className="text-2xl font-extrabold text-amber-800">{fmtInt(RF.diasAtivos)}</p>
               <p className="text-xs text-slate-600">{fmtInt(dadosFloripa.porEquipe.length)} equipes no recorte</p>
             </div>
-            <div className="bg-white border border-slate-300 border-t-4 border-t-slate-700 p-3.5">
+            <div className="bg-white border border-slate-300 border-t-4 border-t-rose-700 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Bairros sem Ação</p>
-              <p className="text-2xl font-extrabold text-slate-900">{fmtInt(dadosFloripa.bairrosSemAcao.length)}</p>
+              <p className="text-2xl font-extrabold text-rose-800">{fmtInt(dadosFloripa.bairrosSemAcao.length)}</p>
               <p className="text-xs text-slate-600">vazios territoriais no recorte</p>
             </div>
-            <div className="bg-white border border-slate-300 border-t-4 border-t-rose-700 p-3.5">
+            <div className="bg-white border border-slate-300 border-t-4 border-t-teal-900 p-3.5">
               <p className="text-[11px] font-bold uppercase text-slate-500">Região Mais Mobilizada</p>
-              <p className="text-2xl font-extrabold text-rose-700">
+              <p className="text-2xl font-extrabold text-teal-900">
                 {dadosFloripa.porRegiao[0] ? dadosFloripa.porRegiao[0].regiao : '—'}
               </p>
               <p className="text-xs text-slate-600">
@@ -1751,15 +1751,15 @@ export function MobilizacaoView({
                     type="button"
                     onClick={() => setFiltrosFloripa({ regiao: ativo ? '' : rg.regiao, distrito: '', bairro: '' })}
                     className={`text-left border p-2.5 transition-colors ${
-                      ativo ? 'border-slate-900 ring-2 ring-pink-600 bg-pink-50/40' : 'border-slate-200 bg-slate-50/50 hover:bg-amber-50'
+                      ativo ? 'border-slate-900 ring-2 ring-teal-700 bg-teal-50/50' : 'border-slate-200 bg-slate-50/50 hover:bg-amber-50'
                     }`}
                   >
                     <div className="flex justify-between items-baseline">
                       <span className="font-bold text-slate-900">{rg.regiao}</span>
-                      <span className="font-extrabold text-pink-700">{fmtInt(rg.acoes)}</span>
+                      <span className="font-extrabold text-amber-800">{fmtInt(rg.acoes)}</span>
                     </div>
                     <div className="h-2 bg-slate-200 my-1.5">
-                      <div className="h-2 bg-pink-600" style={{ width: `${(rg.acoes / maxRegFloripa) * 100}%` }} />
+                      <div className="h-2 bg-teal-700" style={{ width: `${(rg.acoes / maxRegFloripa) * 100}%` }} />
                     </div>
                     <p className="text-[11px] text-slate-600">
                       {rg.bairrosAtendidos}/{rg.bairrosTotal} bairros • {fmtPct(rg.shareAcoes, 0)}
@@ -1801,7 +1801,7 @@ export function MobilizacaoView({
                 key={k}
                 onClick={() => setAbaFloripa(k)}
                 className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${
-                  abaFloripa === k ? 'bg-white border-slate-300 text-pink-700' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
+                  abaFloripa === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {label}
@@ -1817,14 +1817,14 @@ export function MobilizacaoView({
                 onRowClick={(b) => { setFiltrosFloripa({ bairro: b.bairro }); setAbaFloripa('cronograma'); }}
                 pageSize={60}
                 columns={[
-                  { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-sky-800 hover:underline">{b.bairro}</strong> },
+                  { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-teal-800 hover:underline">{b.bairro}</strong> },
                   { key: 'distrito', label: 'Distrito', align: 'left' },
                   { key: 'regiao', label: 'Região Adm.', align: 'left' },
-                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (b) => (b.acoes > 0 ? <strong className="text-pink-700">{fmtInt(b.acoes)}</strong> : <span className="text-slate-300">0</span>) },
+                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (b) => (b.acoes > 0 ? <strong className="text-amber-800">{fmtInt(b.acoes)}</strong> : <span className="text-slate-300">0</span>) },
                   { key: 'dias', label: 'Dias', align: 'center', render: (b) => b.dias || <span className="text-slate-300">—</span> },
                   { key: 'equipesQtd', label: 'Equipes', align: 'center', render: (b) => b.equipesQtd || <span className="text-slate-300">—</span> },
                   { key: 'ultimaData', label: 'Última Ação', align: 'center', render: (b) => (b.ultimaData ? fmtDataBr(b.ultimaData) : <span className="text-slate-300">—</span>) },
-                  { key: 'leads', label: 'Leads (Floripa)', align: 'right', render: (b) => (b.leads > 0 ? <strong className="text-sky-700">{fmtInt(b.leads)}</strong> : <span className="text-slate-300">0</span>) },
+                  { key: 'leads', label: 'Leads (Floripa)', align: 'right', render: (b) => (b.leads > 0 ? <strong className="text-teal-700">{fmtInt(b.leads)}</strong> : <span className="text-slate-300">0</span>) },
                   { key: 'equipesLista', label: 'Equipes que atuaram', align: 'left', nowrap: false, render: (b) => b.equipesLista || <span className="text-slate-300">Sem mobilização</span> },
                 ]}
               />
@@ -1837,11 +1837,11 @@ export function MobilizacaoView({
                 onRowClick={(d) => { setFiltrosFloripa({ distrito: d.distrito, bairro: '' }); setAbaFloripa('bairros'); }}
                 pageSize={30}
                 columns={[
-                  { key: 'distrito', label: 'Distrito', align: 'left', render: (d) => <strong className="text-sky-800 hover:underline">{d.distrito}</strong> },
+                  { key: 'distrito', label: 'Distrito', align: 'left', render: (d) => <strong className="text-teal-800 hover:underline">{d.distrito}</strong> },
                   { key: 'regiao', label: 'Região Adm.', align: 'left' },
                   { key: 'bairrosAtendidos', label: 'Bairros Atendidos', align: 'center', render: (d) => `${d.bairrosAtendidos} de ${d.bairrosTotal}` },
                   { key: 'cobertura', label: 'Cobertura', align: 'right', render: (d) => fmtPct(d.cobertura, 0) },
-                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (d) => <strong className="text-pink-700">{fmtInt(d.acoes)}</strong> },
+                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (d) => <strong className="text-amber-800">{fmtInt(d.acoes)}</strong> },
                   { key: 'leads', label: 'Leads (Floripa)', align: 'right', render: (d) => fmtInt(d.leads) },
                 ]}
               />
@@ -1854,10 +1854,10 @@ export function MobilizacaoView({
                 onRowClick={(rg) => { setFiltrosFloripa({ regiao: rg.regiao, distrito: '', bairro: '' }); setAbaFloripa('bairros'); }}
                 pageSize={20}
                 columns={[
-                  { key: 'regiao', label: 'Região Administrativa', align: 'left', render: (rg) => <strong className="text-sky-800 hover:underline">{rg.regiao}</strong> },
+                  { key: 'regiao', label: 'Região Administrativa', align: 'left', render: (rg) => <strong className="text-teal-800 hover:underline">{rg.regiao}</strong> },
                   { key: 'bairrosAtendidos', label: 'Bairros Atendidos', align: 'center', render: (rg) => `${rg.bairrosAtendidos} de ${rg.bairrosTotal}` },
                   { key: 'cobertura', label: 'Cobertura', align: 'right', render: (rg) => fmtPct(rg.cobertura, 0) },
-                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (rg) => <strong className="text-pink-700">{fmtInt(rg.acoes)}</strong> },
+                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (rg) => <strong className="text-amber-800">{fmtInt(rg.acoes)}</strong> },
                   { key: 'shareAcoes', label: '% da Mobilização', align: 'right', render: (rg) => fmtPct(rg.shareAcoes, 1) },
                   { key: 'leads', label: 'Leads (Floripa)', align: 'right', render: (rg) => fmtInt(rg.leads) },
                 ]}
@@ -1872,7 +1872,7 @@ export function MobilizacaoView({
                 pageSize={30}
                 columns={[
                   { key: 'equipe', label: 'Equipe', align: 'left', render: (e) => <strong className="text-rose-700 hover:underline">{e.equipe}</strong> },
-                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (e) => <strong className="text-pink-700">{fmtInt(e.acoes)}</strong> },
+                  { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (e) => <strong className="text-amber-800">{fmtInt(e.acoes)}</strong> },
                   { key: 'dias', label: 'Dias Ativos', align: 'center', render: (e) => fmtInt(e.dias) },
                   { key: 'bairrosQtd', label: 'Bairros Alcançados', align: 'center', render: (e) => fmtInt(e.bairrosQtd) },
                   { key: 'regiaoPrincipal', label: 'Região Principal', align: 'left' },
@@ -1910,7 +1910,7 @@ export function MobilizacaoView({
                   {
                     key: 'status', label: 'Status', align: 'center',
                     render: (a) => (
-                      <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase ${a.cancelado ? 'bg-amber-200 text-slate-900' : 'bg-sky-700 text-white'}`}>
+                      <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase ${a.cancelado ? 'bg-rose-200 text-rose-950 border border-rose-300' : 'bg-teal-700 text-white'}`}>
                         {a.status}
                       </span>
                     ),
@@ -1938,7 +1938,7 @@ export function MobilizacaoView({
                   value={filtrosInterior.busca}
                   onChange={(e) => setFiltrosInterior({ busca: e.target.value })}
                   placeholder="Buscar cidade, bairro, dupla, articulador..."
-                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-pink-600 focus:bg-white"
+                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-teal-700 focus:bg-white"
                 />
                 <select
                   value={filtrosInterior.articulador}
@@ -2002,33 +2002,33 @@ export function MobilizacaoView({
 
             {/* KPIs do Interior */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="bg-white border border-slate-300 border-t-4 border-t-pink-600 p-3.5">
+              <div className="bg-white border border-slate-300 border-t-4 border-t-teal-700 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Ativações Registradas</p>
-                <p className="text-2xl font-extrabold text-pink-700">{fmtInt(RI.ativacoes)}</p>
+                <p className="text-2xl font-extrabold text-teal-800">{fmtInt(RI.ativacoes)}</p>
                 <p className="text-xs text-slate-600">{fmtInt(RI.articuladores)} articulador(es) no recorte</p>
               </div>
-              <div className="bg-white border border-slate-300 border-t-4 border-t-sky-600 p-3.5">
+              <div className="bg-white border border-slate-300 border-t-4 border-t-teal-500 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Municípios &amp; Território</p>
-                <p className="text-2xl font-extrabold text-sky-800">
+                <p className="text-2xl font-extrabold text-teal-700">
                   {fmtInt(RI.municipios)} cid. · {fmtInt(RI.associacoes)} assoc.
                 </p>
                 <p className="text-xs text-slate-600">
                   {fmtInt(RI.bairros)} bairros listados ({fmtInt(RI.bairrosComLead)} c/ leads)
                 </p>
               </div>
-              <div className="bg-white border border-slate-300 border-t-4 border-t-sky-800 p-3.5">
+              <div className="bg-white border border-slate-300 border-t-4 border-t-teal-900 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Votos ({dadosInterior.anoBase}→{dadosInterior.anoComp})</p>
                 <p className="text-2xl font-extrabold text-slate-900">{fmtInt(RI.vComp)}</p>
                 <p className="text-xs"><DeltaVotos v={RI.delta} pct={RI.deltaPct} /></p>
               </div>
-              <div className="bg-white border border-slate-300 border-t-4 border-t-amber-400 p-3.5">
+              <div className="bg-white border border-slate-300 border-t-4 border-t-amber-500 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Leads nas Cidades</p>
-                <p className="text-2xl font-extrabold text-amber-700">{fmtInt(RI.leadsMun)}</p>
+                <p className="text-2xl font-extrabold text-amber-800">{fmtInt(RI.leadsMun)}</p>
                 <p className="text-xs text-slate-600">{fmtInt(RI.leadsNosBairros)} nos bairros listados</p>
               </div>
-              <div className="bg-white border border-slate-300 border-t-4 border-t-rose-700 p-3.5">
+              <div className="bg-white border border-slate-300 border-t-4 border-t-amber-700 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Emendas &amp; Agendas</p>
-                <p className="text-2xl font-extrabold text-rose-700">
+                <p className="text-2xl font-extrabold text-amber-900">
                   {RI.emendasVal ? fmtBRLCompact(RI.emendasVal) : '—'}
                 </p>
                 <p className="text-xs text-slate-600">{fmtInt(RI.emendasQtd)} emendas • {fmtInt(RI.agendasQtd)} agendas</p>
@@ -2050,15 +2050,15 @@ export function MobilizacaoView({
                         type="button"
                         onClick={() => setFiltrosInterior({ regiao: ativo ? '' : rg.regiao, municipio: '' })}
                         className={`text-left border p-2.5 transition-colors ${
-                          ativo ? 'border-slate-900 ring-2 ring-pink-600 bg-pink-50/40' : 'border-slate-200 bg-slate-50/50 hover:bg-amber-50'
+                          ativo ? 'border-slate-900 ring-2 ring-teal-700 bg-teal-50/50' : 'border-slate-200 bg-slate-50/50 hover:bg-amber-50'
                         }`}
                       >
                         <div className="flex justify-between items-baseline gap-1">
                           <span className="font-bold text-slate-900 truncate">{rg.regiao}</span>
-                          <span className="font-extrabold text-pink-700">{fmtInt(rg.ativacoes)}</span>
+                          <span className="font-extrabold text-amber-800">{fmtInt(rg.ativacoes)}</span>
                         </div>
                         <div className="h-2 bg-slate-200 my-1.5">
-                          <div className="h-2 bg-pink-600" style={{ width: `${(rg.ativacoes / maxRegInterior) * 100}%` }} />
+                          <div className="h-2 bg-teal-700" style={{ width: `${(rg.ativacoes / maxRegInterior) * 100}%` }} />
                         </div>
                         <p className="text-[11px] text-slate-600">
                           {rg.municipiosQtd} cid. · {rg.articuladores} • <DeltaVotos v={rg.delta} pct={rg.deltaPct} />
@@ -2083,7 +2083,7 @@ export function MobilizacaoView({
                   key={k}
                   onClick={() => setAbaInterior(k)}
                   className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${
-                    abaInterior === k ? 'bg-white border-slate-300 text-pink-700' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
+                    abaInterior === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {label}
@@ -2099,7 +2099,7 @@ export function MobilizacaoView({
                   onRowClick={openEntityFicha ? (m) => openEntityFicha('municipio', m.municipio) : undefined}
                   pageSize={60}
                   columns={[
-                    { key: 'municipio', label: 'Município', align: 'left', render: (m) => <strong className="text-sky-800 hover:underline">{m.municipio}</strong> },
+                    { key: 'municipio', label: 'Município', align: 'left', render: (m) => <strong className="text-teal-800 hover:underline">{m.municipio}</strong> },
                     { key: 'associacaoSigla', label: 'Associação', align: 'left', title: 'Associação oficial de municípios', render: (m) => <span className="font-semibold text-slate-700">{m.associacaoSigla}</span> },
                     {
                       key: 'articuladores', label: 'Articulador', align: 'left',
@@ -2114,7 +2114,7 @@ export function MobilizacaoView({
                       ) : <strong className="text-rose-700">{m.articuladores}</strong>,
                     },
                     { key: 'formaPresenca', label: 'Forma de Presença', align: 'left', render: (m) => <BadgeFormaPresenca forma={m.formasLista[0] || m.formaPresenca} /> },
-                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => <strong className="text-pink-700">{fmtInt(m.ativacoes)}</strong> },
+                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => <strong className="text-amber-800">{fmtInt(m.ativacoes)}</strong> },
                     { key: 'vBase', label: `Votos ${dadosInterior.anoBase}`, align: 'right', render: (m) => fmtInt(m.vBase) },
                     { key: 'vComp', label: `Votos ${dadosInterior.anoComp}`, align: 'right', render: (m) => <strong>{fmtInt(m.vComp)}</strong> },
                     { key: 'delta', label: 'Variação', align: 'right', render: (m) => <DeltaVotos v={m.delta} pct={m.deltaPct} /> },
@@ -2122,7 +2122,7 @@ export function MobilizacaoView({
                       key: 'leadsMun', label: 'Leads (bairros / cid.)', align: 'right',
                       render: (m) => (
                         <span>
-                          <strong className="text-sky-700">{fmtInt(m.bairrosQtd > 0 ? m.leadsNosBairros : m.leadsMun)}</strong>
+                          <strong className="text-teal-700">{fmtInt(m.bairrosQtd > 0 ? m.leadsNosBairros : m.leadsMun)}</strong>
                           {m.bairrosQtd > 0 && <span className="text-slate-400"> / {fmtInt(m.leadsMun)}</span>}
                         </span>
                       ),
@@ -2150,16 +2150,16 @@ export function MobilizacaoView({
                   onRowClick={(as) => as.definida && setFiltrosInterior({ associacao: filtrosInterior.associacao === as.associacao ? '' : as.associacao, municipio: '' })}
                   pageSize={30}
                   columns={[
-                    { key: 'associacao', label: 'Associação de Municípios', align: 'left', render: (as) => <strong className={as.definida ? 'text-sky-800 hover:underline' : 'italic text-slate-400'}>{as.associacao}</strong> },
+                    { key: 'associacao', label: 'Associação de Municípios', align: 'left', render: (as) => <strong className={as.definida ? 'text-teal-800 hover:underline' : 'italic text-slate-400'}>{as.associacao}</strong> },
                     { key: 'municipiosQtd', label: 'Municípios', align: 'center' },
                     { key: 'bairrosQtd', label: 'Bairros', align: 'center', render: (as) => as.bairrosQtd || <span className="text-slate-300">—</span> },
                     { key: 'articuladores', label: 'Articuladores', align: 'left', render: (as) => <strong className="text-rose-700">{as.articuladores}</strong> },
-                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (as) => <strong className="text-pink-700">{fmtInt(as.ativacoes)}</strong> },
+                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (as) => <strong className="text-amber-800">{fmtInt(as.ativacoes)}</strong> },
                     { key: 'shareAtivacoes', label: '% Ativ.', align: 'right', render: (as) => fmtPct(as.shareAtivacoes, 1) },
                     { key: 'vBase', label: `Votos ${dadosInterior.anoBase}`, align: 'right', render: (as) => fmtInt(as.vBase) },
                     { key: 'vComp', label: `Votos ${dadosInterior.anoComp}`, align: 'right', render: (as) => <strong>{fmtInt(as.vComp)}</strong> },
                     { key: 'delta', label: 'Variação', align: 'right', render: (as) => <DeltaVotos v={as.delta} pct={as.deltaPct} /> },
-                    { key: 'leadsMun', label: 'Leads', align: 'right', render: (as) => <strong className="text-sky-700">{fmtInt(as.leadsMun)}</strong> },
+                    { key: 'leadsMun', label: 'Leads', align: 'right', render: (as) => <strong className="text-teal-700">{fmtInt(as.leadsMun)}</strong> },
                     { key: 'emendasVal', label: 'Emendas', align: 'right', render: (as) => (as.emendasVal ? fmtBRLCompact(as.emendasVal) : '—') },
                     { key: 'agendasQtd', label: 'Agendas', align: 'center', render: (as) => fmtInt(as.agendasQtd) },
                   ]}
@@ -2174,11 +2174,11 @@ export function MobilizacaoView({
                   pageSize={100}
                   columns={[
                     { key: 'bairro', label: 'Bairro Atendido', align: 'left', render: (b) => <strong className="text-slate-900">{b.bairro}</strong> },
-                    { key: 'municipio', label: 'Município', align: 'left', render: (b) => <strong className="text-sky-800 hover:underline">{b.municipio}</strong> },
+                    { key: 'municipio', label: 'Município', align: 'left', render: (b) => <strong className="text-teal-800 hover:underline">{b.municipio}</strong> },
                     { key: 'associacaoSigla', label: 'Associação', align: 'left', render: (b) => b.associacaoSigla },
                     { key: 'articuladores', label: 'Articulador', align: 'left', render: (b) => <span className="font-semibold text-rose-700">{b.articuladores}</span> },
-                    { key: 'ativacoesMun', label: 'Ativ. (mun.)', align: 'right', title: 'Total de ativações registradas no município', render: (b) => <strong className="text-pink-700">{fmtInt(b.ativacoesMun)}</strong> },
-                    { key: 'leadsBairro', label: 'Leads no Bairro', align: 'right', render: (b) => (b.leadsBairro ? <strong className="text-sky-700">{fmtInt(b.leadsBairro)}</strong> : <span className="text-slate-300">0</span>) },
+                    { key: 'ativacoesMun', label: 'Ativ. (mun.)', align: 'right', title: 'Total de ativações registradas no município', render: (b) => <strong className="text-amber-800">{fmtInt(b.ativacoesMun)}</strong> },
+                    { key: 'leadsBairro', label: 'Leads no Bairro', align: 'right', render: (b) => (b.leadsBairro ? <strong className="text-teal-700">{fmtInt(b.leadsBairro)}</strong> : <span className="text-slate-300">0</span>) },
                     { key: 'leadsTopTema', label: 'Principal Tema (Leads)', align: 'left', nowrap: false, render: (b) => b.leadsTopTema || <span className="text-slate-300">—</span> },
                     { key: 'emendasBairroVal', label: 'Emendas (bairro)', align: 'right', render: (b) => (b.emendasBairroQtd ? <strong>{fmtInt(b.emendasBairroQtd)} ({fmtBRLCompact(b.emendasBairroVal)})</strong> : <span className="text-slate-300">—</span>) },
                     { key: 'agendasBairroQtd', label: 'Agendas (bairro)', align: 'center', render: (b) => (b.agendasBairroQtd ? fmtInt(b.agendasBairroQtd) : <span className="text-slate-300">—</span>) },
@@ -2194,16 +2194,16 @@ export function MobilizacaoView({
                   onRowClick={(rg) => setFiltrosInterior({ regiao: filtrosInterior.regiao === rg.regiao ? '' : rg.regiao })}
                   pageSize={20}
                   columns={[
-                    { key: 'regiao', label: 'Região de SC', align: 'left', render: (rg) => <strong className="text-sky-800 hover:underline">{rg.regiao}</strong> },
+                    { key: 'regiao', label: 'Região de SC', align: 'left', render: (rg) => <strong className="text-teal-800 hover:underline">{rg.regiao}</strong> },
                     { key: 'municipiosQtd', label: 'Municípios', align: 'center' },
                     { key: 'bairrosQtd', label: 'Bairros', align: 'center', render: (rg) => rg.bairrosQtd || <span className="text-slate-300">—</span> },
                     { key: 'articuladores', label: 'Articuladores', align: 'left', render: (rg) => <strong className="text-rose-700">{rg.articuladores}</strong> },
-                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (rg) => <strong className="text-pink-700">{fmtInt(rg.ativacoes)}</strong> },
+                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (rg) => <strong className="text-amber-800">{fmtInt(rg.ativacoes)}</strong> },
                     { key: 'shareAtivacoes', label: '% Ativações', align: 'right', render: (rg) => fmtPct(rg.shareAtivacoes, 1) },
                     { key: 'vBase', label: `Votos ${dadosInterior.anoBase}`, align: 'right', render: (rg) => fmtInt(rg.vBase) },
                     { key: 'vComp', label: `Votos ${dadosInterior.anoComp}`, align: 'right', render: (rg) => <strong>{fmtInt(rg.vComp)}</strong> },
                     { key: 'delta', label: 'Variação', align: 'right', render: (rg) => <DeltaVotos v={rg.delta} pct={rg.deltaPct} /> },
-                    { key: 'leadsMun', label: 'Leads', align: 'right', render: (rg) => <strong className="text-sky-700">{fmtInt(rg.leadsMun)}</strong> },
+                    { key: 'leadsMun', label: 'Leads', align: 'right', render: (rg) => <strong className="text-teal-700">{fmtInt(rg.leadsMun)}</strong> },
                     { key: 'emendasVal', label: 'Emendas', align: 'right', render: (rg) => (rg.emendasVal ? fmtBRLCompact(rg.emendasVal) : '—') },
                   ]}
                 />
@@ -2221,11 +2221,11 @@ export function MobilizacaoView({
                     { key: 'associacoesTexto', label: 'Associações', align: 'left', nowrap: false, render: (a) => a.associacoesTexto || '—' },
                     { key: 'formaPresenca', label: 'Formas de Presença', align: 'left', nowrap: false, render: (a) => <div className="flex flex-wrap gap-1">{a.formasLista.map((fp) => <BadgeFormaPresenca key={fp} forma={fp} />)}</div> },
                     { key: 'bairrosQtd', label: 'Bairros', align: 'center', render: (a) => a.bairrosQtd || <span className="text-slate-300">—</span> },
-                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (a) => <strong className="text-pink-700">{fmtInt(a.ativacoes)}</strong> },
+                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (a) => <strong className="text-amber-800">{fmtInt(a.ativacoes)}</strong> },
                     { key: 'vBase', label: `Votos ${dadosInterior.anoBase}`, align: 'right', render: (a) => fmtInt(a.vBase) },
                     { key: 'vComp', label: `Votos ${dadosInterior.anoComp}`, align: 'right', render: (a) => <strong>{fmtInt(a.vComp)}</strong> },
                     { key: 'delta', label: 'Variação', align: 'right', render: (a) => <DeltaVotos v={a.delta} pct={a.deltaPct} /> },
-                    { key: 'leadsMun', label: 'Leads', align: 'right', render: (a) => <strong className="text-sky-700">{fmtInt(a.leadsMun)}</strong> },
+                    { key: 'leadsMun', label: 'Leads', align: 'right', render: (a) => <strong className="text-teal-700">{fmtInt(a.leadsMun)}</strong> },
                     { key: 'emendasVal', label: 'Emendas', align: 'right', render: (a) => (a.emendasVal ? fmtBRLCompact(a.emendasVal) : '—') },
                   ]}
                 />
