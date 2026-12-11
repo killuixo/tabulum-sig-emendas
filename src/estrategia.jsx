@@ -31,9 +31,9 @@ export const CIRCULOS_TERRITORIAIS = {
     label: 'Semeadura (<100)',
     curto: 'Semeadura',
     ordem: 1,
-    cor: '#38bdf8',
-    texto: '#082f49',
-    badge: 'bg-sky-100 text-sky-900 border border-sky-400',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Cidades com menos de 100 votos na partida — território para semear a candidatura.',
   },
   expansao: {
@@ -41,9 +41,9 @@ export const CIRCULOS_TERRITORIAIS = {
     label: 'Expansão (100–400)',
     curto: 'Expansão',
     ordem: 2,
-    cor: '#f59e0b',
+    cor: '#EAB308',
     texto: '#0f172a',
-    badge: 'bg-amber-300 text-slate-900 border border-amber-500',
+    badge: 'bg-amber-400 text-slate-950 border border-amber-600',
     desc: 'Cidades entre 100 e 400 votos (ou aposta estratégica) — território para expandir raízes.',
   },
   consolidacao: {
@@ -51,9 +51,9 @@ export const CIRCULOS_TERRITORIAIS = {
     label: 'Consolidação (>400)',
     curto: 'Consolidação',
     ordem: 3,
-    cor: '#db2777',
+    cor: '#0F766E',
     texto: '#ffffff',
-    badge: 'bg-pink-600 text-white border border-pink-700',
+    badge: 'bg-teal-700 text-white border border-teal-900',
     desc: 'Cidades com mais de 400 votos — base consolidada para fidelizar e colher frutos.',
   },
 };
@@ -64,45 +64,45 @@ export const EVOLUCAO_CIRCULO = {
     id: 'floresceu',
     label: 'Consolidação floresceu',
     curto: 'Floresceu',
-    cor: '#db2777',
+    cor: '#115E59',
     texto: '#ffffff',
-    badge: 'bg-pink-600 text-white',
+    badge: 'bg-teal-800 text-white',
     desc: 'Base de Consolidação (>400 votos) que cresceu nas urnas e se manteve firme.',
   },
   subiu_consolidacao: {
     id: 'subiu_consolidacao',
     label: 'Virou Consolidação (>400)',
     curto: 'Virou Consolidação',
-    cor: '#be123c',
-    texto: '#ffffff',
-    badge: 'bg-rose-700 text-white',
+    cor: '#14B8A6',
+    texto: '#0f172a',
+    badge: 'bg-teal-500 text-slate-950',
     desc: 'Estava em Expansão (ou Semeadura) e rompeu a barreira dos 400 votos.',
   },
   subiu_expansao: {
     id: 'subiu_expansao',
     label: 'Germinou e virou Expansão (100+)',
     curto: 'Virou Expansão',
-    cor: '#0284c7',
-    texto: '#ffffff',
-    badge: 'bg-sky-600 text-white',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Estava em Semeadura (<100 votos) e passou dos 100 votos, subindo de círculo.',
   },
   expandiu_raizes: {
     id: 'expandiu_raizes',
     label: 'Cresceu no círculo',
     curto: 'Cresceu no círculo',
-    cor: '#f59e0b',
+    cor: '#CA8A04',
     texto: '#0f172a',
-    badge: 'bg-amber-300 text-slate-900',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Ganhou votos (ou saiu do zero), avançando dentro do mesmo círculo.',
   },
   atencao_estagnou: {
     id: 'atencao_estagnou',
     label: 'Estável ou recuou',
     curto: 'Estável / Recuou',
-    cor: '#cbd5e1',
-    texto: '#334155',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#9F1239',
+    texto: '#ffffff',
+    badge: 'bg-rose-800 text-white',
     desc: 'Ficou estável ou caiu em votos entre as eleições comparadas.',
   },
 };
@@ -221,7 +221,7 @@ export function EstrategiaStatus({ estrategia, status, erro, recarregar }) {
       </h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading'
             ? 'carregando...'
             : ok
@@ -278,7 +278,7 @@ export function EstrategiaPerfil({ type, value, cidadeDados, anoBase = '2022', a
 
         <div className="bg-white border border-slate-200 p-3">
           <p className="text-[10px] font-bold uppercase text-slate-500 mb-1">Diárias na Cidade</p>
-          <p className="font-extrabold text-pink-700 text-sm">
+          <p className="font-extrabold text-amber-800 text-sm">
             {fmtDecLocal(r.diariasAgenda)} diárias <span className="text-[11px] font-medium text-slate-500">(Agenda)</span>
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5">
@@ -288,7 +288,7 @@ export function EstrategiaPerfil({ type, value, cidadeDados, anoBase = '2022', a
 
         <div className="bg-white border border-slate-200 p-3">
           <p className="text-[10px] font-bold uppercase text-slate-500 mb-1">ROI Político (Emendas ÷ Votos)</p>
-          <p className="font-extrabold text-sky-800 text-sm">
+          <p className="font-extrabold text-teal-800 text-sm">
             {r.roiAtual !== null ? `${fmtBRLLocal(r.roiAtual)} / voto (${anoComp})` : 'Sem emendas'}
           </p>
           <p className="text-[11px] text-slate-500 mt-0.5">
