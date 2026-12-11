@@ -358,19 +358,19 @@ export function calcularCruzamento({ eleitoral, emendasBase, emendasTodas, cfg, 
 }
 
 const CLASSES = {
-  atendida: { label: 'Base atendida', cor: '#0369a1', badge: 'bg-sky-700 text-white', desc: 'Votação alta e emendas altas' },
-  fortalecer: { label: 'Base a fortalecer', cor: '#be123c', badge: 'bg-rose-700 text-white', desc: 'Votação alta, emendas baixas ou inexistentes' },
-  converter: { label: 'Investimento a converter', cor: '#f59e0b', badge: 'bg-amber-300 text-slate-900', desc: 'Emendas altas, votação baixa' },
-  baixa: { label: 'Baixa presença', cor: '#94a3b8', badge: 'bg-slate-200 text-slate-700', desc: 'Votação e emendas baixas' },
+  atendida: { label: 'Base atendida', cor: '#0F766E', badge: 'bg-teal-700 text-white', desc: 'Votação alta e emendas altas' },
+  fortalecer: { label: 'Base a fortalecer', cor: '#5EEAD4', badge: 'bg-teal-200 text-teal-950 border border-teal-500', desc: 'Votação alta, emendas baixas ou inexistentes' },
+  converter: { label: 'Investimento a converter', cor: '#9F1239', badge: 'bg-rose-800 text-white', desc: 'Emendas altas, votação baixa' },
+  baixa: { label: 'Baixa presença', cor: '#FECDD3', badge: 'bg-rose-200 text-rose-950 border border-rose-300', desc: 'Votação e emendas baixas' },
 };
 
 // Resultado de conversão: o que aconteceu com os votos nos municípios que receberam (ou não) emendas.
 export const RESULTADOS = {
-  converteu: { label: 'Converteu', cor: '#0369a1', badge: 'bg-sky-700 text-white', desc: 'Recebeu emendas e os votos cresceram acima da média do estado' },
-  cresceu_pouco: { label: 'Cresceu pouco', cor: '#f59e0b', badge: 'bg-amber-300 text-slate-900', desc: 'Recebeu emendas; os votos cresceram, mas abaixo da média do estado' },
-  nao_converteu: { label: 'Não converteu', cor: '#be123c', badge: 'bg-rose-700 text-white', desc: 'Recebeu emendas e os votos caíram ou ficaram iguais' },
-  organico: { label: 'Votos sem emenda', cor: '#0f766e', badge: 'bg-teal-700 text-white', desc: 'Não recebeu emendas e os votos cresceram' },
-  sem_nada: { label: 'Sem emenda e sem crescimento', cor: '#94a3b8', badge: 'bg-slate-200 text-slate-700', desc: 'Não recebeu emendas e os votos não cresceram' },
+  converteu: { label: 'Converteu', cor: '#0F766E', badge: 'bg-teal-700 text-white', desc: 'Recebeu emendas e os votos cresceram acima da média do estado' },
+  cresceu_pouco: { label: 'Cresceu pouco', cor: '#CA8A04', badge: 'bg-amber-400 text-slate-950', desc: 'Recebeu emendas; os votos cresceram, mas abaixo da média do estado' },
+  nao_converteu: { label: 'Não converteu', cor: '#9F1239', badge: 'bg-rose-800 text-white', desc: 'Recebeu emendas e os votos caíram ou ficaram iguais' },
+  organico: { label: 'Votos sem emenda', cor: '#5EEAD4', badge: 'bg-teal-200 text-teal-950 border border-teal-500', desc: 'Não recebeu emendas e os votos cresceram' },
+  sem_nada: { label: 'Sem emenda e sem crescimento', cor: '#FECDD3', badge: 'bg-rose-200 text-rose-950 border border-rose-300', desc: 'Não recebeu emendas e os votos não cresceram' },
 };
 
 export const BadgeRes = ({ resultado }) => (
@@ -388,7 +388,7 @@ const Badge = ({ classe }) => (
 /* --------------------------- componentes base ---------------------------- */
 const Kpi = ({ label, value, sub, tone = 'slate' }) => {
   const tones = {
-    slate: 'text-slate-900', sky: 'text-sky-700', rose: 'text-rose-700', amber: 'text-amber-700',
+    slate: 'text-slate-900', teal: 'text-teal-700', sky: 'text-teal-700', rose: 'text-rose-700', amber: 'text-amber-800',
   };
   return (
     <div className="bg-white border border-slate-200 p-3.5">
@@ -464,7 +464,7 @@ function DataTable({ columns, rows, initialSort, onRowClick, pageSize = 100, emp
               <tr
                 key={r.norm || r.key || i}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={onRowClick ? 'hover:bg-sky-50/70 cursor-pointer' : ''}
+                className={onRowClick ? 'hover:bg-teal-50/70 cursor-pointer' : ''}
               >
                 {columns.map((c) => (
                   <td key={c.key} className={`py-1.5 px-2 text-[11px] text-slate-800 ${al(c.align)} ${c.nowrap === false ? '' : 'whitespace-nowrap'}`}>
@@ -503,7 +503,7 @@ function DataTable({ columns, rows, initialSort, onRowClick, pageSize = 100, emp
 
 const Delta = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-semibold ${cor}`}>
       {fmtSigned(v)}
@@ -522,12 +522,12 @@ function Barras({ itens, formatar, altura = 140 }) {
           <div className="flex items-end gap-1 w-full justify-center" style={{ height: altura }}>
             <div className="flex flex-col justify-end items-center w-5/12 max-w-[44px]" style={{ height: '100%' }}>
               <span className="text-[10px] font-bold text-slate-700 mb-0.5 whitespace-nowrap">{formatar(i.valor || 0)}</span>
-              <div className="w-full bg-sky-700" style={{ height: `${Math.max(((i.valor || 0) / max) * 100, i.valor ? 2 : 0)}%` }} />
+              <div className="w-full bg-teal-700" style={{ height: `${Math.max(((i.valor || 0) / max) * 100, i.valor ? 2 : 0)}%` }} />
             </div>
             {i.valor2 !== undefined && (
               <div className="flex flex-col justify-end items-center w-5/12 max-w-[44px]" style={{ height: '100%' }}>
                 <span className="text-[10px] font-bold text-amber-700 mb-0.5 whitespace-nowrap">{formatar(i.valor2 || 0)}</span>
-                <div className="w-full bg-amber-300" style={{ height: `${Math.max(((i.valor2 || 0) / max) * 100, i.valor2 ? 2 : 0)}%` }} />
+                <div className="w-full bg-amber-400" style={{ height: `${Math.max(((i.valor2 || 0) / max) * 100, i.valor2 ? 2 : 0)}%` }} />
               </div>
             )}
           </div>
@@ -559,9 +559,9 @@ function Matriz({ rows, cortes, onOpen }) {
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto select-none">
-        <rect x={qx} y={M.t} width={W - M.r - qx} height={qy - M.t} fill="#0369a1" opacity="0.05" />
-        <rect x={qx} y={qy} width={W - M.r - qx} height={H - M.b - qy} fill="#be123c" opacity="0.06" />
-        <rect x={M.l} y={M.t} width={qx - M.l} height={qy - M.t} fill="#f59e0b" opacity="0.08" />
+        <rect x={qx} y={M.t} width={W - M.r - qx} height={qy - M.t} fill="#0F766E" opacity="0.07" />
+        <rect x={qx} y={qy} width={W - M.r - qx} height={H - M.b - qy} fill="#14B8A6" opacity="0.06" />
+        <rect x={M.l} y={M.t} width={qx - M.l} height={qy - M.t} fill="#BE123C" opacity="0.06" />
         {xt.map((t) => (
           <g key={`x${t}`}>
             <line x1={sx(Math.log10(1 + t))} x2={sx(Math.log10(1 + t))} y1={M.t} y2={H - M.b} stroke="#e2e8f0" />
@@ -578,9 +578,9 @@ function Matriz({ rows, cortes, onOpen }) {
         <line x1={M.l} x2={M.l} y1={M.t} y2={H - M.b} stroke="#334155" />
         <line x1={qx} x2={qx} y1={M.t} y2={H - M.b} stroke="#334155" strokeDasharray="4 3" />
         <line x1={M.l} x2={W - M.r} y1={qy} y2={qy} stroke="#334155" strokeDasharray="4 3" />
-        <text x={W - M.r - 4} y={M.t + 12} textAnchor="end" fontSize="10" fontWeight="700" fill="#0369a1">BASE ATENDIDA</text>
-        <text x={W - M.r - 4} y={H - M.b - 6} textAnchor="end" fontSize="10" fontWeight="700" fill="#be123c">BASE A FORTALECER</text>
-        <text x={M.l + 4} y={M.t + 12} fontSize="10" fontWeight="700" fill="#b45309">INVESTIMENTO A CONVERTER</text>
+        <text x={W - M.r - 4} y={M.t + 12} textAnchor="end" fontSize="10" fontWeight="700" fill="#0F766E">BASE ATENDIDA</text>
+        <text x={W - M.r - 4} y={H - M.b - 6} textAnchor="end" fontSize="10" fontWeight="700" fill="#0D9488">BASE A FORTALECER</text>
+        <text x={M.l + 4} y={M.t + 12} fontSize="10" fontWeight="700" fill="#9F1239">INVESTIMENTO A CONVERTER</text>
         <text x={M.l + 4} y={H - M.b - 6} fontSize="10" fontWeight="700" fill="#64748b">BAIXA PRESENÇA</text>
         <text x={(M.l + W - M.r) / 2} y={H - 6} textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">Votos (escala logarítmica)</text>
         <text transform={`translate(14 ${(M.t + H - M.b) / 2}) rotate(-90)`} textAnchor="middle" fontSize="11" fontWeight="600" fill="#334155">Emendas destinadas (escala logarítmica)</text>
@@ -625,9 +625,9 @@ function Tooltip({ h }) {
 }
 
 /* ------------------------------- mapa ------------------------------------ */
-const RAMPA_VOTOS = ['#e0f2fe', '#7dd3fc', '#38bdf8', '#0284c7', '#0c4a6e'];
-const RAMPA_VALOR = ['#fef3c7', '#fcd34d', '#f59e0b', '#d97706', '#92400e'];
-const RAMPA_NEG = ['#ffe4e6', '#fda4af', '#fb7185', '#e11d48', '#881337'];
+const RAMPA_VOTOS = ['#ccfbf1', '#5eead4', '#14b8a6', '#0f766e', '#115e59'];
+const RAMPA_VALOR = ['#fef9c3', '#fde68a', '#eab308', '#ca8a04', '#854d0e'];
+const RAMPA_NEG = ['#ffe4e6', '#fda4af', '#fb7185', '#be123c', '#881337'];
 
 function quantis(vals, k = 5) {
   const a = vals.filter((v) => v > 0).sort((x, y) => x - y);
@@ -801,7 +801,7 @@ function Sparkline({ serie, w = 96, h = 26 }) {
   const max = Math.max(1, ...serie.pontos.map((p) => p.votos));
   const x = (i) => (n === 1 ? w / 2 : pad + (i * (w - 2 * pad)) / (n - 1));
   const y = (v) => h - pad - (v / max) * (h - 2 * pad);
-  const cor = serie.delta > 0 ? '#0369a1' : serie.delta < 0 ? '#be123c' : '#64748b';
+  const cor = serie.delta > 0 ? '#0F766E' : serie.delta < 0 ? '#BE123C' : '#64748b';
   const pts = serie.pontos.map((p, i) => ({ ...p, px: x(i), py: y(p.votos) }));
   const linha = pts.filter((p) => p.principal).map((p) => `${p.px},${p.py}`).join(' ');
   const titulo = serie.pontos
@@ -815,7 +815,7 @@ function Sparkline({ serie, w = 96, h = 26 }) {
       {pts.map((p, i) => (
         p.principal
           ? <circle key={i} cx={p.px} cy={p.py} r={i === pts.length - 1 ? 3.2 : 2.3} fill={cor} />
-          : <circle key={i} cx={p.px} cy={p.py} r="2.6" fill="#fff" stroke="#f59e0b" strokeWidth="1.5" />
+          : <circle key={i} cx={p.px} cy={p.py} r="2.6" fill="#fff" stroke="#CA8A04" strokeWidth="1.5" />
       ))}
     </svg>
   );
@@ -848,8 +848,8 @@ export function VotosEvolucao({ eleitoral, municipio, onClick }) {
       <Sparkline serie={s} />
       <div className="text-[10px] leading-tight font-bold text-slate-800 whitespace-nowrap">{fmtInt(s.primeiro.votos)} → {fmtInt(s.ultimo.votos)}</div>
       <div className="text-[10px] leading-tight font-semibold">
-        {s.novo ? <span className="text-sky-700">novo</span>
-          : s.pct !== null ? <span className={s.pct >= 0 ? 'text-sky-700' : 'text-rose-700'}>{fmtSignedPct(s.pct)}</span> : null}
+        {s.novo ? <span className="text-teal-700">novo</span>
+          : s.pct !== null ? <span className={s.pct >= 0 ? 'text-teal-700' : 'text-rose-700'}>{fmtSignedPct(s.pct)}</span> : null}
       </div>
     </div>
   );
@@ -861,7 +861,7 @@ export function VotosEvolucao({ eleitoral, municipio, onClick }) {
 const Chip = ({ ativo, onClick, children }) => (
   <button
     onClick={onClick}
-    className={`px-2 py-0.5 text-[11px] font-semibold border ${ativo ? 'bg-sky-700 border-sky-800 text-white' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-100'}`}
+    className={`px-2 py-0.5 text-[11px] font-semibold border ${ativo ? 'bg-teal-700 border-teal-800 text-white' : 'bg-white border-slate-300 text-slate-500 hover:bg-slate-100'}`}
   >
     {children}
   </button>
@@ -876,12 +876,12 @@ export function BarraEleitoral({ eleitoral, cruz, cfg, setCfg, resultadosSel, se
   if (!eleitoral || !cruz) return null;
   const nomesEl = eleitoral.eleicoes.map((e) => [e.key, e.label]);
   const alternar = (k) => setResultadosSel(resultadosSel.includes(k) ? resultadosSel.filter((x) => x !== k) : [...resultadosSel, k]);
-  const selCls = 'border border-slate-300 bg-white px-1 py-[2px] text-[11px] font-medium text-slate-800 focus:outline-none focus:border-sky-700';
+  const selCls = 'border border-slate-300 bg-white px-1 py-[2px] text-[11px] font-medium text-slate-800 focus:outline-none focus:border-teal-700';
   return (
     <div className="border-t border-slate-200 bg-slate-50/90 print:hidden">
       <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-bold uppercase text-sky-800 mr-0.5" title="Filtre os municípios (e as emendas deles) pelo que aconteceu com os votos">Onde as emendas…</span>
+          <span className="text-[10px] font-bold uppercase text-teal-800 mr-0.5" title="Filtre os municípios (e as emendas deles) pelo que aconteceu com os votos">Onde as emendas…</span>
           {Object.entries(RESULTADOS).map(([k, r]) => {
             const ativo = resultadosSel.includes(k);
             return (
@@ -904,7 +904,7 @@ export function BarraEleitoral({ eleitoral, cruz, cfg, setCfg, resultadosSel, se
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-          <span className="font-bold uppercase text-[10px] text-sky-800">Votos de</span>
+          <span className="font-bold uppercase text-[10px] text-teal-800">Votos de</span>
           <select value={cruz.baseKey} onChange={(e) => setCfg({ baseKey: e.target.value })} className={selCls}>
             {nomesEl.map(([v, l]) => (<option key={v} value={v}>{l}</option>))}
           </select>
@@ -920,7 +920,7 @@ export function BarraEleitoral({ eleitoral, cruz, cfg, setCfg, resultadosSel, se
         </label>
 
         <div className="relative">
-          <button onClick={() => setInfo((v) => !v)} className="text-[11px] font-semibold text-sky-700 hover:underline">Como medimos?</button>
+          <button onClick={() => setInfo((v) => !v)} className="text-[11px] font-semibold text-teal-700 hover:underline">Como medimos?</button>
           {info && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setInfo(false)} />
@@ -1025,7 +1025,7 @@ export function EleitoralModule({
   const colunasLista = useMemo(() => {
     if (!eleitoral) return [];
     const cols = [
-      { key: 'nome', label: 'Município', align: 'left', render: (r) => <span className="font-semibold text-sky-800 hover:underline">{r.nome}</span> },
+      { key: 'nome', label: 'Município', align: 'left', render: (r) => <span className="font-semibold text-teal-800 hover:underline">{r.nome}</span> },
       { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
     ];
     if (temAssociacao) {
@@ -1097,7 +1097,7 @@ export function EleitoralModule({
               <p className="text-sm text-slate-700 mb-2">Não foi possível carregar os dados eleitorais.</p>
               <p className="text-xs text-rose-700 font-semibold mb-3">{erro}</p>
               <p className="text-xs text-slate-500 mb-3">Confira as variáveis de ambiente do projeto no Vercel (veja o LEIA-ME_ELEITORAL.md).</p>
-              <button onClick={recarregar} className="bg-sky-700 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-sky-800">Tentar novamente</button>
+              <button onClick={recarregar} className="bg-teal-700 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-teal-800">Tentar novamente</button>
             </>
           )}
         </div>
@@ -1178,8 +1178,8 @@ export function EleitoralModule({
         <table className="w-full text-xs">
           <tbody className="divide-y divide-slate-100">
             {itens.map((r) => (
-              <tr key={r.norm} onClick={() => abrirMunicipio(r)} className="hover:bg-sky-50/70 cursor-pointer">
-                <td className="py-1.5 px-2 font-semibold text-sky-800">{r.nome}</td>
+              <tr key={r.norm} onClick={() => abrirMunicipio(r)} className="hover:bg-teal-50/70 cursor-pointer">
+                <td className="py-1.5 px-2 font-semibold text-teal-800">{r.nome}</td>
                 {cols(r).map((c, i) => (<td key={i} className="py-1.5 px-2 text-right whitespace-nowrap text-slate-700">{c}</td>))}
               </tr>
             ))}
@@ -1201,7 +1201,7 @@ export function EleitoralModule({
   };
 
   const colunasCruzamento = [
-    { key: 'nome', label: 'Município', align: 'left', render: (r) => <span className="font-semibold text-sky-800 hover:underline">{r.nome}</span> },
+    { key: 'nome', label: 'Município', align: 'left', render: (r) => <span className="font-semibold text-teal-800 hover:underline">{r.nome}</span> },
     { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
     { key: 'vBase', label: `Votos ${elBase.ano}`, align: 'right', render: (r) => fmtInt(r.vBase) },
     { key: 'vComp', label: `Votos ${elComp.ano}`, align: 'right', render: (r) => <strong>{fmtInt(r.vComp)}</strong> },
@@ -1252,12 +1252,12 @@ export function EleitoralModule({
             <h2 className="text-base font-bold uppercase text-slate-900">Inteligência Eleitoral</h2>
             <p className="text-xs text-slate-500">
               Votos do mandato em cada município, cruzados com as emendas. Os filtros da barra superior valem para todas as abas, para o CSV e para o PDF.
-              {filtrado && <strong className="text-sky-800"> Mostrando {fmtInt(todasF.length)} município(s) com os filtros atuais.</strong>}
+              {filtrado && <strong className="text-teal-800"> Mostrando {fmtInt(todasF.length)} município(s) com os filtros atuais.</strong>}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-amber-100" title="Baixa em CSV o que está na aba aberta, com os filtros aplicados">Baixar CSV</button>
-            <button onClick={() => setImprimindo(true)} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white" title="Gera o PDF da aba aberta, com os filtros aplicados">PDF</button>
+            <button onClick={() => setImprimindo(true)} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white" title="Gera o PDF da aba aberta, com os filtros aplicados">PDF</button>
             <button onClick={recarregar} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-amber-100" title="Recarregar dados eleitorais">
               {status === 'atualizando' ? 'Atualizando...' : 'Atualizar'}
             </button>
@@ -1270,7 +1270,7 @@ export function EleitoralModule({
             <button
               key={k}
               onClick={() => setAba(k)}
-              className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${aba === k ? 'bg-white border-slate-300 text-sky-800' : 'bg-slate-100 border-transparent text-slate-500 hover:text-slate-800'}`}
+              className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${aba === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-500 hover:text-slate-800'}`}
             >
               {l}
             </button>
@@ -1298,11 +1298,11 @@ export function EleitoralModule({
         {aba === 'geral' && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-              <Kpi label={`Votos ${elComp.label}`} value={fmtInt(sumComp)} tone="sky"
+              <Kpi label={`Votos ${elComp.label}`} value={fmtInt(sumComp)} tone="teal"
                 sub={`${fmtSignedPct(sumBase > 0 ? ((sumComp - sumBase) / sumBase) * 100 : null)} vs ${elBase.ano} (${fmtInt(sumBase)})${filtrado ? ` • ${fmtPct(totEstadoComp > 0 ? (sumComp / totEstadoComp) * 100 : null)} do total` : ''}`} />
               <Kpi label="Municípios com votos" value={fmtInt(rowsF.filter((r) => r.vComp > 0).length)} sub={`${fmtInt(rowsF.filter((r) => r.vBase > 0).length)} em ${elBase.ano}`} />
               <Kpi label="Emendas destinadas" value={fmtBRLCompact(totalMun)} tone="rose" sub={`${fmtInt(qtdMun)} emendas`} />
-              <Kpi label="Valor pago" value={fmtBRLCompact(pagoMun)} tone="sky" sub={`${fmtPct(totalMun > 0 ? (pagoMun / totalMun) * 100 : null)} do destinado`} />
+              <Kpi label="Valor pago" value={fmtBRLCompact(pagoMun)} tone="teal" sub={`${fmtPct(totalMun > 0 ? (pagoMun / totalMun) * 100 : null)} do destinado`} />
               <Kpi label="Municípios contemplados" value={fmtInt(contemplados.length)} sub={`${fmtPct(cobertura)} dos votos de ${elComp.ano}`} />
               <Kpi label="R$ por voto" value={sumComp > 0 ? fmtBRL(totalMun / sumComp) : '—'} tone="amber" sub={`destinado ÷ votos ${elComp.ano}`} />
             </div>
@@ -1338,7 +1338,7 @@ export function EleitoralModule({
                   }))}
                 />
               </Card>
-              <Card title="Emendas por ano" right={<span className="text-[10px] text-slate-500">azul: destinado • amarelo: pago</span>}>
+              <Card title="Emendas por ano" right={<span className="text-[10px] text-slate-500">ciano: destinado • mostarda: pago</span>}>
                 <Barras
                   formatar={fmtBRLCompact}
                   itens={Object.keys(porAnoGeral).sort().map((a) => ({ label: a, sub: `${porAnoGeral[a].qtd} emendas`, valor: porAnoGeral[a].total, valor2: porAnoGeral[a].pago }))}
@@ -1419,7 +1419,7 @@ export function EleitoralModule({
           >
             <div className="p-3">
               <details className="text-xs mb-2 print:hidden">
-                <summary className="cursor-pointer text-sky-700 font-semibold">Ajustar as linhas tracejadas</summary>
+                <summary className="cursor-pointer text-teal-700 font-semibold">Ajustar as linhas tracejadas</summary>
                 <div className="mt-2 p-3 bg-slate-50 border border-slate-200 text-slate-700 max-w-2xl">
                   As linhas dividem os municípios em “muitos” e “poucos”. <strong>Muitos votos</strong> = entre os{' '}
                   <select value={cfg.pVotos} onChange={(e) => setCfg({ pVotos: e.target.value })} className="border border-slate-300 bg-white px-1 py-0.5">
@@ -1453,7 +1453,7 @@ export function EleitoralModule({
               rows={regioesAgg}
               onRowClick={(g) => g.definida && openEntityFicha('regiao', g.nome)}
               columns={[
-                { key: 'nome', label: 'Região', align: 'left', render: (g) => <span className={g.definida ? 'font-semibold text-sky-800 hover:underline' : 'italic text-slate-400'}>{g.nome}</span> },
+                { key: 'nome', label: 'Região', align: 'left', render: (g) => <span className={g.definida ? 'font-semibold text-teal-800 hover:underline' : 'italic text-slate-400'}>{g.nome}</span> },
                 { key: 'munis', label: 'Municípios', align: 'center' },
                 { key: 'comVotos', label: `Com votos ${elComp.ano}`, align: 'center' },
                 { key: 'vBase', label: `Votos ${elBase.ano}`, align: 'right', render: (g) => fmtInt(g.vBase) },
@@ -1537,10 +1537,10 @@ export function EleitoralStatus({ eleitoral, status, erro, recarregar }) {
   const ok = Boolean(eleitoral);
   return (
     <div className="border border-slate-200 p-5 bg-white">
-      <h3 className="text-sm font-bold uppercase text-sky-700 border-b border-slate-200 pb-2 mb-3">Dados eleitorais</h3>
+      <h3 className="text-sm font-bold uppercase text-teal-700 border-b border-slate-200 pb-2 mb-3">Dados eleitorais</h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading' ? 'carregando...' : ok ? (status === 'ok-cache' ? 'usando cópia local (servidor indisponível)' : 'conectado') : 'indisponível'}
         </strong>
       </p>
@@ -1620,7 +1620,7 @@ export function EleitoralPerfil({ type, value, emendasFicha, emendasTodas, eleit
   const Wrapper = ({ children, nota }) => (
     <div className="p-4 border-b border-slate-200 bg-white">
       <h2 className="text-xs sm:text-sm font-bold uppercase text-slate-800 tracking-wider mb-3 flex items-center">
-        <span className="w-2 h-4 bg-sky-700 mr-2"></span>
+        <span className="w-2 h-4 bg-teal-700 mr-2"></span>
         Perfil Eleitoral
         {nota && <span className="ml-2 normal-case font-medium text-[11px] text-slate-500">{nota}</span>}
       </h2>
@@ -1640,8 +1640,8 @@ export function EleitoralPerfil({ type, value, emendasFicha, emendasTodas, eleit
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.slice(0, limite).map((r) => (
-            <tr key={r.norm} onClick={() => openEntityFicha('municipio', r.nome)} className="hover:bg-sky-50/70 cursor-pointer">
-              <td className="py-1.5 px-2 font-semibold text-sky-800 hover:underline">{r.nome}</td>
+            <tr key={r.norm} onClick={() => openEntityFicha('municipio', r.nome)} className="hover:bg-teal-50/70 cursor-pointer">
+              <td className="py-1.5 px-2 font-semibold text-teal-800 hover:underline">{r.nome}</td>
               <td className="py-1.5 px-2 text-right">{fmtInt(r.vBase)}</td>
               <td className="py-1.5 px-2 text-right font-bold">{fmtInt(r.vComp)}</td>
               <td className="py-1.5 px-2 text-right"><Delta v={r.delta} pct={r.deltaPct} /></td>
@@ -1675,9 +1675,9 @@ export function EleitoralPerfil({ type, value, emendasFicha, emendasTodas, eleit
     return (
       <Wrapper nota={`partida ${elBase.label} • chegada ${elComp.label}`}>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-          <Kpi label={`Votos ${elComp.label}`} value={fmtInt(row.vComp)} tone="sky"
+          <Kpi label={`Votos ${elComp.label}`} value={fmtInt(row.vComp)} tone="teal"
             sub={posVotos ? `${posVotos}º entre ${comVotos.length} municípios • ${fmtPct(row.shareEstado, 2)} do total` : 'sem votos'} />
-          <Kpi label={`Variação ${elBase.ano}→${elComp.ano}`} value={fmtSigned(row.delta)} tone={row.delta >= 0 ? 'sky' : 'rose'}
+          <Kpi label={`Variação ${elBase.ano}→${elComp.ano}`} value={fmtSigned(row.delta)} tone={row.delta >= 0 ? 'teal' : 'rose'}
             sub={`${fmtSignedPct(row.deltaPct)} (${fmtInt(row.vBase)} → ${fmtInt(row.vComp)})`} />
           <Kpi label="Emendas destinadas" value={fmtBRL(row.total)} tone="rose"
             sub={row.total ? `${row.qtd} emendas • ${posEmenda}º entre ${comEmenda.length} • pago ${fmtBRL(row.pago)}` : 'nenhuma emenda'} />
@@ -1702,8 +1702,8 @@ export function EleitoralPerfil({ type, value, emendasFicha, emendasTodas, eleit
     return (
       <Wrapper nota={`partida ${elBase.label} • chegada ${elComp.label}`}>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-          <Kpi label={`Votos ${elComp.label}`} value={fmtInt(vComp)} tone="sky" sub={`${fmtPct(totalEstado > 0 ? (vComp / totalEstado) * 100 : null)} do total estadual`} />
-          <Kpi label={`Variação ${elBase.ano}→${elComp.ano}`} value={fmtSigned(vComp - vBase)} tone={vComp - vBase >= 0 ? 'sky' : 'rose'} sub={fmtSignedPct(vBase > 0 ? ((vComp - vBase) / vBase) * 100 : null)} />
+          <Kpi label={`Votos ${elComp.label}`} value={fmtInt(vComp)} tone="teal" sub={`${fmtPct(totalEstado > 0 ? (vComp / totalEstado) * 100 : null)} do total estadual`} />
+          <Kpi label={`Variação ${elBase.ano}→${elComp.ano}`} value={fmtSigned(vComp - vBase)} tone={vComp - vBase >= 0 ? 'teal' : 'rose'} sub={fmtSignedPct(vBase > 0 ? ((vComp - vBase) / vBase) * 100 : null)} />
           <Kpi label="Emendas destinadas" value={fmtBRL(total)} tone="rose" sub={`pago ${fmtBRL(pago)}`} />
           <Kpi label="R$ por voto" value={vComp > 0 && total > 0 ? fmtBRL(total / vComp) : '—'} tone="amber" sub={`${rows.filter((r) => r.vComp > 0).length} de ${rows.length} municípios com votos`} />
         </div>
@@ -1725,8 +1725,8 @@ export function EleitoralPerfil({ type, value, emendasFicha, emendasTodas, eleit
     <Wrapper nota={`municípios alcançados por esta ficha • partida ${elBase.label} • chegada ${elComp.label}`}>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <Kpi label="Municípios alcançados" value={fmtInt(alcancados.length)} sub={`${comVotos} com votos em ${elComp.ano}`} />
-        <Kpi label={`Votos ${elComp.ano} nesses municípios`} value={fmtInt(vComp)} tone="sky" sub={`${fmtPct(totalEstado > 0 ? (vComp / totalEstado) * 100 : null)} do total estadual`} />
-        <Kpi label={`Variação ${elBase.ano}→${elComp.ano}`} value={fmtSigned(vComp - vBase)} tone={vComp - vBase >= 0 ? 'sky' : 'rose'} sub={fmtSignedPct(vBase > 0 ? ((vComp - vBase) / vBase) * 100 : null)} />
+        <Kpi label={`Votos ${elComp.ano} nesses municípios`} value={fmtInt(vComp)} tone="teal" sub={`${fmtPct(totalEstado > 0 ? (vComp / totalEstado) * 100 : null)} do total estadual`} />
+        <Kpi label={`Variação ${elBase.ano}→${elComp.ano}`} value={fmtSigned(vComp - vBase)} tone={vComp - vBase >= 0 ? 'teal' : 'rose'} sub={fmtSignedPct(vBase > 0 ? ((vComp - vBase) / vBase) * 100 : null)} />
         <Kpi label="R$ por voto" value={vComp > 0 && total > 0 ? fmtBRL(total / vComp) : '—'} tone="amber" sub="valor desta ficha ÷ votos desses municípios" />
       </div>
       {tabelaMunis(sorted, 10)}
