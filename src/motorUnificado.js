@@ -126,6 +126,7 @@ export const FILTROS_PADRAO = {
   resEmenda: [],
   resAgenda: [],
   resLeads: [],
+  resTrafego: [],
   quadrante4: '',
 };
 
@@ -144,12 +145,14 @@ export const MODOS_MAPA = [
   { key: 'matriz_diarias', label: 'Diárias × Votos', tipo: 'matriz', campoY: 'diariasAgenda', labelY: 'diárias', tituloY: 'Diárias na Cidade (Agenda)', fmtY: fmtDec },
   { key: 'matriz_emendas', label: 'Emendas × Votos', tipo: 'matriz', campoY: 'emendas', labelY: 'emendas', tituloY: 'Valor em Emendas', fmtY: fmtBRLCompact },
   { key: 'matriz_leads', label: 'Leads × Votos', tipo: 'matriz', campoY: 'leads', labelY: 'leads', tituloY: 'Leads Cadastrados', fmtY: fmtInt },
+  { key: 'matriz_trafego', label: 'Tráfego Online × Votos', tipo: 'matriz', campoY: 'coberturaTrafego', labelY: 'cobertura digital', tituloY: 'Tráfego Online (% Eleitorado RGI)', fmtY: (v) => fmtPct(v, 1) },
   { key: 'matriz_circulos', label: 'Círculos × Votos', tipo: 'matriz', campoY: 'circuloOrdem', labelY: 'círculo', tituloY: 'Círculo Territorial (Estratégia)', fmtY: (v) => (v === 3 ? 'Consolidação' : v === 2 ? 'Expansão' : 'Semeadura') },
-  { key: 'matriz_combinado', label: 'Atuação Total × Votos', tipo: 'matriz', campoY: 'indice', labelY: 'atuação', tituloY: 'Atuação Total (Agenda + Emenda + Leads)', fmtY: (v) => `${Math.round(v)} pts` },
+  { key: 'matriz_combinado', label: 'Atuação Total × Votos', tipo: 'matriz', campoY: 'indice', labelY: 'atuação', tituloY: 'Atuação Total (Agenda + Emenda + Leads + Tráfego)', fmtY: (v) => `${Math.round(v)} pts` },
   { key: 'conv_circulos', label: 'Evolução dos Círculos', tipo: 'circulos' },
   { key: 'conv_emendas', label: 'Conversão das Emendas', tipo: 'emendas' },
   { key: 'conv_agendas', label: 'Conversão das Agendas', tipo: 'agendas' },
   { key: 'conv_leads', label: 'Conversão dos Leads', tipo: 'leads' },
+  { key: 'conv_trafego', label: 'Conversão do Tráfego', tipo: 'trafego' },
   { key: 'quad_presenca', label: 'Presença × Emendas', tipo: 'quadrantes' },
 ];
 
@@ -237,6 +240,81 @@ export const RESULTADOS_LEADS = {
     desc: 'Não tem leads cadastrados e os votos não cresceram',
   },
 };
+
+export const RESULTADOS_TRAFEGO = {
+  trafego_cresceu: {
+    label: 'Tráfego forte e cresceu',
+    curto: 'Converteu',
+    cor: '#0f766e',
+    texto: '#ffffff',
+    badge: 'bg-teal-700 text-white',
+    desc: 'Região com engajamento digital acima do corte estadual e votação cresceu acima da média',
+  },
+  trafego_pouco: {
+    label: 'Tráfego forte, cresceu pouco',
+    curto: 'Cresceu pouco',
+    cor: '#f59e0b',
+    texto: '#0f172a',
+    badge: 'bg-amber-400 text-slate-950',
+    desc: 'Região com engajamento digital forte e aumento de votos, mas abaixo da média estadual',
+  },
+  trafego_caiu: {
+    label: 'Tráfego forte, não converteu',
+    curto: 'Não converteu',
+    cor: '#be123c',
+    texto: '#ffffff',
+    badge: 'bg-rose-700 text-white',
+    desc: 'Região com engajamento digital forte, mas sem ganho de votos no período',
+  },
+  cresceu_sem_trafego: {
+    label: 'Cresceu sem tráfego forte',
+    curto: 'Orgânico/Rua',
+    cor: '#14b8a6',
+    texto: '#0f172a',
+    badge: 'bg-teal-100 text-teal-900 border border-teal-400',
+    desc: 'Região com baixa cobertura digital (ou <1 mil envolvidos), mas cresceu acima da média',
+  },
+  sem_trafego: {
+    label: 'Baixo tráfego / sem leitura',
+    curto: 'Baixo/Sem leitura',
+    cor: '#cbd5e1',
+    texto: '#334155',
+    badge: 'bg-slate-200 text-slate-700',
+    desc: 'Região com cobertura abaixo do corte ou menos de 1 mil envolvidos medidos pela Meta',
+  },
+};
+
+const RGI_SC_LISTAS = {
+  'Florianópolis': ['Águas Mornas', 'Alfredo Wagner', 'Angelina', 'Anitápolis', 'Antônio Carlos', 'Biguaçu', 'Florianópolis', 'Garopaba', 'Governador Celso Ramos', 'Imbituba', 'Palhoça', 'Paulo Lopes', 'Rancho Queimado', 'Santo Amaro da Imperatriz', 'São Bonifácio', 'São José', 'São Pedro de Alcântara'],
+  'Criciúma': ['Balneário Rincão', 'Cocal do Sul', 'Criciúma', 'Forquilhinha', 'Içara', 'Lauro Müller', 'Maracajá', 'Morro da Fumaça', 'Nova Veneza', 'Orleans', 'Siderópolis', 'Treviso', 'Urussanga'],
+  'Tubarão': ['Armazém', 'Braço do Norte', 'Capivari de Baixo', 'Grão-Pará', 'Gravatal', 'Imaruí', 'Jaguaruna', 'Laguna', 'Pedras Grandes', 'Pescaria Brava', 'Rio Fortuna', 'Sangão', 'Santa Rosa de Lima', 'São Ludgero', 'São Martinho', 'Treze de Maio', 'Tubarão'],
+  'Araranguá': ['Araranguá', 'Balneário Arroio do Silva', 'Balneário Gaivota', 'Ermo', 'Jacinto Machado', 'Meleiro', 'Morro Grande', 'Passo de Torres', 'Praia Grande', 'Santa Rosa do Sul', 'São João do Sul', 'Sombrio', 'Timbé do Sul', 'Turvo'],
+  'Lages': ['Anita Garibaldi', 'Bocaina do Sul', 'Bom Jardim da Serra', 'Bom Retiro', 'Campo Belo do Sul', 'Capão Alto', 'Cerro Negro', 'Correia Pinto', 'Lages', 'Otacílio Costa', 'Painel', 'Palmeira', 'Ponte Alta', 'Rio Rufino', 'São Joaquim', 'São José do Cerrito', 'Urubici', 'Urupema'],
+  'Curitibanos': ['Brunópolis', 'Curitibanos', 'Frei Rogério', 'Ponte Alta do Norte', 'Santa Cecília', 'São Cristóvão do Sul'],
+  'Chapecó': ['Águas de Chapecó', 'Águas Frias', 'Arvoredo', 'Caibi', 'Caxambu do Sul', 'Chapecó', 'Cordilheira Alta', 'Coronel Freitas', 'Cunha Porã', 'Cunhataí', 'Formosa do Sul', 'Guatambu', 'Irati', 'Jardinópolis', 'Modelo', 'Nova Erechim', 'Nova Itaberaba', 'Paial', 'Palmitos', 'Pinhalzinho', 'Planalto Alegre', 'Quilombo', 'Riqueza', 'Santiago do Sul', 'São Carlos', 'Saudades', 'Serra Alta', 'Sul Brasil', 'Tigrinhos', 'União do Oeste', 'Xavantina', 'Xaxim'],
+  'São Miguel do Oeste': ['Anchieta', 'Bandeirante', 'Barra Bonita', 'Belmonte', 'Descanso', 'Dionísio Cerqueira', 'Guaraciaba', 'Guarujá do Sul', 'Iporã do Oeste', 'Itapiranga', 'Mondaí', 'Palma Sola', 'Paraíso', 'Princesa', 'Romelândia', 'Santa Helena', 'São João do Oeste', 'São José do Cedro', 'São Miguel do Oeste', 'Tunápolis'],
+  'Xanxerê': ['Abelardo Luz', 'Bom Jesus', 'Entre Rios', 'Faxinal dos Guedes', 'Ipuaçu', 'Lajeado Grande', 'Marema', 'Ouro Verde', 'Passos Maia', 'Ponte Serrada', 'São Domingos', 'Vargeão', 'Xanxerê'],
+  'Concórdia': ['Alto Bela Vista', 'Arabutã', 'Concórdia', 'Ipira', 'Ipumirim', 'Irani', 'Itá', 'Lindóia do Sul', 'Peritiba', 'Piratuba', 'Presidente Castello Branco', 'Seara'],
+  'Maravilha': ['Bom Jesus do Oeste', 'Campo Erê', 'Flor do Sertão', 'Iraceminha', 'Maravilha', 'Saltinho', 'Santa Terezinha do Progresso', 'São Miguel da Boa Vista'],
+  'São Lourenço do Oeste': ['Coronel Martins', 'Galvão', 'Jupiá', 'Novo Horizonte', 'São Bernardino', 'São Lourenço do Oeste'],
+  "Joaçaba - Herval d'Oeste": ['Abdon Batista', 'Água Doce', 'Campos Novos', 'Capinzal', 'Catanduvas', 'Celso Ramos', 'Erval Velho', "Herval d'Oeste", 'Ibicaré', 'Jaborá', 'Joaçaba', 'Lacerdópolis', 'Luzerna', 'Ouro', 'Treze Tílias', 'Vargem', 'Vargem Bonita', 'Zortéa'],
+  'Videira': ['Arroio Trinta', 'Fraiburgo', 'Ibiam', 'Iomerê', 'Monte Carlo', 'Pinheiro Preto', 'Rio das Antas', 'Salto Veloso', 'Tangará', 'Videira'],
+  'Caçador': ['Caçador', 'Calmon', 'Lebon Régis', 'Macieira', 'Matos Costa', 'Timbó Grande'],
+  'Joinville': ['Araquari', 'Balneário Barra do Sul', 'Corupá', 'Garuva', 'Guaramirim', 'Itapoá', 'Jaraguá do Sul', 'Joinville', 'Massaranduba', 'São Francisco do Sul', 'São João do Itaperiú', 'Schroeder'],
+  'Mafra': ['Bela Vista do Toldo', 'Canoinhas', 'Irineópolis', 'Itaiópolis', 'Mafra', 'Major Vieira', 'Monte Castelo', 'Papanduva', 'Porto União', 'Três Barras'],
+  'São Bento do Sul - Rio Negrinho': ['Campo Alegre', 'Rio Negrinho', 'São Bento do Sul'],
+  'Blumenau': ['Apiúna', 'Ascurra', 'Benedito Novo', 'Blumenau', 'Doutor Pedrinho', 'Gaspar', 'Indaial', 'Luiz Alves', 'Pomerode', 'Rio dos Cedros', 'Rodeio', 'Timbó'],
+  'Itajaí': ['Balneário Camboriú', 'Balneário Piçarras', 'Barra Velha', 'Bombinhas', 'Camboriú', 'Ilhota', 'Itajaí', 'Itapema', 'Navegantes', 'Penha', 'Porto Belo', 'Tijucas'],
+  'Brusque': ['Botuverá', 'Brusque', 'Canelinha', 'Guabiruba', 'Major Gercino', 'Nova Trento', 'São João Batista'],
+  'Rio do Sul': ['Agrolândia', 'Agronômica', 'Atalanta', 'Aurora', 'Braço do Trombudo', 'Laurentino', 'Lontras', 'Mirim Doce', 'Pouso Redondo', 'Presidente Nereu', 'Rio do Campo', 'Rio do Oeste', 'Rio do Sul', 'Salete', 'Santa Terezinha', 'Taió', 'Trombudo Central'],
+  'Ibirama - Presidente Getúlio': ['Dona Emma', 'Ibirama', 'José Boiteux', 'Presidente Getúlio', 'Vitor Meireles', 'Witmarsum'],
+  'Ituporanga': ['Chapadão do Lageado', 'Imbuia', 'Ituporanga', 'Leoberto Leal', 'Petrolândia', 'Vidal Ramos'],
+};
+
+const RGI_LOOKUP_NORM = new Map();
+Object.entries(RGI_SC_LISTAS).forEach(([rgiNome, munis]) => {
+  munis.forEach((m) => RGI_LOOKUP_NORM.set(norm(m), rgiNome));
+});
 
 export const QUADRANTES_4 = {
   Q1: {
@@ -511,6 +589,7 @@ export function calcularPainelUnificado({
   agenda = null,
   leads = null,
   estrategia = null,
+  trafego = null,
   filtros = FILTROS_PADRAO,
   modoMapa = 'matriz_agendas',
   metricaX = 'vComp',
@@ -851,6 +930,11 @@ export function calcularPainelUnificado({
   const filtroLeadsEspecifico = temasLeadSet.size > 0 || origensLeadSet.size > 0;
   const filtroEquipe = artSet.size > 0;
   const temBaseEstrategia = Boolean(estrategia && estrategia.porNorm && estrategia.porNorm.size > 0);
+  const temBaseTrafego = Boolean(trafego && trafego.regioes && trafego.regioes.length > 0);
+  const cobMedidasTraf = temBaseTrafego
+    ? trafego.regioes.filter((r) => !r.semLeitura && r.coberturaPct > 0).map((r) => r.coberturaPct)
+    : [];
+  const corteCoberturaTrafego = cobMedidasTraf.length ? median(cobMedidasTraf) : 1.3;
   const usandoBase2022 = !elBase || String(elBase.ano) === '2022';
 
   const cidadesBase = [];
@@ -935,6 +1019,16 @@ export function calcularPainelUnificado({
       ? (cresceu ? (acimaMedia ? 'lead_cresceu' : 'lead_pouco') : 'lead_nao_cresceu')
       : (cresceu ? 'cresceu_sem_lead' : 'sem_lead_sem_cresc');
 
+    const rgiNome = RGI_LOOKUP_NORM.get(k) || '';
+    const regTraf = temBaseTrafego && rgiNome && trafego.regiaoPorNorm ? trafego.regiaoPorNorm.get(norm(rgiNome)) : null;
+    const semLeituraTrafego = !regTraf || Boolean(regTraf.semLeitura);
+    const coberturaTrafego = semLeituraTrafego ? 0 : (regTraf.coberturaPct || 0);
+    const envRgiTrafego = regTraf ? (regTraf.envReferencia || regTraf.envFinal || 0) : 0;
+    const trafegoForte = !semLeituraTrafego && coberturaTrafego >= corteCoberturaTrafego;
+    const resTrafego = trafegoForte
+      ? (cresceu ? (acimaMedia ? 'trafego_cresceu' : 'trafego_pouco') : 'trafego_caiu')
+      : (cresceu && acimaMedia ? 'cresceu_sem_trafego' : 'sem_trafego');
+
     const quad4 =
       agendas > 0 && emendas > 0
         ? 'Q1'
@@ -997,20 +1091,31 @@ export function calcularPainelUnificado({
       votosPorLead: leadsQtd > 0 ? vComp / leadsQtd : null,
       articuladores: [...artsUniao.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(', '),
       resEmenda,
+      rgi: rgiNome,
+      coberturaTrafego,
+      envRgiTrafego,
+      semLeituraTrafego,
+      trafegoForte,
       resAgenda,
       resLeads,
+      resTrafego,
       quad4,
       indice: 0,
     });
   });
 
-  // Índice de Atuação Total (0 a 100) combinando Agendas + Emendas + Leads
+  // Índice de Atuação Total (0 a 100) combinando Agendas + Emendas + Leads + Tráfego Online
   const temBaseLeads = Boolean(leads && leads.grupos && leads.grupos.length > 0);
   const sAg = scoreAtivos(cidadesBase.map((r) => r.agendas));
   const sEm = scoreAtivos(cidadesBase.map((r) => r.emendas));
   const sLd = scoreAtivos(cidadesBase.map((r) => r.leads));
+  const sTr = scoreAtivos(cidadesBase.map((r) => r.coberturaTrafego));
   cidadesBase.forEach((r, i) => {
-    r.indice = temBaseLeads ? (sAg[i] + sEm[i] + sLd[i]) / 3 : (sAg[i] + sEm[i]) / 2;
+    let soma = sAg[i] + sEm[i];
+    let div = 2;
+    if (temBaseLeads) { soma += sLd[i]; div += 1; }
+    if (temBaseTrafego) { soma += sTr[i]; div += 1; }
+    r.indice = soma / div;
   });
 
   // Contagens dos botões rápidos (antes de aplicar o próprio filtro de atalho)
@@ -1020,6 +1125,8 @@ export function calcularPainelUnificado({
   Object.keys(RESULTADOS_AGENDAS).forEach((k) => { contagemAgendas[k] = 0; });
   const contagemLeads = {};
   Object.keys(RESULTADOS_LEADS).forEach((k) => { contagemLeads[k] = 0; });
+  const contagemTrafego = {};
+  Object.keys(RESULTADOS_TRAFEGO).forEach((k) => { contagemTrafego[k] = 0; });
   const contagemCirculos = { semeadura: 0, expansao: 0, consolidacao: 0 };
   const contagemEvolucaoCirculo = {};
   Object.keys(EVOLUCAO_CIRCULO).forEach((k) => { contagemEvolucaoCirculo[k] = 0; });
@@ -1029,6 +1136,7 @@ export function calcularPainelUnificado({
     contagemEmendas[r.resEmenda] += 1;
     contagemAgendas[r.resAgenda] += 1;
     contagemLeads[r.resLeads] += 1;
+    contagemTrafego[r.resTrafego] += 1;
     contagemCirculos[r.circulo] = (contagemCirculos[r.circulo] || 0) + 1;
     contagemEvolucaoCirculo[r.evolucaoCirculo] = (contagemEvolucaoCirculo[r.evolucaoCirculo] || 0) + 1;
     contagemQuadrantes[r.quad4] += 1;
@@ -1039,6 +1147,7 @@ export function calcularPainelUnificado({
     f.resEmenda.length > 0 ||
     f.resAgenda.length > 0 ||
     f.resLeads.length > 0 ||
+    (f.resTrafego && f.resTrafego.length > 0) ||
     circulosSet.size > 0 ||
     evolCircSet.size > 0 ||
     minDiarias > 0 ||
@@ -1048,6 +1157,7 @@ export function calcularPainelUnificado({
     if (f.resEmenda.length && !f.resEmenda.includes(r.resEmenda)) return false;
     if (f.resAgenda.length && !f.resAgenda.includes(r.resAgenda)) return false;
     if (f.resLeads.length && !f.resLeads.includes(r.resLeads)) return false;
+    if (f.resTrafego && f.resTrafego.length && !f.resTrafego.includes(r.resTrafego)) return false;
     if (circulosSet.size && !circulosSet.has(r.circulo)) return false;
     if (evolCircSet.size && !evolCircSet.has(r.evolucaoCirculo)) return false;
     if (f.quadrante4 && r.quad4 !== f.quadrante4) return false;
@@ -1112,6 +1222,8 @@ export function calcularPainelUnificado({
   const semEmenda = cidadesFiltradas.filter((r) => r.emendas === 0);
   const comLeads = cidadesFiltradas.filter((r) => r.leads > 0);
   const semLeads = cidadesFiltradas.filter((r) => r.leads === 0);
+  const comTrafegoForte = cidadesFiltradas.filter((r) => r.trafegoForte);
+  const semTrafegoForte = cidadesFiltradas.filter((r) => !r.trafegoForte);
   const comDirPsol = cidadesFiltradas.filter((r) => r.temDiretorioPsol);
   const semDirPsol = cidadesFiltradas.filter((r) => !r.temDiretorioPsol);
   const comAmbos = cidadesFiltradas.filter((r) => r.quad4 === 'Q1');
@@ -1127,6 +1239,10 @@ export function calcularPainelUnificado({
   const crescTipicoSemEmenda = median(semEmenda.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoComLeads = median(comLeads.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoSemLeads = median(semLeads.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
+  const crescTipicoComTrafego = median(comTrafegoForte.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
+  const crescTipicoSemTrafego = median(semTrafegoForte.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
+  const ganhoMedianoComTrafego = median(comTrafegoForte.map((r) => r.delta));
+  const ganhoMedianoSemTrafego = median(semTrafegoForte.map((r) => r.delta));
   const crescTipicoAmbos = median(comAmbos.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoNenhum = median(semNenhum.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
 
@@ -1141,6 +1257,9 @@ export function calcularPainelUnificado({
     : null;
   const taxaCresceramLeads = comLeads.length
     ? (comLeads.filter((r) => r.delta > 0).length / comLeads.length) * 100
+    : null;
+  const taxaCresceramTrafego = comTrafegoForte.length
+    ? (comTrafegoForte.filter((r) => r.delta > 0).length / comTrafegoForte.length) * 100
     : null;
 
   const votosComDir = comDirPsol.reduce((s, r) => s + r.vComp, 0);
@@ -1167,6 +1286,8 @@ export function calcularPainelUnificado({
   const rhoEmDelta = spearman(cidadesFiltradas.map((r) => r.emendas), cidadesFiltradas.map((r) => r.delta));
   const rhoLdVotos = spearman(cidadesFiltradas.map((r) => r.leads), cidadesFiltradas.map((r) => r.vComp));
   const rhoLdDelta = spearman(cidadesFiltradas.map((r) => r.leads), cidadesFiltradas.map((r) => r.delta));
+  const rhoTrVotos = spearman(cidadesFiltradas.map((r) => r.coberturaTrafego), cidadesFiltradas.map((r) => r.vComp));
+  const rhoTrDelta = spearman(cidadesFiltradas.map((r) => r.coberturaTrafego), cidadesFiltradas.map((r) => r.delta));
   const rhoCombDelta = spearman(cidadesFiltradas.map((r) => r.indice), cidadesFiltradas.map((r) => r.delta));
 
   const insights = {
@@ -1174,7 +1295,8 @@ export function calcularPainelUnificado({
     diarias: descreverRelacao(rhoDiaDelta, 'diárias do mandato na cidade'),
     emendas: descreverRelacao(rhoEmDelta, 'recursos de emendas'),
     leads: descreverRelacao(rhoLdDelta, 'leads cadastrados'),
-    combinado: descreverRelacao(rhoCombDelta, 'visitas, emendas e leads juntos'),
+    trafego: descreverRelacao(rhoTrDelta, 'cobertura de tráfego online (BN3)'),
+    combinado: descreverRelacao(rhoCombDelta, 'visitas, emendas, leads e tráfego juntos'),
     diretoriosPsol: diretoriosPsolInsight,
     crescTipicoVisitados,
     crescTipicoNaoVisitados,
@@ -1186,12 +1308,18 @@ export function calcularPainelUnificado({
     crescTipicoSemEmenda,
     crescTipicoComLeads,
     crescTipicoSemLeads,
+    crescTipicoComTrafego,
+    crescTipicoSemTrafego,
+    ganhoMedianoComTrafego,
+    ganhoMedianoSemTrafego,
     crescTipicoAmbos,
     crescTipicoNenhum,
     taxaCresceramVisitados,
     taxaCresceramDiaria,
     taxaCresceramEmendas,
     taxaCresceramLeads,
+    taxaCresceramTrafego,
+    corteCoberturaTrafego,
     notaTecnica: {
       n: cidadesFiltradas.length,
       rhoAgVotos,
@@ -1202,6 +1330,8 @@ export function calcularPainelUnificado({
       rhoEmDelta,
       rhoLdVotos,
       rhoLdDelta,
+      rhoTrVotos,
+      rhoTrDelta,
       rhoCombDelta,
     },
   };
@@ -1453,6 +1583,8 @@ export function calcularPainelUnificado({
     crescEstado,
     temBaseLeads,
     temBaseEstrategia,
+    temBaseTrafego,
+    corteCoberturaTrafego,
     dataIniEfetiva,
     dataFimEfetiva,
     cidadesBase,
@@ -1466,6 +1598,7 @@ export function calcularPainelUnificado({
     contagemEmendas,
     contagemAgendas,
     contagemLeads,
+    contagemTrafego,
     contagemCirculos,
     contagemEvolucaoCirculo,
     contagemQuadrantes,
@@ -1482,6 +1615,7 @@ export function calcularPainelUnificado({
       comDiaria: comDiaria.length,
       comEmenda: comEmenda.length,
       comLeads: comLeads.length,
+      comTrafegoForte: comTrafegoForte.length,
       comAmbos: comAmbos.length,
       emendaSemVisita: contagemQuadrantes.Q2,
       votosBase: totalVotosBase,
@@ -1503,6 +1637,9 @@ export function calcularPainelUnificado({
       coberturaVotosVisita: totalVotosComp > 0 ? (visitados.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
       coberturaVotosEmenda: totalVotosComp > 0 ? (comEmenda.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
       coberturaVotosLeads: totalVotosComp > 0 ? (comLeads.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
+      coberturaVotosTrafego: totalVotosComp > 0 ? (comTrafegoForte.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
+      envTotalTrafego: temBaseTrafego ? (trafego.totalEnvCampanha || 0) : 0,
+      investimentoTrafego: temBaseTrafego && trafego.campanha ? (trafego.campanha.investimento || 0) : 0,
     },
     insights,
     resumoCirculos,
