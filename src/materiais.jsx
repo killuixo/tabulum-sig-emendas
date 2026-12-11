@@ -65,26 +65,26 @@ const FLORIPA_LOCAIS = {
 export const RESULTADOS_MATERIAIS = {
   converteu: {
     label: 'Converteu',
-    cor: '#0284c7',
-    badge: 'bg-sky-700 text-white',
+    cor: '#0F766E',
+    badge: 'bg-teal-700 text-white',
     desc: 'Recebeu material e cresceu acima da média estadual',
   },
   cresceu: {
     label: 'Cresceu (abaixo média)',
-    cor: '#facc15',
-    badge: 'bg-amber-300 text-slate-900',
+    cor: '#CA8A04',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Recebeu material e aumentou votos, mas abaixo da média estadual',
   },
   nao_converteu: {
     label: 'Não converteu',
-    cor: '#be123c',
-    badge: 'bg-rose-700 text-white',
+    cor: '#9F1239',
+    badge: 'bg-rose-800 text-white',
     desc: 'Recebeu material, mas votos ficaram estáveis ou caíram',
   },
   sem_material: {
     label: 'Sem material',
-    cor: '#e2e8f0',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Sem envio de material atribuído ao município',
   },
 };
@@ -910,7 +910,7 @@ export function calcularAnaliseMateriais({
 /* --------------------- componentes internos auxiliares -------------------- */
 const DeltaVotosMat = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-bold ${cor}`}>
       {fmtSigned(v)}
@@ -988,7 +988,7 @@ function TabelaMat({ columns, rows, initialSort, onRowClick, pageSize = 80, empt
               <tr
                 key={r.row || r.norm || r.id || r.categoria || r.articulador || i}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={onRowClick ? 'hover:bg-pink-50/50 cursor-pointer transition-colors' : ''}
+                className={onRowClick ? 'hover:bg-amber-50/60 cursor-pointer transition-colors' : ''}
               >
                 {columns.map((c) => (
                   <td
@@ -1055,12 +1055,12 @@ function GraficoTimelineSVG({ timeline, modo = 'diario' }) {
         })}
         <line x1={padL} y1={padT + plotH} x2={w - padR} y2={padT + plotH} stroke="#64748b" strokeWidth="1.5" />
 
-        {pontos.length > 1 && <polygon points={areaPts} fill="#db2777" fillOpacity="0.10" />}
-        {pontos.length > 1 && <polyline points={polylinePts} fill="none" stroke="#db2777" strokeWidth="2.4" />}
+        {pontos.length > 1 && <polygon points={areaPts} fill="#0F766E" fillOpacity="0.12" />}
+        {pontos.length > 1 && <polyline points={polylinePts} fill="none" stroke="#0F766E" strokeWidth="2.4" />}
 
         {pontos.map((p, i) => (
           <g key={p.data}>
-            <circle cx={p.x} cy={p.y} r="3.6" fill="#0369a1" stroke="#ffffff" strokeWidth="1.2">
+            <circle cx={p.x} cy={p.y} r="3.6" fill="#CA8A04" stroke="#ffffff" strokeWidth="1.2">
               <title>{`${fmtDataBr(p.data)}\n${modo === 'acumulado' ? 'Acumulado' : 'No dia'}: ${fmtInt(p.val)} un.\nPedidos: ${p.pedidos}`}</title>
             </circle>
             {(i % passoLabel === 0 || i === pontos.length - 1) && (
@@ -1085,7 +1085,7 @@ export function MateriaisStatus({ materiais, status, erro, recarregar }) {
       </h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading'
             ? 'carregando...'
             : ok
@@ -1202,7 +1202,7 @@ export function MateriaisPerfil({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div className="bg-white border border-slate-200 p-3">
           <p className="text-[10px] font-bold uppercase text-slate-500">Material Enviado</p>
-          <p className="text-lg font-extrabold text-pink-700">{fmtInt(dados.unidEnv)} un.</p>
+          <p className="text-lg font-extrabold text-amber-800">{fmtInt(dados.unidEnv)} un.</p>
           <p className="text-[11px] text-slate-500">solicitado total: {fmtInt(dados.unidSol)} un.</p>
         </div>
         <div className="bg-white border border-slate-200 p-3">
@@ -1216,7 +1216,7 @@ export function MateriaisPerfil({
           <>
             <div className="bg-white border border-slate-200 p-3">
               <p className="text-[10px] font-bold uppercase text-slate-500">Aproveitamento ({dados.anoComp})</p>
-              <p className="text-lg font-extrabold text-sky-800">
+              <p className="text-lg font-extrabold text-teal-800">
                 {dados.unidPorVoto !== null ? `${fmtDec(dados.unidPorVoto)} un./voto` : '—'}
               </p>
               <p className="text-[11px] text-slate-500">{fmtInt(dados.vComp)} votos em {dados.anoComp}</p>
@@ -1233,7 +1233,7 @@ export function MateriaisPerfil({
           <>
             <div className="bg-white border border-slate-200 p-3">
               <p className="text-[10px] font-bold uppercase text-slate-500">Municípios Alcançados</p>
-              <p className="text-lg font-extrabold text-sky-800">{fmtInt(dados.munisQtd)}</p>
+              <p className="text-lg font-extrabold text-teal-800">{fmtInt(dados.munisQtd)}</p>
               <p className="text-[11px] text-slate-500">com destino identificado</p>
             </div>
             <div className="bg-white border border-slate-200 p-3">
@@ -1258,7 +1258,7 @@ export function MateriaisPerfil({
             {
               key: 'status', label: 'Status', align: 'center',
               render: (p) => (
-                <span className={`px-2 py-0.5 text-[10px] font-bold uppercase ${p.status === 'ENVIADO' ? 'bg-sky-700 text-white' : 'bg-amber-300 text-slate-900'}`}>
+                <span className={`px-2 py-0.5 text-[10px] font-bold uppercase ${p.status === 'ENVIADO' ? 'bg-teal-700 text-white' : 'bg-amber-300 text-slate-900'}`}>
                   {p.status}
                 </span>
               ),
@@ -1269,7 +1269,7 @@ export function MateriaisPerfil({
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); openEntityFicha('municipio', p.munNome); }}
-                  className="font-bold text-sky-800 hover:underline text-left"
+                  className="font-bold text-teal-800 hover:underline text-left"
                 >
                   {p.destino || p.munNome}
                 </button>
@@ -1277,7 +1277,7 @@ export function MateriaisPerfil({
             },
             { key: 'articulador', label: 'Articulador', align: 'left', render: (p) => <strong className="text-rose-700">{p.articulador || '—'}</strong> },
             { key: 'lideranca', label: 'Liderança / Retirante', align: 'left', render: (p) => p.lideranca || '—' },
-            { key: 'qtdEnviada', label: 'Enviado', align: 'right', render: (p) => (p.status === 'ENVIADO' ? <strong className="text-pink-700">{fmtInt(p.qtdEnviada)}</strong> : <span className="text-slate-300">0</span>) },
+            { key: 'qtdEnviada', label: 'Enviado', align: 'right', render: (p) => (p.status === 'ENVIADO' ? <strong className="text-amber-800">{fmtInt(p.qtdEnviada)}</strong> : <span className="text-slate-300">0</span>) },
             { key: 'qtdSolicitada', label: 'Solicitado', align: 'right', render: (p) => fmtInt(p.qtdSolicitada) },
             { key: 'resumoMateriais', label: 'Itens', align: 'left', nowrap: false, render: (p) => <span className="text-[11px] text-slate-600">{p.resumoMateriais}</span> },
           ]}
@@ -1413,7 +1413,7 @@ export function MateriaisView({
           <>
             <p className="text-sm text-slate-700 mb-2">Não foi possível carregar os dados de materiais.</p>
             <p className="text-xs text-rose-700 font-semibold mb-3">{erro}</p>
-            <button onClick={recarregar} className="bg-pink-600 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-pink-700">
+            <button onClick={recarregar} className="bg-teal-700 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-teal-800">
               Tentar novamente
             </button>
           </>
@@ -1546,7 +1546,7 @@ export function MateriaisView({
                   onClick={() => setFiltros({ escopo: opt.id })}
                   className={`px-2.5 py-1 text-xs font-bold transition-colors ${
                     idx > 0 ? 'border-l border-slate-300' : ''
-                  } ${filtros.escopo === opt.id ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-pink-50'}`}
+                  } ${filtros.escopo === opt.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-teal-50'}`}
                 >
                   {opt.label}
                 </button>
@@ -1565,7 +1565,7 @@ export function MateriaisView({
                   onClick={() => setFiltros({ status: opt.id })}
                   className={`px-2.5 py-1 text-xs font-bold transition-colors ${
                     idx > 0 ? 'border-l border-slate-300' : ''
-                  } ${filtros.status === opt.id ? 'bg-sky-700 text-white' : 'text-slate-700 hover:bg-sky-50'}`}
+                  } ${filtros.status === opt.id ? 'bg-amber-600 text-white' : 'text-slate-700 hover:bg-amber-50'}`}
                 >
                   {opt.label}
                 </button>
@@ -1609,7 +1609,7 @@ export function MateriaisView({
             value={filtros.busca}
             onChange={(e) => setFiltros({ busca: e.target.value })}
             placeholder="Buscar cidade, articulador, liderança, item..."
-            className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-pink-600 focus:bg-white"
+            className="px-2.5 py-1.5 bg-slate-50 border border-slate-300 focus:outline-none focus:border-teal-700 focus:bg-white"
           />
           <select
             value={filtros.articulador}
@@ -1678,21 +1678,21 @@ export function MateriaisView({
 
       {/* 5 KPIs Principais */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-        <div className="bg-white border border-slate-300 border-t-4 border-t-pink-600 p-3.5">
+        <div className="bg-white border border-slate-300 border-t-4 border-t-amber-600 p-3.5">
           <p className="text-[11px] font-bold uppercase text-slate-500">Material no Recorte</p>
-          <p className="text-2xl font-extrabold text-pink-700">{fmtInt(R.unidadesFiltro)} un.</p>
+          <p className="text-2xl font-extrabold text-amber-800">{fmtInt(R.unidadesFiltro)} un.</p>
           <p className="text-xs text-slate-600">
             {fmtInt(R.pedidos)} pedidos • {fmtDec(R.mediaDiaria)} un./dia
           </p>
         </div>
-        <div className="bg-white border border-slate-300 border-t-4 border-t-sky-600 p-3.5">
+        <div className="bg-white border border-slate-300 border-t-4 border-t-teal-700 p-3.5">
           <p className="text-[11px] font-bold uppercase text-slate-500">Cidades Alcançadas</p>
-          <p className="text-2xl font-extrabold text-sky-800">{fmtInt(R.municipiosComMaterial)} mun.</p>
+          <p className="text-2xl font-extrabold text-teal-800">{fmtInt(R.municipiosComMaterial)} mun.</p>
           <p className="text-xs text-slate-600">
             {fmtInt(dados.contagemRes.converteu)} converteram acima da média
           </p>
         </div>
-        <div className="bg-white border border-slate-300 border-t-4 border-t-slate-800 p-3.5">
+        <div className="bg-white border border-slate-300 border-t-4 border-t-teal-500 p-3.5">
           <p className="text-[11px] font-bold uppercase text-slate-500">Aproveitamento ({dados.anoComp})</p>
           <p className="text-2xl font-extrabold text-slate-900">
             {R.unidPorVotoComMat !== null ? `${fmtDec(R.unidPorVotoComMat)} un./voto` : '—'}
@@ -1703,14 +1703,14 @@ export function MateriaisView({
         </div>
         <div className="bg-white border border-slate-300 border-t-4 border-t-amber-400 p-3.5">
           <p className="text-[11px] font-bold uppercase text-slate-500">Estoque Real (19 itens)</p>
-          <p className="text-2xl font-extrabold text-amber-700">{fmtPct(R.pctAproveitamentoReal, 1)} escoado</p>
+          <p className="text-2xl font-extrabold text-amber-800">{fmtPct(R.pctAproveitamentoReal, 1)} escoado</p>
           <p className="text-xs text-slate-600">
             {fmtInt(R.totalEscoadoReal)} de {fmtInt(R.totalAdquiridoReal)} (sobra {fmtInt(R.totalDisponivelReal)})
           </p>
         </div>
-        <div className="bg-white border border-slate-300 border-t-4 border-t-rose-700 p-3.5">
+        <div className="bg-white border border-slate-300 border-t-4 border-t-teal-900 p-3.5">
           <p className="text-[11px] font-bold uppercase text-slate-500">Votos nas Cidades c/ Mat.</p>
-          <p className="text-2xl font-extrabold text-rose-700">{fmtInt(R.vCompComMat)}</p>
+          <p className="text-2xl font-extrabold text-teal-900">{fmtInt(R.vCompComMat)}</p>
           <p className="text-xs"><DeltaVotosMat v={R.deltaComMat} pct={R.deltaPctComMat} /></p>
         </div>
       </div>
@@ -1727,10 +1727,10 @@ export function MateriaisView({
             </p>
           </div>
           <div className="p-3.5 space-y-2.5 text-xs text-slate-800 flex-1">
-            <div className="p-2.5 bg-sky-50/70 border-l-4 border-sky-700 space-y-1">
+            <div className="p-2.5 bg-teal-50/70 border-l-4 border-teal-700 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold uppercase text-[11px] text-sky-900">Cidades COM vs. SEM Material</span>
-                <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-sky-700 text-white">
+                <span className="font-bold uppercase text-[11px] text-teal-900">Cidades COM vs. SEM Material</span>
+                <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-teal-700 text-white">
                   ρ = {C.rhoDelta !== null ? C.rhoDelta.toFixed(2).replace('.', ',') : '—'}
                 </span>
               </div>
@@ -1745,18 +1745,18 @@ export function MateriaisView({
               </p>
             </div>
 
-            <div className="p-2.5 bg-pink-50/60 border-l-4 border-pink-600 space-y-1">
-              <span className="font-bold uppercase text-[11px] text-pink-900 block">
+            <div className="p-2.5 bg-teal-50/40 border-l-4 border-teal-500 space-y-1">
+              <span className="font-bold uppercase text-[11px] text-teal-950 block">
                 Conversão das Cidades que Receberam Material ({fmtInt(R.municipiosComMaterial)})
               </span>
               <div className="flex flex-wrap gap-1.5 pt-0.5">
-                <span className="px-2 py-0.5 text-[11px] font-bold bg-sky-700 text-white">
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-teal-700 text-white">
                   Converteu (acima da média): {fmtInt(dados.contagemRes.converteu)}
                 </span>
-                <span className="px-2 py-0.5 text-[11px] font-bold bg-amber-300 text-slate-900">
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-amber-400 text-slate-950">
                   Cresceu (abaixo média): {fmtInt(dados.contagemRes.cresceu)}
                 </span>
-                <span className="px-2 py-0.5 text-[11px] font-bold bg-rose-700 text-white">
+                <span className="px-2 py-0.5 text-[11px] font-bold bg-rose-800 text-white">
                   Não converteu: {fmtInt(dados.contagemRes.nao_converteu)}
                 </span>
               </div>
@@ -1805,7 +1805,7 @@ export function MateriaisView({
                   ),
                 },
                 { key: 'cidades', label: 'Cidades', align: 'center', render: (g) => <strong>{fmtInt(g.cidades)}</strong> },
-                { key: 'unidades', label: 'Material', align: 'right', render: (g) => (g.unidades ? <strong className="text-pink-700">{fmtInt(g.unidades)}</strong> : <span className="text-slate-300">—</span>) },
+                { key: 'unidades', label: 'Material', align: 'right', render: (g) => (g.unidades ? <strong className="text-amber-800">{fmtInt(g.unidades)}</strong> : <span className="text-slate-300">—</span>) },
                 { key: 'vComp', label: `Votos ${dados.anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
                 { key: 'medianaDelta', label: 'Ganho Típico', align: 'right', render: (g) => <DeltaVotosMat v={g.medianaDelta !== null ? Math.round(g.medianaDelta) : null} pct={g.medianaPct} /> },
                 { key: 'pctCresceram', label: '% Cresceram', align: 'center', render: (g) => (g.pctCresceram !== null ? fmtPct(g.pctCresceram, 0) : '—') },
@@ -1833,14 +1833,14 @@ export function MateriaisView({
                 <button
                   type="button"
                   onClick={() => setModoTimeline('diario')}
-                  className={`px-2 py-0.5 text-[11px] font-bold ${modoTimeline === 'diario' ? 'bg-pink-600 text-white' : 'text-slate-700'}`}
+                  className={`px-2 py-0.5 text-[11px] font-bold ${modoTimeline === 'diario' ? 'bg-teal-700 text-white' : 'text-slate-700'}`}
                 >
                   Por dia
                 </button>
                 <button
                   type="button"
                   onClick={() => setModoTimeline('acumulado')}
-                  className={`px-2 py-0.5 text-[11px] font-bold border-l border-slate-300 ${modoTimeline === 'acumulado' ? 'bg-pink-600 text-white' : 'text-slate-700'}`}
+                  className={`px-2 py-0.5 text-[11px] font-bold border-l border-slate-300 ${modoTimeline === 'acumulado' ? 'bg-teal-700 text-white' : 'text-slate-700'}`}
                 >
                   Acumulado
                 </button>
@@ -1849,14 +1849,14 @@ export function MateriaisView({
                 <button
                   type="button"
                   onClick={() => setFiltros({ campoData: 'dataAgendada' })}
-                  className={`px-2 py-0.5 text-[11px] font-bold ${filtros.campoData === 'dataAgendada' ? 'bg-sky-700 text-white' : 'text-slate-700'}`}
+                  className={`px-2 py-0.5 text-[11px] font-bold ${filtros.campoData === 'dataAgendada' ? 'bg-amber-600 text-white' : 'text-slate-700'}`}
                 >
                   Data Agendada
                 </button>
                 <button
                   type="button"
                   onClick={() => setFiltros({ campoData: 'dataPedido' })}
-                  className={`px-2 py-0.5 text-[11px] font-bold border-l border-slate-300 ${filtros.campoData === 'dataPedido' ? 'bg-sky-700 text-white' : 'text-slate-700'}`}
+                  className={`px-2 py-0.5 text-[11px] font-bold border-l border-slate-300 ${filtros.campoData === 'dataPedido' ? 'bg-amber-600 text-white' : 'text-slate-700'}`}
                 >
                   Data Pedido
                 </button>
@@ -1883,17 +1883,17 @@ export function MateriaisView({
                   type="button"
                   onClick={() => setFiltros({ categoria: ativo ? '' : c.categoria })}
                   className={`w-full text-left p-2 border transition-colors ${
-                    ativo ? 'border-slate-900 bg-pink-50/50 ring-1 ring-pink-600' : 'border-slate-200 hover:bg-amber-50/60'
+                    ativo ? 'border-slate-900 bg-teal-50/50 ring-1 ring-teal-700' : 'border-slate-200 hover:bg-amber-50/60'
                   }`}
                 >
                   <div className="flex justify-between items-baseline gap-2">
                     <span className="font-bold text-slate-900">{c.categoria}</span>
-                    <span className="font-extrabold text-pink-700">
+                    <span className="font-extrabold text-amber-800">
                       {fmtInt(c.unidades)} <span className="font-medium text-[10px] text-slate-500">({fmtPct(share, 0)})</span>
                     </span>
                   </div>
                   <div className="h-1.5 bg-slate-200 mt-1">
-                    <div className="h-1.5 bg-sky-700" style={{ width: `${(c.unidades / maxCatUnid) * 100}%` }} />
+                    <div className="h-1.5 bg-teal-700" style={{ width: `${(c.unidades / maxCatUnid) * 100}%` }} />
                   </div>
                 </button>
               );
@@ -1917,7 +1917,7 @@ export function MateriaisView({
             key={k}
             onClick={() => setAba(k)}
             className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${
-              aba === k ? 'bg-white border-slate-300 text-pink-700' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
+              aba === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             {label}
@@ -1934,10 +1934,10 @@ export function MateriaisView({
             onRowClick={openEntityFicha ? (m) => openEntityFicha('municipio', m.nome) : undefined}
             pageSize={80}
             columns={[
-              { key: 'nome', label: 'Município', align: 'left', render: (m) => <strong className="text-sky-800 hover:underline">{m.nome}</strong> },
+              { key: 'nome', label: 'Município', align: 'left', render: (m) => <strong className="text-teal-800 hover:underline">{m.nome}</strong> },
               { key: 'regiao', label: 'Região', align: 'left', render: (m) => m.regiao || '—' },
               { key: 'pedidos', label: 'Ped.', align: 'center', render: (m) => fmtInt(m.pedidos) },
-              { key: 'unidades', label: 'Material (un.)', align: 'right', render: (m) => <strong className="text-pink-700">{fmtInt(m.unidades)}</strong> },
+              { key: 'unidades', label: 'Material (un.)', align: 'right', render: (m) => <strong className="text-amber-800">{fmtInt(m.unidades)}</strong> },
               { key: 'mobAcoes', label: 'Mobilização', align: 'center', title: 'Ações/ativações de rua registradas', render: (m) => (m.mobAcoes ? <strong className="text-teal-800">{fmtInt(m.mobAcoes)}</strong> : <span className="text-slate-300">0</span>) },
               { key: 'vBase', label: `Votos ${dados.anoBase}`, align: 'right', render: (m) => fmtInt(m.vBase) },
               { key: 'vComp', label: `Votos ${dados.anoComp}`, align: 'right', render: (m) => <strong>{fmtInt(m.vComp)}</strong> },
@@ -1961,7 +1961,7 @@ export function MateriaisView({
               { key: 'articulador', label: 'Articulador (Col B)', align: 'left', render: (a) => <strong className="text-rose-700 hover:underline">{a.articulador}</strong> },
               { key: 'pedidos', label: 'Pedidos', align: 'center', render: (a) => fmtInt(a.pedidos) },
               { key: 'enviados', label: 'Enviados / Pend.', align: 'center', render: (a) => `${a.enviados} / ${a.pendentes}` },
-              { key: 'unidades', label: 'Material (un.)', align: 'right', render: (a) => <strong className="text-pink-700">{fmtInt(a.unidades)}</strong> },
+              { key: 'unidades', label: 'Material (un.)', align: 'right', render: (a) => <strong className="text-amber-800">{fmtInt(a.unidades)}</strong> },
               { key: 'municipiosQtd', label: 'Municípios', align: 'center', render: (a) => fmtInt(a.municipiosQtd) },
               { key: 'liderancasQtd', label: 'Lideranças', align: 'center', render: (a) => fmtInt(a.liderancasQtd) },
               { key: 'vBase', label: `Votos ${dados.anoBase} (cid.)`, align: 'right', render: (a) => fmtInt(a.vBase) },
@@ -2001,11 +2001,11 @@ export function MateriaisView({
                 },
                 {
                   key: 'disponivel', label: 'Em Estoque', align: 'right',
-                  render: (e) => (e.simbolico ? <span className="text-slate-300">—</span> : <strong className="text-sky-800">{fmtInt(e.disponivel)}</strong>),
+                  render: (e) => (e.simbolico ? <span className="text-slate-300">—</span> : <strong className="text-teal-800">{fmtInt(e.disponivel)}</strong>),
                 },
                 {
                   key: 'escoadoFisico', label: 'Escoado Físico', align: 'right',
-                  render: (e) => (e.simbolico ? <span className="text-slate-300">—</span> : <strong className="text-pink-700">{fmtInt(e.escoadoFisico)}</strong>),
+                  render: (e) => (e.simbolico ? <span className="text-slate-300">—</span> : <strong className="text-amber-800">{fmtInt(e.escoadoFisico)}</strong>),
                 },
                 {
                   key: 'pctAproveitamento', label: '% Aproveit.', align: 'right',
@@ -2049,7 +2049,7 @@ export function MateriaisView({
                       title="Clique para alterar o status na planilha (exige senha)"
                       className={`px-2 py-0.5 text-[10px] font-extrabold uppercase border transition-transform hover:scale-105 ${
                         p.status === 'ENVIADO'
-                          ? 'bg-sky-700 text-white border-sky-900 hover:bg-sky-800'
+                          ? 'bg-teal-700 text-white border-teal-900 hover:bg-teal-800'
                           : 'bg-amber-300 text-slate-900 border-slate-700 hover:bg-amber-400'
                       }`}
                     >
@@ -2078,7 +2078,7 @@ export function MateriaisView({
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); openEntityFicha('municipio', p.munNome); }}
-                          className="font-bold text-sky-800 hover:underline text-left block"
+                          className="font-bold text-teal-800 hover:underline text-left block"
                         >
                           {p.munNome}
                         </button>
@@ -2092,7 +2092,7 @@ export function MateriaisView({
                   ),
                 },
                 { key: 'modoRecebimento', label: 'Modo', align: 'left', render: (p) => p.modoRecebimento || '—' },
-                { key: 'qtdEnviada', label: 'Enviado', align: 'right', render: (p) => (p.status === 'ENVIADO' ? <strong className="text-pink-700">{fmtInt(p.qtdEnviada)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'qtdEnviada', label: 'Enviado', align: 'right', render: (p) => (p.status === 'ENVIADO' ? <strong className="text-amber-800">{fmtInt(p.qtdEnviada)}</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'qtdSolicitada', label: 'Solicitado', align: 'right', render: (p) => fmtInt(p.qtdSolicitada) },
                 { key: 'resumoMateriais', label: 'Materiais', align: 'left', nowrap: false, render: (p) => <span className="text-[11px] text-slate-600">{p.resumoMateriais}</span> },
               ]}
@@ -2120,7 +2120,7 @@ export function MateriaisView({
               onChange={(e) => setModalDesbloquear((prev) => ({ ...prev, senhaInput: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && validarSenhaSessao()}
               placeholder="Senha dos Leads"
-              className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:border-sky-700"
+              className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:border-teal-700"
               autoFocus
             />
             <div className="flex justify-end gap-2">
@@ -2136,7 +2136,7 @@ export function MateriaisView({
                 type="button"
                 disabled={modalDesbloquear.validando}
                 onClick={validarSenhaSessao}
-                className="px-4 py-1.5 text-xs font-bold bg-sky-700 text-white hover:bg-sky-800 disabled:opacity-50"
+                className="px-4 py-1.5 text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-50"
               >
                 {modalDesbloquear.validando ? 'Validando...' : 'Liberar'}
               </button>
@@ -2159,7 +2159,7 @@ export function MateriaisView({
               <p className="pt-1">
                 <strong>Mudança:</strong>{' '}
                 <span className="line-through text-slate-400">{modalStatus.pedido.status}</span> →{' '}
-                <strong className={modalStatus.novoStatus === 'ENVIADO' ? 'text-sky-700' : 'text-amber-700'}>
+                <strong className={modalStatus.novoStatus === 'ENVIADO' ? 'text-teal-700' : 'text-amber-700'}>
                   {modalStatus.novoStatus}
                 </strong>
               </p>
@@ -2176,7 +2176,7 @@ export function MateriaisView({
                   onChange={(e) => setModalStatus((prev) => ({ ...prev, senhaInput: e.target.value }))}
                   onKeyDown={(e) => e.key === 'Enter' && confirmarTrocaStatus()}
                   placeholder="Digite a senha"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:border-sky-700"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 focus:outline-none focus:border-teal-700"
                   autoFocus
                 />
               </div>
@@ -2199,7 +2199,7 @@ export function MateriaisView({
                 type="button"
                 disabled={modalStatus.salvando}
                 onClick={confirmarTrocaStatus}
-                className="px-4 py-1.5 text-xs font-bold bg-pink-600 text-white hover:bg-pink-700 disabled:opacity-50"
+                className="px-4 py-1.5 text-xs font-bold bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-50"
               >
                 {modalStatus.salvando ? 'Gravando na planilha...' : `Salvar como ${modalStatus.novoStatus}`}
               </button>
