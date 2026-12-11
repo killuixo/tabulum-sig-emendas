@@ -1,7 +1,7 @@
 /* TABULUM — App Principal (Paleta Mondrian: Ciano, Mostarda e Carmesim; Roxo exclusivo PSOL) */
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  useEleitoralData, EleitoralPerfil, EleitoralStatus, VotosEvolucao, textoEvolucaoMunicipio,
+  useEleitoralData, EleitoralPerfil, EleitoralStatus,
   norm as chaveMun, tituloMunicipio,
 } from './eleitoral.jsx';
 import { useAgendaData, AgendaPerfil, AgendaStatus } from './agenda.jsx';
@@ -21,6 +21,9 @@ import {
   useFloripaData, FloripaStatus, FloripaDashboard,
 } from './MapaFloripa.jsx';
 import { TemasView } from './TemasView.jsx';
+import {
+  EmendasView, EmendasTabelaOuCards, sortEmendasList, getSituacaoClasses,
+} from './EmendasView.jsx';
 import { PlanilhaGeralView } from './PlanilhaGeralView.jsx';
 import { useTrafegoData } from './motorTrafego.js';
 import { TrafegoView, TrafegoPerfil, TrafegoStatus } from './TrafegoView.jsx';
@@ -73,7 +76,6 @@ const TableIcon = (p) => <Icon {...p} path={<><path d="M12 3v18"/><rect width="1
 const ChevronUpIcon = (p) => <Icon {...p} path={<><path d="m18 15-6-6-6 6"/></>} />;
 const ChevronDownIcon = (p) => <Icon {...p} path={<><path d="m6 9 6 6 6-6"/></>} />;
 const GridIcon = (p) => <Icon {...p} path={<><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></>} />;
-const ListIcon = (p) => <Icon {...p} path={<><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></>} />;
 const DownloadIcon = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>} />;
 const PrinterIcon = (p) => <Icon {...p} path={<><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></>} />;
 const FilterIcon = (p) => <Icon {...p} path={<><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></>} />;
@@ -282,59 +284,6 @@ function gerarDiffsLocais(antigas, novas, origem = 'Sincronização') {
   return novosLogs;
 }
 
-function sortEmendasList(list, sortConfig) {
-  if (!sortConfig || !sortConfig.key) return list;
-  const sorted = [...list];
-  sorted.sort((a, b) => {
-    const valA = a[sortConfig.key];
-    const valB = b[sortConfig.key];
-
-    if (sortConfig.key === 'TOTAL' || sortConfig.key === 'PAGO') {
-      const numA = parseCurrency(valA);
-      const numB = parseCurrency(valB);
-      return sortConfig.direction === 'asc' ? numA - numB : numB - numA;
-    }
-
-    if (sortConfig.key === 'DATA DO PAGAMENTO') {
-      const tA = parseBrDateTime(valA);
-      const tB = parseBrDateTime(valB);
-      if (!tA && tB) return 1;
-      if (tA && !tB) return -1;
-      return sortConfig.direction === 'asc' ? tA - tB : tB - tA;
-    }
-
-    if (sortConfig.key === 'ANO') {
-      const numA = parseInt(valA) || 0;
-      const numB = parseInt(valB) || 0;
-      return sortConfig.direction === 'asc' ? numA - numB : numB - numA;
-    }
-
-    if (sortConfig.key === 'NÚMERO DA EMENDA' || sortConfig.key === 'SGPe') {
-      const strA = String(valA || '').replace(/[^\d/]/g, '');
-      const strB = String(valB || '').replace(/[^\d/]/g, '');
-      const partsA = strA.split('/');
-      const partsB = strB.split('/');
-      const numA = parseInt(partsA[0]) || 0;
-      const yearA = parseInt(partsA[1]) || 0;
-      const numB = parseInt(partsB[0]) || 0;
-      const yearB = parseInt(partsB[1]) || 0;
-
-      if (yearA !== yearB) {
-        return sortConfig.direction === 'asc' ? yearA - yearB : yearB - yearA;
-      }
-      return sortConfig.direction === 'asc' ? numA - numB : numB - numA;
-    }
-
-    const strA = String(valA || '').trim();
-    const strB = String(valB || '').trim();
-    if (!strA && strB) return 1;
-    if (strA && !strB) return -1;
-
-    const cmp = strA.localeCompare(strB, 'pt-BR', { sensitivity: 'base', numeric: true });
-    return sortConfig.direction === 'asc' ? cmp : -cmp;
-  });
-  return sorted;
-}
 
 const ENTITY_TYPE_META = {
   regiao: { label: 'Região', plural: 'Regiões', field: 'REGIÃO' },
@@ -350,24 +299,6 @@ const ENTITY_TYPE_META = {
   dataPagamento: { label: 'Data de Pagamento', plural: 'Datas de Pagamento', field: 'DATA DO PAGAMENTO' },
 };
 
-const SORTABLE_EMENDAS = [
-  { key: 'NÚMERO DA EMENDA', label: 'Número' },
-  { key: 'ANO', label: 'Ano' },
-  { key: 'REGIÃO', label: 'Região' },
-  { key: 'MUNICÍPIO', label: 'Município' },
-  { key: 'MODALIDADE', label: 'Modalidade' },
-  { key: 'RAZÃO SOCIAL', label: 'Entidade' },
-  { key: 'OBJETO', label: 'Objeto' },
-  { key: 'UNIDADE ORÇAMENTÁRIA', label: 'Unidade Orçamentária' },
-  { key: 'SGPe', label: 'SGPe' },
-  { key: 'TEMA', label: 'Tema' },
-  { key: 'ARTICULADOR', label: 'Articulador' },
-  { key: 'LIDERANÇA', label: 'Liderança' },
-  { key: 'SITUAÇÃO', label: 'Situação' },
-  { key: 'TOTAL', label: 'Valor Total' },
-  { key: 'PAGO', label: 'Valor Pago' },
-  { key: 'DATA DO PAGAMENTO', label: 'Data de Pagamento' },
-];
 
 const OPCOES_MIN_DIARIAS = [
   { val: 0, label: 'Todas' },
@@ -503,8 +434,6 @@ export default function App() {
   const [selectedEntityFicha, setSelectedEntityFicha] = useState(null);
   const [entityHistory, setEntityHistory] = useState([]);
 
-  const [cardsPerPage, setCardsPerPage] = useState(50);
-  const [currentCardPage, setCurrentCardPage] = useState(1);
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
   // Estado único de filtros (Classes e Subclasses) + controles do Mapa Único
@@ -536,10 +465,6 @@ export default function App() {
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
-
-  useEffect(() => {
-    setCurrentCardPage(1);
-  }, [filtros, sortConfig, cardsPerPage]);
 
   const normalizedEmendas = useMemo(() => {
     return emendas.map((e) => ({
@@ -1049,27 +974,6 @@ export default function App() {
     document.body.removeChild(link);
   };
 
-  const getSituacaoClasses = (situacao) => {
-    const s = String(situacao || '').toLowerCase();
-    if (s === 'pago') return 'bg-teal-700 text-white border-slate-700 hover:bg-teal-800';
-    if (s.includes('parcial')) return 'bg-teal-100 text-teal-950 border-teal-700 hover:bg-teal-200';
-    if (s.includes('pagar')) return 'bg-amber-300 text-slate-900 border-slate-700 hover:bg-amber-400';
-    return 'bg-slate-100 text-slate-800 border-slate-400 hover:bg-slate-200';
-  };
-
-  const getModalidadeClasses = (modalidade) => {
-    const m = String(modalidade || '').toLowerCase();
-    if (m.includes('convênio') || m.includes('convenio') || m.includes('entidade')) {
-      return 'bg-rose-50 text-rose-800 border-rose-600/70 hover:bg-rose-100';
-    }
-    if (m.includes('transferência') || m.includes('transferencia')) {
-      return 'bg-teal-50 text-teal-800 border-teal-600/70 hover:bg-teal-100';
-    }
-    if (m.includes('execução') || m.includes('execucao') || m.includes('órgão')) {
-      return 'bg-amber-50 text-amber-900 border-amber-500/80 hover:bg-amber-100';
-    }
-    return 'bg-slate-50 text-slate-700 border-slate-300 hover:bg-slate-100';
-  };
 
   const getUpdateTypeBadge = (tipo, campo) => {
     const t = String(tipo || '').toUpperCase();
@@ -1198,388 +1102,6 @@ export default function App() {
     const atual = filtros.periodoAgenda === 'custom' ? filtros.anosAgenda : [];
     const prox = atual.includes(ano) ? atual.filter((x) => x !== ano) : [...atual, ano].sort();
     setFiltros({ periodoAgenda: 'custom', anosAgenda: prox, dataAgendaIni: '', dataAgendaFim: '' });
-  };
-
-  /* =================== tabela / cards de Emendas ========================== */
-  const renderEmendasTableOrCards = (rows, activeSortConfig, onRequestSort, activeViewMode) => {
-    const SortableHeader = ({ label, sortKey, extraClasses = '' }) => {
-      const isActive = activeSortConfig?.key === sortKey;
-      return (
-        <th
-          className={`py-2.5 text-left text-[11px] font-bold text-slate-800 uppercase cursor-pointer hover:bg-amber-300/70 transition-colors border-r border-slate-300 print:border-slate-800 select-none ${extraClasses}`}
-          onClick={() => onRequestSort(sortKey)}
-          title={`Ordenar por ${label}`}
-        >
-          <div className="flex items-center justify-between gap-1">
-            <span>{label}</span>
-            {isActive ? (
-              activeSortConfig.direction === 'asc' ? <ChevronUpIcon className="w-3.5 h-3.5 flex-shrink-0" /> : <ChevronDownIcon className="w-3.5 h-3.5 flex-shrink-0" />
-            ) : (
-              <ChevronUpIcon className="w-3.5 h-3.5 opacity-20 print:hidden flex-shrink-0" />
-            )}
-          </div>
-        </th>
-      );
-    };
-
-    if (activeViewMode === 'table') {
-      return (
-        <div className="bg-white border border-slate-300 overflow-x-auto shadow-xs print:shadow-none print:border print:overflow-visible print:w-full">
-          <table className={`${eleitoral ? 'min-w-[1350px]' : 'min-w-[1200px]'} w-full border-collapse table-fixed print:min-w-0 print:w-full`}>
-            <thead className="bg-amber-200/85 border-b border-slate-400 print:bg-amber-200">
-              <tr>
-                <SortableHeader label="Número" sortKey="NÚMERO DA EMENDA" extraClasses="w-[82px] px-2.5 print:w-[7%]" />
-                <SortableHeader label="Região" sortKey="REGIÃO" extraClasses="w-[105px] px-2.5 print:w-[8%]" />
-                <SortableHeader label="Município" sortKey="MUNICÍPIO" extraClasses="w-[125px] px-2.5 print:w-[10%]" />
-                {eleitoral && (
-                  <th
-                    className="w-[150px] px-2 py-2.5 text-left text-[11px] font-bold text-slate-800 uppercase border-r border-slate-300 print:border-slate-800 print:w-[8%]"
-                    title="Votos do mandato no município"
-                  >
-                    Votos (evolução)
-                  </th>
-                )}
-                <SortableHeader label="Modalidade" sortKey="MODALIDADE" extraClasses="w-[120px] px-2 print:w-[9%]" />
-                <SortableHeader label="Entidade" sortKey="RAZÃO SOCIAL" extraClasses="w-[155px] px-2.5 print:w-[13%]" />
-                <SortableHeader label="Objeto" sortKey="OBJETO" extraClasses="w-[34%] min-w-[300px] px-3 print:w-[21%]" />
-                <SortableHeader label="Unid. Orç." sortKey="UNIDADE ORÇAMENTÁRIA" extraClasses="w-[105px] px-2 print:w-[7%]" />
-                <SortableHeader label="Articulador" sortKey="ARTICULADOR" extraClasses="w-[95px] px-2.5 print:w-[7%]" />
-                <SortableHeader label="Situação" sortKey="SITUAÇÃO" extraClasses="w-[95px] px-2 print:w-[7%]" />
-                <SortableHeader label="Total" sortKey="TOTAL" extraClasses="w-[108px] px-2.5 print:w-[7%]" />
-                <SortableHeader label="Pago" sortKey="PAGO" extraClasses="w-[108px] px-2.5 border-r-0 print:w-[7%]" />
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-slate-200 print:text-[9px]">
-              {rows.map((emenda, idx) => (
-                <tr
-                  key={emenda['NÚMERO DA EMENDA'] || idx}
-                  onClick={() => { setSelectedEmenda(emenda); setCurrentView('detail'); }}
-                  className="hover:bg-amber-50/50 cursor-pointer transition-colors print:break-inside-avoid print:cursor-auto"
-                >
-                  <td className="px-2.5 py-2.5 text-xs print:text-[9px] font-bold text-slate-900 border-r border-slate-200 align-top whitespace-normal break-words">
-                    {emenda['NÚMERO DA EMENDA']}
-                  </td>
-                  <td
-                    onClick={(e) => emenda.REGIÃO && openEntityFicha('regiao', emenda.REGIÃO, e)}
-                    className="px-2.5 py-2.5 text-[11px] print:text-[9px] font-medium uppercase text-slate-700 hover:text-teal-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
-                  >
-                    {emenda.REGIÃO || '-'}
-                  </td>
-                  <td
-                    onClick={(e) => emenda['MUNICÍPIO'] && openEntityFicha('municipio', emenda['MUNICÍPIO'], e)}
-                    className="px-2.5 py-2.5 text-xs print:text-[9px] font-bold uppercase text-teal-700 hover:text-rose-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
-                  >
-                    {emenda['MUNICÍPIO']}
-                  </td>
-                  {eleitoral && (
-                    <td
-                      onClick={(e) => emenda['MUNICÍPIO'] && openEntityFicha('municipio', emenda['MUNICÍPIO'], e)}
-                      className="px-2 py-2.5 border-r border-slate-200 align-top cursor-pointer"
-                    >
-                      <VotosEvolucao eleitoral={eleitoral} municipio={emenda['MUNICÍPIO']} />
-                    </td>
-                  )}
-                  <td
-                    onClick={(e) => emenda.MODALIDADE && openEntityFicha('modalidade', emenda.MODALIDADE, e)}
-                    className="px-2 py-2.5 border-r border-slate-200 align-top"
-                  >
-                    <span className={`block w-full text-center border px-1.5 py-0.5 text-[10px] print:text-[8px] font-semibold uppercase whitespace-normal break-words leading-tight transition-colors ${getModalidadeClasses(emenda.MODALIDADE)}`}>
-                      {emenda.MODALIDADE || '-'}
-                    </span>
-                  </td>
-                  <td
-                    onClick={(e) => emenda['RAZÃO SOCIAL'] && openEntityFicha('entidade', emenda['RAZÃO SOCIAL'], e)}
-                    className={`px-2.5 py-2.5 text-xs print:text-[9px] font-medium border-r border-slate-200 align-top whitespace-normal break-words leading-snug ${
-                      emenda['RAZÃO SOCIAL'] ? 'text-slate-900 hover:text-rose-700 hover:underline' : 'text-slate-400'
-                    }`}
-                  >
-                    {emenda['RAZÃO SOCIAL'] || '-'}
-                  </td>
-                  <td className="px-3 py-2.5 text-xs print:text-[9px] text-slate-800 border-r border-slate-200 align-top whitespace-normal break-words leading-relaxed">
-                    {emenda.OBJETO}
-                  </td>
-                  <td
-                    onClick={(e) => emenda['UNIDADE ORÇAMENTÁRIA'] && openEntityFicha('uo', emenda['UNIDADE ORÇAMENTÁRIA'], e)}
-                    className="px-2 py-2.5 text-[11px] print:text-[9px] font-semibold uppercase text-slate-700 hover:text-teal-700 hover:underline border-r border-slate-200 align-top text-center whitespace-normal break-words leading-snug"
-                  >
-                    {emenda['UNIDADE ORÇAMENTÁRIA'] || '-'}
-                  </td>
-                  <td
-                    onClick={(e) => emenda.ARTICULADOR && openEntityFicha('articulador', emenda.ARTICULADOR, e)}
-                    className="px-2.5 py-2.5 text-xs print:text-[9px] font-semibold text-rose-700 hover:text-teal-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
-                  >
-                    {emenda.ARTICULADOR || '-'}
-                  </td>
-                  <td
-                    onClick={(e) => emenda.SITUAÇÃO && openEntityFicha('situacao', emenda.SITUAÇÃO, e)}
-                    className="px-2 py-2.5 border-r border-slate-200 align-top"
-                  >
-                    <span className={`block w-full text-center border px-1 py-0.5 text-[10px] print:text-[8px] font-semibold uppercase whitespace-normal break-words leading-tight transition-colors ${getSituacaoClasses(emenda.SITUAÇÃO)}`}>
-                      {emenda.SITUAÇÃO || 'Indefinida'}
-                    </span>
-                  </td>
-                  <td className="px-2.5 py-2.5 text-xs print:text-[9px] font-bold text-slate-900 border-r border-slate-200 align-top text-right whitespace-nowrap">
-                    {formatCurrency(parseCurrency(emenda.TOTAL))}
-                  </td>
-                  <td className="px-2.5 py-2.5 text-xs print:text-[9px] font-semibold text-teal-800 align-top text-right border-r-0 whitespace-nowrap">
-                    <div>{parseCurrency(emenda.PAGO) > 0 ? formatCurrency(parseCurrency(emenda.PAGO)) : '-'}</div>
-                    {emenda['DATA DO PAGAMENTO'] && (
-                      <div className="text-[10px] font-normal text-slate-500 mt-0.5">{emenda['DATA DO PAGAMENTO']}</div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={eleitoral ? 12 : 11} className="px-6 py-10 text-center font-medium text-slate-400 uppercase text-xs">
-                    Nenhuma emenda encontrada com os filtros atuais.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          <div className="bg-slate-50 px-4 py-2 text-xs text-slate-600 flex flex-wrap justify-between gap-2 border-t border-slate-300 print:hidden">
-            <span>Exibindo todas as <strong>{rows.length}</strong> emendas filtradas</span>
-            <span className="text-slate-500">Clique em qualquer Município, Região, Entidade ou Articulador para abrir a Ficha Completa</span>
-          </div>
-        </div>
-      );
-    }
-
-    const totalCards = rows.length;
-    const effectivePerPage = cardsPerPage === 'all' ? (totalCards || 1) : Number(cardsPerPage);
-    const totalPages = Math.max(Math.ceil(totalCards / effectivePerPage), 1);
-    const safePage = Math.min(currentCardPage, totalPages);
-    const startIndex = cardsPerPage === 'all' ? 0 : (safePage - 1) * effectivePerPage;
-    const endIndex = cardsPerPage === 'all' ? totalCards : Math.min(startIndex + effectivePerPage, totalCards);
-    const paginatedCards = rows.slice(startIndex, endIndex);
-
-    const PaginationBar = () => (
-      <div className="bg-white border border-slate-300 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 print:hidden">
-        <div>
-          Exibindo <strong>{totalCards > 0 ? startIndex + 1 : 0}–{endIndex}</strong> de <strong>{totalCards}</strong> emendas
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-slate-600">
-            <span>Por página:</span>
-            <select
-              value={cardsPerPage}
-              onChange={(e) => setCardsPerPage(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-              className="px-2 py-0.5 border border-slate-300 rounded-xs bg-slate-50 text-slate-800 font-semibold cursor-pointer"
-            >
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-              <option value="all">Todas</option>
-            </select>
-          </label>
-          {cardsPerPage !== 'all' && totalPages > 1 && (
-            <div className="flex items-center gap-1 ml-2">
-              <button
-                disabled={safePage <= 1}
-                onClick={() => { setCurrentCardPage((p) => Math.max(1, p - 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className="px-2 py-0.5 border border-slate-300 bg-slate-50 hover:bg-amber-100 disabled:opacity-40 font-medium"
-              >
-                ← Anterior
-              </button>
-              <span className="px-2 font-semibold text-slate-800">Pág. {safePage} de {totalPages}</span>
-              <button
-                disabled={safePage >= totalPages}
-                onClick={() => { setCurrentCardPage((p) => Math.min(totalPages, p + 1)); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className="px-2 py-0.5 border border-slate-300 bg-slate-50 hover:bg-amber-100 disabled:opacity-40 font-medium"
-              >
-                Próxima →
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-
-    return (
-      <div className="space-y-4">
-        <PaginationBar />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 print:grid-cols-2">
-          {paginatedCards.map((emenda, idx) => (
-            <div
-              key={emenda['NÚMERO DA EMENDA'] || idx}
-              className="border border-slate-300 bg-white shadow-xs hover:border-slate-500 transition-all flex flex-col cursor-pointer print:break-inside-avoid"
-              onClick={() => { setSelectedEmenda(emenda); setCurrentView('detail'); }}
-            >
-              <div className="bg-amber-100/90 border-b border-slate-300 px-3.5 py-2.5 flex justify-between items-center gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-900 text-sm">#{emenda['NÚMERO DA EMENDA']}</span>
-                  {emenda['UNIDADE ORÇAMENTÁRIA'] && (
-                    <button
-                      onClick={(e) => openEntityFicha('uo', emenda['UNIDADE ORÇAMENTÁRIA'], e)}
-                      className="bg-white border border-slate-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700 hover:bg-teal-700 hover:text-white"
-                    >
-                      {emenda['UNIDADE ORÇAMENTÁRIA']}
-                    </button>
-                  )}
-                </div>
-                <button
-                  onClick={(e) => emenda.SITUAÇÃO && openEntityFicha('situacao', emenda.SITUAÇÃO, e)}
-                  className={`border px-2 py-0.5 text-[10px] font-semibold uppercase ${getSituacaoClasses(emenda.SITUAÇÃO)}`}
-                >
-                  {emenda.SITUAÇÃO || 'Indefinida'}
-                </button>
-              </div>
-
-              <div className="p-4 flex-1 flex flex-col space-y-2.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <button
-                    onClick={(e) => emenda['MUNICÍPIO'] && openEntityFicha('municipio', emenda['MUNICÍPIO'], e)}
-                    className="flex items-start text-left hover:underline"
-                  >
-                    <MapPinIcon className="w-3.5 h-3.5 mr-1 mt-0.5 text-teal-700 flex-shrink-0" />
-                    <span className="text-teal-700 font-bold uppercase text-xs">{emenda['MUNICÍPIO']}</span>
-                  </button>
-                  {emenda.REGIÃO && (
-                    <button
-                      onClick={(e) => openEntityFicha('regiao', emenda.REGIÃO, e)}
-                      className="flex items-start text-left hover:underline"
-                    >
-                      <MapIcon className="w-3.5 h-3.5 mr-1 mt-0.5 text-slate-500 flex-shrink-0" />
-                      <span className="text-slate-500 font-semibold uppercase text-[11px]">{emenda.REGIÃO}</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between border-t border-b border-slate-100 py-1.5 gap-2">
-                  <span className="text-[10px] font-semibold uppercase text-slate-400">Modalidade:</span>
-                  <button
-                    onClick={(e) => emenda.MODALIDADE && openEntityFicha('modalidade', emenda.MODALIDADE, e)}
-                    className={`border px-2 py-0.5 text-[10px] font-semibold uppercase ${getModalidadeClasses(emenda.MODALIDADE)}`}
-                  >
-                    {emenda.MODALIDADE || '-'}
-                  </button>
-                </div>
-
-                {emenda['RAZÃO SOCIAL'] && (
-                  <div
-                    onClick={(e) => openEntityFicha('entidade', emenda['RAZÃO SOCIAL'], e)}
-                    className="bg-rose-50/60 border-l-2 border-rose-700 px-2.5 py-1.5 hover:bg-rose-100/70"
-                  >
-                    <p className="text-[10px] font-semibold uppercase text-rose-700">Entidade</p>
-                    <p className="text-xs font-semibold text-slate-900 hover:underline">{emenda['RAZÃO SOCIAL']}</p>
-                  </div>
-                )}
-
-                <div className="flex-1">
-                  <p className="text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Objeto</p>
-                  <p className="text-xs text-slate-800 leading-relaxed">{emenda.OBJETO}</p>
-                </div>
-              </div>
-
-              <div className="bg-slate-50/80 border-t border-slate-200 px-3.5 py-2.5 flex justify-between items-end">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Articulador</p>
-                  <button
-                    onClick={(e) => emenda.ARTICULADOR && openEntityFicha('articulador', emenda.ARTICULADOR, e)}
-                    className="text-rose-700 font-semibold text-xs uppercase hover:underline text-left"
-                  >
-                    {emenda.ARTICULADOR || '-'}
-                  </button>
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Total</p>
-                  <p className="font-bold text-slate-900 text-sm leading-none">{formatCurrency(parseCurrency(emenda.TOTAL))}</p>
-                  {parseCurrency(emenda.PAGO) > 0 && (
-                    <p className="text-[11px] font-semibold text-teal-800 mt-1">Pago: {formatCurrency(parseCurrency(emenda.PAGO))}</p>
-                  )}
-                  {emenda['DATA DO PAGAMENTO'] && (
-                    <p className="text-[10px] text-slate-500 mt-0.5">Em {emenda['DATA DO PAGAMENTO']}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        {totalCards > 0 && <PaginationBar />}
-      </div>
-    );
-  };
-
-  /* =================== tela: EMENDAS (base completa) ====================== */
-  const renderEmendasView = () => {
-    const totalPrevisto = emendasOrdenadas.reduce((s, e) => s + parseCurrency(e.TOTAL), 0);
-    const totalPago = emendasOrdenadas.reduce((s, e) => s + parseCurrency(e.PAGO), 0);
-    const rowsExport = eleitoral
-      ? emendasOrdenadas.map((e) => ({ ...e, 'EVOLUÇÃO DE VOTOS DO MUNICÍPIO': textoEvolucaoMunicipio(eleitoral, e['MUNICÍPIO']) }))
-      : emendasOrdenadas;
-
-    return (
-      <div className="max-w-[98%] xl:max-w-[1600px] mx-auto px-3 sm:px-4 py-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <div>
-            <h2 className="text-base sm:text-lg font-extrabold uppercase text-slate-900">
-              Base Completa de Emendas ({fmtInt(emendasOrdenadas.length)})
-            </h2>
-            <p className="text-xs text-slate-600">
-              Destinado: <strong>{formatCurrency(totalPrevisto)}</strong> • Pago: <strong className="text-teal-800">{formatCurrency(totalPago)}</strong>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center border border-slate-300 bg-white">
-              <select
-                value={sortConfig.key || ''}
-                onChange={(e) => setSortConfig({ key: e.target.value || null, direction: sortConfig.direction })}
-                className="px-2.5 py-1.5 text-xs text-slate-800 bg-transparent focus:outline-none cursor-pointer"
-              >
-                <option value="">Ordenar por...</option>
-                {SORTABLE_EMENDAS.map((f) => (
-                  <option key={f.key} value={f.key}>{f.label}</option>
-                ))}
-              </select>
-              {sortConfig.key && (
-                <button
-                  onClick={() => setSortConfig((prev) => ({ ...prev, direction: prev.direction === 'asc' ? 'desc' : 'asc' }))}
-                  className="px-2 py-1.5 border-l border-slate-300 bg-amber-100 hover:bg-amber-200 text-xs font-bold"
-                >
-                  {sortConfig.direction === 'asc' ? <ChevronUpIcon className="w-3.5 h-3.5" /> : <ChevronDownIcon className="w-3.5 h-3.5" />}
-                </button>
-              )}
-            </div>
-
-            <div className="flex border border-slate-300 bg-white overflow-hidden">
-              <button
-                onClick={() => setViewMode('table')}
-                className={`px-2.5 py-1.5 flex items-center text-xs font-bold border-r border-slate-300 ${
-                  viewMode === 'table' ? 'bg-slate-800 text-white' : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <ListIcon className="w-3.5 h-3.5 mr-1" /> Lista
-              </button>
-              <button
-                onClick={() => setViewMode('cards')}
-                className={`px-2.5 py-1.5 flex items-center text-xs font-bold ${
-                  viewMode === 'cards' ? 'bg-slate-800 text-white' : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <GridIcon className="w-3.5 h-3.5 mr-1" /> Cards
-              </button>
-            </div>
-
-            <button
-              onClick={() => exportRowsToCSV(rowsExport, 'tabulum_emendas_filtradas.csv')}
-              className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100 flex items-center gap-1"
-            >
-              <DownloadIcon className="w-3.5 h-3.5" /> CSV ({fmtInt(rowsExport.length)})
-            </button>
-            <button
-              onClick={() => window.print()}
-              className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white flex items-center gap-1"
-            >
-              <PrinterIcon className="w-3.5 h-3.5" /> PDF
-            </button>
-          </div>
-        </div>
-
-        {renderEmendasTableOrCards(emendasOrdenadas, sortConfig, requestSort, viewMode)}
-      </div>
-    );
   };
 
   /* =================== tela: HISTÓRICO DE ATUALIZAÇÕES ==================== */
@@ -1760,6 +1282,7 @@ export default function App() {
           return chaveMun(rPlan || e.REGIÃO) === valKey;
         }
         if (type === 'articulador') return chaveMun(e.ARTICULADOR) === valKey;
+        if (type === 'entidade') return chaveMun(e['RAZÃO SOCIAL']) === valKey;
         return String(e[meta.field] || '').trim().toLowerCase() === String(value).trim().toLowerCase();
       });
     }, [normalizedEmendas, eleitoral, type, value, meta.field]);
@@ -2093,7 +1616,17 @@ export default function App() {
           )}
         </div>
 
-        {baseEntityEmendas.length > 0 && renderEmendasTableOrCards(fichaEmendas, fichaSortConfig, requestFichaSort, viewMode)}
+        {baseEntityEmendas.length > 0 && (
+          <EmendasTabelaOuCards
+            rows={fichaEmendas}
+            sortConfig={fichaSortConfig}
+            onRequestSort={requestFichaSort}
+            viewMode={viewMode}
+            eleitoral={eleitoral}
+            openEntityFicha={openEntityFicha}
+            onSelectEmenda={(emenda) => { setSelectedEmenda(emenda); setCurrentView('detail'); }}
+          />
+        )}
       </div>
     );
   };
@@ -2987,7 +2520,20 @@ export default function App() {
             exportRows={exportRowsToCSV}
           />
         )}
-        {currentView === 'emendas' && renderEmendasView()}
+        {currentView === 'emendas' && (
+          <EmendasView
+            emendasOrdenadas={emendasOrdenadas}
+            sortConfig={sortConfig}
+            setSortConfig={setSortConfig}
+            onRequestSort={requestSort}
+            viewMode={viewMode}
+            setViewMode={setViewMode}
+            eleitoral={eleitoral}
+            openEntityFicha={openEntityFicha}
+            onSelectEmenda={(emenda) => { setSelectedEmenda(emenda); setCurrentView('detail'); }}
+            exportRows={exportRowsToCSV}
+          />
+        )}
         {currentView === 'agendas' && (
           <AgendasListaView
             dados={dadosUnificados}
