@@ -28,9 +28,9 @@ const GRUPOS_SC = [
   { id: 'estrategia', label: 'Estratégia', corBg: 'bg-amber-400 text-slate-950' },
   { id: 'eleicoes', label: 'Eleições (TSE)', corBg: 'bg-teal-800 text-white' },
   { id: 'emendas', label: 'Emendas & ROI', corBg: 'bg-rose-800 text-white' },
-  { id: 'agendas', label: 'Agendas & Diárias', corBg: 'bg-rose-700 text-white' },
+  { id: 'agendas', label: 'Agendas & Diárias', corBg: 'bg-amber-600 text-white' },
   { id: 'leads', label: 'Leads', corBg: 'bg-teal-700 text-white' },
-  { id: 'mobilizacao', label: 'Mobilização', corBg: 'bg-amber-500 text-slate-950' },
+  { id: 'mobilizacao', label: 'Mobilização', corBg: 'bg-rose-700 text-white' },
   { id: 'materiais', label: 'Materiais', corBg: 'bg-amber-300 text-slate-950' },
   { id: 'temas', label: 'Temas', corBg: 'bg-teal-900 text-amber-200' },
 ];
@@ -38,11 +38,11 @@ const GRUPOS_SC = [
 const GRUPOS_FLN = [
   { id: 'territorio', label: 'Território & Urnas', corBg: 'bg-slate-800 text-white' },
   { id: 'eleicoes', label: 'Eleições (TSE)', corBg: 'bg-teal-800 text-white' },
-  { id: 'mobilizacao', label: 'Mobilização de Rua', corBg: 'bg-rose-700 text-white' },
-  { id: 'materiais', label: 'Materiais', corBg: 'bg-amber-400 text-slate-950' },
-  { id: 'agendas', label: 'Agendas', corBg: 'bg-rose-800 text-white' },
+  { id: 'mobilizacao', label: 'Mobilização de Rua', corBg: 'bg-amber-600 text-white' },
+  { id: 'materiais', label: 'Materiais', corBg: 'bg-amber-300 text-slate-950' },
+  { id: 'agendas', label: 'Agendas', corBg: 'bg-slate-700 text-amber-200' },
   { id: 'leads', label: 'Leads', corBg: 'bg-teal-700 text-white' },
-  { id: 'emendas', label: 'Emendas', corBg: 'bg-amber-500 text-slate-950' },
+  { id: 'emendas', label: 'Emendas', corBg: 'bg-rose-800 text-white' },
 ];
 
 const TODOS_GRUPOS_SC = GRUPOS_SC.map((g) => g.id);
@@ -95,9 +95,10 @@ const DeltaCell = ({ v, pct }) => {
 const Pill = ({ label, tom = 'slate', title = '' }) => {
   const tons = {
     teal: 'bg-teal-700 text-white',
-    tealSoft: 'bg-teal-50 text-teal-900 border border-teal-300',
-    crimson: 'bg-rose-700 text-white',
-    amber: 'bg-amber-300 text-slate-950',
+    tealSoft: 'bg-teal-200 text-teal-950 border border-teal-500',
+    crimson: 'bg-rose-800 text-white',
+    crimsonSoft: 'bg-rose-200 text-rose-950 border border-rose-300',
+    amber: 'bg-amber-400 text-slate-950',
     psol: 'bg-purple-100 text-purple-900 border border-purple-400',
     slate: 'bg-slate-200 text-slate-700',
   };
@@ -109,12 +110,23 @@ const Pill = ({ label, tom = 'slate', title = '' }) => {
 };
 
 const tomConv = (chave) => {
-  const k = String(chave || '');
-  if (['converteu', 'visitado_cresceu', 'lead_cresceu', 'mob_cresceu'].includes(k)) return 'teal';
-  if (['cresceu_pouco', 'visitado_pouco', 'lead_pouco', 'mob_pouco', 'cresceu'].includes(k)) return 'amber';
-  if (['nao_converteu', 'visitado_caiu', 'lead_nao_cresceu', 'mob_caiu'].includes(k)) return 'crimson';
-  if (['organico', 'cresceu_sem_visita', 'cresceu_sem_lead', 'cresceu_sem_mob'].includes(k)) return 'tealSoft';
+  const k = String(chave || '').toLowerCase();
+  if (!k) return 'slate';
+  if (k.includes('nao_converteu') || k.includes('nao_cresceu') || k.includes('_caiu')) return 'crimson';
+  if (k === 'organico' || k.startsWith('cresceu_sem_')) return 'tealSoft';
+  if (k.includes('pouco') || k === 'cresceu') return 'amber';
+  if (k === 'converteu' || k.endsWith('_cresceu')) return 'teal';
+  if (k.startsWith('sem_')) return 'crimsonSoft';
   return 'slate';
+};
+
+const tomEvolucaoCirculo = (chave) => {
+  const k = String(chave || '').toLowerCase();
+  if (['floresceu', 'subiu_consolidacao', 'subiu_expansao', 'subiu'].includes(k)) return 'teal';
+  if (['expandiu_raizes', 'germinou', 'manteve_cresceu'].includes(k)) return 'tealSoft';
+  if (['manteve', 'estavel'].includes(k)) return 'amber';
+  if (['atencao_estagnou', 'desceu', 'manteve_caiu', 'recuou'].includes(k)) return 'crimson';
+  return 'crimsonSoft';
 };
 
 const colTxt = (key, group, label, width, opts = {}) => ({
@@ -269,7 +281,7 @@ function PlanilhaInterativa({
                         {!c.frozen && <span className="text-slate-400 group-hover:text-slate-700 text-[9px]">⋮⋮</span>}
                         <span className="truncate">{c.label}</span>
                       </span>
-                      <span className={`flex-shrink-0 ${ativo ? 'text-rose-700 font-black' : 'text-slate-400 text-[9px]'}`}>
+                      <span className={`flex-shrink-0 ${ativo ? 'text-teal-800 font-black' : 'text-slate-400 text-[9px]'}`}>
                         {ativo ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}
                       </span>
                     </div>
@@ -527,10 +539,10 @@ export function PlanilhaGeralView({
       { key: 'temDiretorioPsol', group: 'territorio', label: 'PSOL', align: 'center', width: 70, resumo: true, sortValue: (r) => (r.temDiretorioPsol ? 1 : 0), csvValue: (r) => (r.temDiretorioPsol ? 'Sim' : 'Não'), render: (r) => (r.temDiretorioPsol ? <Pill label="Sim" tom="psol" /> : <span className="text-slate-300">—</span>), renderTotal: (t) => fmtInt(t.comPsol) },
       colTxt('psolResponsavel', 'territorio', 'Resp. PSOL', 130),
 
-      { key: 'circulo', group: 'estrategia', label: `Círculo ${anoBaseSC}`, align: 'left', width: 115, sortValue: (r) => CIRCULOS_TERRITORIAIS[r.circulo]?.ordem || 0, csvValue: (r) => CIRCULOS_TERRITORIAIS[r.circulo]?.label || '', render: (r) => <Pill label={CIRCULOS_TERRITORIAIS[r.circulo]?.curto || '—'} tom={r.circulo === 'consolidacao' ? 'crimson' : r.circulo === 'expansao' ? 'amber' : 'tealSoft'} /> },
-      { key: 'circuloAtual', group: 'estrategia', label: `Círculo ${anoCompSC}`, align: 'left', width: 115, resumo: true, sortValue: (r) => CIRCULOS_TERRITORIAIS[r.circuloAtual]?.ordem || 0, csvValue: (r) => CIRCULOS_TERRITORIAIS[r.circuloAtual]?.label || '', render: (r) => <Pill label={CIRCULOS_TERRITORIAIS[r.circuloAtual]?.curto || '—'} tom={r.circuloAtual === 'consolidacao' ? 'crimson' : r.circuloAtual === 'expansao' ? 'amber' : 'tealSoft'} /> },
-      { key: 'evolucaoCirculo', group: 'estrategia', label: 'Evolução Estrat.', align: 'left', width: 142, sortValue: (r) => EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '', csvValue: (r) => EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '', render: (r) => <Pill label={EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '—'} tom={r.evolucaoCirculo === 'subiu' ? 'teal' : r.evolucaoCirculo === 'manteve_cresceu' ? 'amber' : r.evolucaoCirculo === 'desceu' || r.evolucaoCirculo === 'manteve_caiu' ? 'crimson' : 'slate'} /> },
-      { key: 'celId', group: 'estrategia', label: 'Matriz 3×3', align: 'left', width: 118, sortValue: (r) => (r.fy || 0) * 10 + (r.fx || 0), csvValue: (r) => MATRIZ_3X3[r.celId]?.titulo || '', render: (r) => (MATRIZ_3X3[r.celId] ? <Pill label={MATRIZ_3X3[r.celId].curto} tom={r.fy === 2 && r.fx === 2 ? 'crimson' : r.fy === 2 ? 'amber' : r.fx === 2 ? 'teal' : 'slate'} /> : '—') },
+      { key: 'circulo', group: 'estrategia', label: `Círculo ${anoBaseSC}`, align: 'left', width: 115, sortValue: (r) => CIRCULOS_TERRITORIAIS[r.circulo]?.ordem || 0, csvValue: (r) => CIRCULOS_TERRITORIAIS[r.circulo]?.label || '', render: (r) => <Pill label={CIRCULOS_TERRITORIAIS[r.circulo]?.curto || '—'} tom={r.circulo === 'consolidacao' ? 'teal' : r.circulo === 'expansao' ? 'amber' : 'crimsonSoft'} /> },
+      { key: 'circuloAtual', group: 'estrategia', label: `Círculo ${anoCompSC}`, align: 'left', width: 115, resumo: true, sortValue: (r) => CIRCULOS_TERRITORIAIS[r.circuloAtual]?.ordem || 0, csvValue: (r) => CIRCULOS_TERRITORIAIS[r.circuloAtual]?.label || '', render: (r) => <Pill label={CIRCULOS_TERRITORIAIS[r.circuloAtual]?.curto || '—'} tom={r.circuloAtual === 'consolidacao' ? 'teal' : r.circuloAtual === 'expansao' ? 'amber' : 'crimsonSoft'} /> },
+      { key: 'evolucaoCirculo', group: 'estrategia', label: 'Evolução Estrat.', align: 'left', width: 142, sortValue: (r) => EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '', csvValue: (r) => EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '', render: (r) => <Pill label={EVOLUCAO_CIRCULO[r.evolucaoCirculo]?.label || '—'} tom={tomEvolucaoCirculo(r.evolucaoCirculo)} /> },
+      { key: 'celId', group: 'estrategia', label: 'Matriz 3×3', align: 'left', width: 118, sortValue: (r) => (r.fy || 0) * 10 + (r.fx || 0), csvValue: (r) => MATRIZ_3X3[r.celId]?.titulo || '', render: (r) => (MATRIZ_3X3[r.celId] ? <span title={MATRIZ_3X3[r.celId].desc} style={{ background: MATRIZ_3X3[r.celId].cor, color: MATRIZ_3X3[r.celId].texto }} className="inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap border border-slate-400/50">{MATRIZ_3X3[r.celId].curto}</span> : '—') },
 
       ...eleicoesSC.map((el) => ({
         key: `v_${el.key}`, group: 'eleicoes', label: `Votos ${el.ano}`, title: el.label, align: 'right', width: 92,
@@ -547,28 +559,28 @@ export function PlanilhaGeralView({
       { key: 'deltaPct', group: 'eleicoes', label: 'Var. %', align: 'right', width: 86, resumo: true, csvValue: (r) => numCsv(r.deltaPct, 1), render: (r) => (r.deltaPct !== null ? <span className={`font-bold ${r.deltaPct > 0 ? 'text-teal-700' : r.deltaPct < 0 ? 'text-rose-700' : 'text-slate-500'}`}>{fmtSignedPct(r.deltaPct)}</span> : <span className="text-slate-300">—</span>), renderTotal: (t) => (t.deltaPct !== null ? fmtSignedPct(t.deltaPct) : '—') },
 
       colInt('emendasQtd', 'emendas', 'Emendas', 78, { align: 'center', cls: 'font-bold' }),
-      colBRL('emendas', 'emendas', 'Emendas (R$)', 120, { resumo: true, cls: 'font-bold text-rose-800' }),
+      colBRL('emendas', 'emendas', 'Emendas (R$)', 120, { resumo: true, cls: 'font-bold text-slate-900' }),
       colBRL('pago', 'emendas', 'Pago (R$)', 115, { cls: 'font-semibold text-teal-800' }),
-      colBRL('saldoEmendas', 'emendas', 'A Pagar (R$)', 112, { cls: 'text-amber-800' }),
+      colBRL('saldoEmendas', 'emendas', 'A Pagar (R$)', 112, { cls: 'font-semibold text-rose-800' }),
       colBRL('roiAtual', 'emendas', `ROI ${anoCompSC}`, 102, { full: true, cls: 'font-bold text-teal-800' }),
       colBRL('roiNovo', 'emendas', 'ROI Voto Novo', 108, { full: true }),
       colConv('resEmenda', 'emendas', 'Conv. Emendas', RESULTADOS_EMENDAS),
       colTxt('emendasArticuladores', 'emendas', 'Artic. Emendas', 128),
 
-      { key: 'diariasAgenda', group: 'agendas', label: 'Diárias', align: 'right', width: 82, resumo: true, csvValue: (r) => numCsv(r.diariasAgenda, 1), render: (r) => (r.diariasAgenda ? <strong className="text-rose-700">{fmtDec(r.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>), renderTotal: (t) => fmtDec(t.diariasAgenda) },
+      { key: 'diariasAgenda', group: 'agendas', label: 'Diárias', align: 'right', width: 82, resumo: true, csvValue: (r) => numCsv(r.diariasAgenda, 1), render: (r) => (r.diariasAgenda ? <strong className="text-amber-800">{fmtDec(r.diariasAgenda)}</strong> : <span className="text-slate-300">0</span>), renderTotal: (t) => fmtDec(t.diariasAgenda) },
       { key: 'diariasPlanilha', group: 'agendas', label: 'Diárias (Plan.)', align: 'right', width: 98, csvValue: (r) => numCsv(r.diariasPlanilha, 1), render: (r) => (r.diariasPlanilha ? fmtDec(r.diariasPlanilha) : <span className="text-slate-300">—</span>), renderTotal: (t) => fmtDec(t.diariasPlanilha) },
       colInt('agendas', 'agendas', 'Agendas', 80),
       { key: 'horas', group: 'agendas', label: 'Horas', align: 'right', width: 82, csvValue: (r) => numCsv(r.horas, 1), render: (r) => (r.horas ? fmtHoras(r.horas) : <span className="text-slate-300">—</span>), renderTotal: (t) => fmtHoras(t.horas) },
       colTxt('ultimaVisita', 'agendas', 'Última Visita', 100, { align: 'center', val: (r) => fmtDataBr(r.ultimaVisita), csvValue: (r) => fmtDataBr(r.ultimaVisita) }),
       colConv('resAgenda', 'agendas', 'Conv. Agendas', RESULTADOS_AGENDAS, 138),
-      colTxt('articuladores', 'agendas', 'Articuladores', 132, { cls: 'font-semibold text-rose-800' }),
+      colTxt('articuladores', 'agendas', 'Articuladores', 132, { cls: 'font-semibold text-slate-700' }),
 
       colInt('leads', 'leads', 'Leads', 78, { resumo: true, cls: 'font-bold text-teal-700' }),
       colTxt('leadsTopTema', 'leads', 'Tema (Leads)', 160),
       colConv('resLeads', 'leads', 'Conv. Leads', RESULTADOS_LEADS),
 
-      colInt('mobAcoes', 'mobilizacao', 'Mobilização', 94, { resumo: true, cls: 'font-bold text-rose-700' }),
-      colTxt('mobArticulador', 'mobilizacao', 'Artic. Mob.', 120, { cls: 'font-bold text-rose-800' }),
+      colInt('mobAcoes', 'mobilizacao', 'Mobilização', 94, { resumo: true, cls: 'font-bold text-amber-800' }),
+      colTxt('mobArticulador', 'mobilizacao', 'Artic. Mob.', 120, { cls: 'font-semibold text-slate-700' }),
       colTxt('mobForma', 'mobilizacao', 'Forma Presença', 150),
       colInt('mobBairrosQtd', 'mobilizacao', 'Bairros Mob.', 90, { align: 'center', zero: '—' }),
       colTxt('mobBairrosTexto', 'mobilizacao', 'Lista de Bairros', 195),
@@ -755,7 +767,7 @@ export function PlanilhaGeralView({
       { key: 'pctComp', group: 'eleicoes', label: `% Comp. ${anoCompFln}`, align: 'right', width: 94, csvValue: (r) => numCsv(r.pctComp, 1), render: (r) => (r.pctComp !== null ? fmtPct(r.pctComp, 1) : <span className="text-slate-300">—</span>), renderTotal: (t) => (t.pctComp !== null ? fmtPct(t.pctComp, 1) : '—') },
       { key: 'shareCapital', group: 'eleicoes', label: '% Capital', align: 'right', width: 86, csvValue: (r) => numCsv(r.shareCapital, 1), render: (r) => (r.shareCapital !== null ? fmtPct(r.shareCapital, 1) : <span className="text-slate-300">—</span>), renderTotal: (t) => (t.shareCapital !== null ? fmtPct(t.shareCapital, 1) : '—') },
 
-      colInt('mobilizacao', 'mobilizacao', 'Ações Rua', 90, { resumo: true, cls: 'font-bold text-rose-700' }),
+      colInt('mobilizacao', 'mobilizacao', 'Ações Rua', 90, { resumo: true, cls: 'font-bold text-amber-800' }),
       colInt('mobDias', 'mobilizacao', 'Dias Rua', 80, { align: 'center', zero: '—' }),
       colInt('mobEquipesQtd', 'mobilizacao', 'Equipes', 76, { align: 'center', zero: '—', semTotal: true }),
       colTxt('mobUltimaData', 'mobilizacao', 'Última Ação', 100, { align: 'center', val: (r) => fmtDataBr(r.mobUltimaData), csvValue: (r) => fmtDataBr(r.mobUltimaData) }),
@@ -774,7 +786,7 @@ export function PlanilhaGeralView({
       ...(nivelFloripa === 'bairro' ? [colTxt('leadsTopTema', 'leads', 'Tema (Leads)', 160)] : []),
 
       colInt('emendasQtd', 'emendas', 'Emendas', 78, { align: 'center' }),
-      colBRL('emendas', 'emendas', 'Emendas (R$)', 118, { resumo: true, cls: 'font-bold text-rose-800' }),
+      colBRL('emendas', 'emendas', 'Emendas (R$)', 118, { resumo: true, cls: 'font-bold text-slate-900' }),
       colBRL('pago', 'emendas', 'Pago (R$)', 110, { cls: 'text-teal-800' }),
       colBRL('roiAtual', 'emendas', `ROI ${anoCompFln}`, 96, { full: true }),
     ];
@@ -900,10 +912,10 @@ export function PlanilhaGeralView({
           </div>
 
           <div className="flex border-2 border-slate-900 bg-white overflow-hidden">
-            <button type="button" onClick={() => setModoDetalhe('resumo')} title="Resumo do Resumo: apenas os indicadores essenciais de cada módulo" className={`px-2.5 py-1.5 text-xs font-extrabold transition-colors ${modoDetalhe === 'resumo' ? 'bg-rose-700 text-white' : 'text-slate-700 hover:bg-rose-50'}`}>
+            <button type="button" onClick={() => setModoDetalhe('resumo')} title="Resumo do Resumo: apenas os indicadores essenciais de cada módulo" className={`px-2.5 py-1.5 text-xs font-extrabold transition-colors ${modoDetalhe === 'resumo' ? 'bg-amber-400 text-slate-950' : 'text-slate-700 hover:bg-amber-50'}`}>
               Resumo
             </button>
-            <button type="button" onClick={() => setModoDetalhe('completo')} title="Modo Completo: todas as colunas de todas as planilhas" className={`px-2.5 py-1.5 text-xs font-extrabold border-l border-slate-900 transition-colors ${modoDetalhe === 'completo' ? 'bg-rose-700 text-white' : 'text-slate-700 hover:bg-rose-50'}`}>
+            <button type="button" onClick={() => setModoDetalhe('completo')} title="Modo Completo: todas as colunas de todas as planilhas" className={`px-2.5 py-1.5 text-xs font-extrabold border-l border-slate-900 transition-colors ${modoDetalhe === 'completo' ? 'bg-amber-400 text-slate-950' : 'text-slate-700 hover:bg-amber-50'}`}>
               Completo
             </button>
           </div>
@@ -957,9 +969,9 @@ export function PlanilhaGeralView({
             <p className="text-lg font-extrabold text-amber-800">{escala === 'sc' ? `${fmtDec(T.diariasAgenda)} diárias` : `${fmtInt(T.agendas)} ag.`}</p>
             <p className="text-[11px] text-slate-600">{escala === 'sc' ? `${fmtInt(T.agendas)} agendas • ${fmtHoras(T.horas)}` : fmtHoras(T.agHoras)}</p>
           </div>
-          <div className="bg-white border border-slate-300 border-t-4 border-t-rose-800 p-3">
+          <div className="bg-white border border-slate-300 border-t-4 border-t-amber-600 p-3">
             <p className="text-[10px] font-bold uppercase text-slate-500">Mobilização</p>
-            <p className="text-lg font-extrabold text-rose-700">{fmtInt(escala === 'sc' ? T.mobAcoes : T.mobilizacao)} ações</p>
+            <p className="text-lg font-extrabold text-amber-900">{fmtInt(escala === 'sc' ? T.mobAcoes : T.mobilizacao)} ações</p>
             <p className="text-[11px] text-slate-600">{escala === 'sc' ? `${fmtInt(T.mobBairrosQtd)} bairros mapeados` : `${fmtInt(T.mobDias)} dias de rua`}</p>
           </div>
           <div className="bg-white border border-slate-300 border-t-4 border-t-amber-500 p-3">
