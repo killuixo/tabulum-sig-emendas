@@ -1,4 +1,5 @@
 import { norm } from './eleitoral.jsx';
+import { mobilizacaoParaPainel } from './motorMobilizacao.js';
 import {
   fmtInt, fmtBRL, fmtBRLCompact, fmtPct, fmtSigned, fmtSignedPct,
   parseCurrency, MATRIZ_3X3, METRICAS_ELEITORAIS,
@@ -411,34 +412,17 @@ export function calcularPainelFloripa({
     });
   }
 
-  // 1) MOBILIZAÇÃO por bairro
-  const mobMap = new Map();
-  const acoesMobFiltradas = (mobilizacao && Array.isArray(mobilizacao.acoes) ? mobilizacao.acoes : []).filter((a) => {
-    if (!f.incluirCancelados && a.cancelado) return false;
-    if (fIni && a.data && a.data < fIni) return false;
-    if (fFim && a.data && a.data > fFim) return false;
-    if (eqSet.size && !eqSet.has(a.equipe)) return false;
-    return true;
+  // 1) MOBILIZAÇÃO — calculada pelo motor único (motorMobilizacao.js), o mesmo da aba Mobilização.
+  //    Cada evento conta 1x por nível (bairro, distrito, região).
+  const mobPainel = mobilizacaoParaPainel(mobilizacao, {
+    dataIni: fIni,
+    dataFim: fFim,
+    incluirCancelados: Boolean(f.incluirCancelados),
+    equipes: eqSet.size ? eqSet : null,
+    bairrosFallback: BAIRROS_REPLAN_GEO.map((b) => ({ bairro: b.bairro, regiao: b.regiao, distrito: b.distrito })),
   });
-
-  acoesMobFiltradas.forEach((a) => {
-    (a.bairros || []).forEach((bNome) => {
-      const kb = norm(bNome);
-      if (!BAIRRO_GEO_POR_NORM.has(kb)) return;
-      let g = mobMap.get(kb);
-      if (!g) {
-        g = { qtd: 0, diasSet: new Set(), equipesSet: new Set(), ultimaData: '', lista: [] };
-        mobMap.set(kb, g);
-      }
-      g.qtd += 1;
-      if (a.data) {
-        g.diasSet.add(a.data);
-        if (!g.ultimaData || a.data > g.ultimaData) g.ultimaData = a.data;
-      }
-      if (a.equipe) g.equipesSet.add(a.equipe);
-      g.lista.push(a);
-    });
-  });
+  const mobMap = mobPainel.porBairro;
+  const acoesMobFiltradas = mobPainel.acoesFiltradas;
 
   // 2) AGENDAS em Florianópolis (com filtro opcional de ocultar ALESC/Gabinete)
   const agMap = new Map();
@@ -757,7 +741,11 @@ export function calcularPainelFloripa({
     .sort((a, b) => b.vComp - a.vComp);
 
   // 8) Resumo por Região Administrativa (5) e por Distrito (18)
-  const agregarGrupo = (chaveFn) => {
+  // Se algum filtro reduziu a lista de bairros, as ações do grupo são contadas só entre os bairros
+  // que sobraram; sem filtro, usa-se o total do motor (que inclui ações registradas só até o
+  // distrito ou a região).
+  const filtradoPorTerritorio = bairrosFiltrados.length < BAIRROS_REPLAN_GEO.length;
+  const agregarGrupo = (chaveFn, mobDoMotor) => {
     const m = new Map();
     bairrosFiltrados.forEach((b) => {
       const k = chaveFn(b);
@@ -773,6 +761,7 @@ export function calcularPainelFloripa({
           vBase: 0,
           vComp: 0,
           mobilizacao: 0,
+          idsMob: new Set(),
           agendas: 0,
           leads: 0,
           emendasQtd: 0,
@@ -787,7 +776,7 @@ export function calcularPainelFloripa({
       g.secoes += b.secoes;
       g.vBase += b.vBase;
       g.vComp += b.vComp;
-      g.mobilizacao += b.mobilizacao;
+      (b.mobLista || []).forEach((a) => g.idsMob.add(a.id));
       g.agendas += b.agendas;
       g.leads += b.leads;
       g.emendasQtd += b.emendasQtd;
@@ -795,10 +784,12 @@ export function calcularPainelFloripa({
       if (!g.topBairro || b.vComp > g.topBairro.vComp) g.topBairro = b;
     });
     return [...m.values()]
-      .map((g) => {
+      .map(({ idsMob, ...g }) => {
         const delta = g.vComp - g.vBase;
+        const doMotor = mobDoMotor.get(norm(g.nome));
         return {
           ...g,
+          mobilizacao: filtradoPorTerritorio || doMotor === undefined ? idsMob.size : doMotor,
           delta,
           deltaPct: g.vBase > 0 ? (delta / g.vBase) * 100 : null,
           shareCapital: totalFlnComp > 0 ? (g.vComp / totalFlnComp) * 100 : null,
@@ -808,8 +799,8 @@ export function calcularPainelFloripa({
       .sort((a, b) => b.vComp - a.vComp);
   };
 
-  const resumoRegioes = agregarGrupo((b) => b.regiao);
-  const resumoDistritos = agregarGrupo((b) => b.distrito);
+  const resumoRegioes = agregarGrupo((b) => b.regiao, mobPainel.porRegiao);
+  const resumoDistritos = agregarGrupo((b) => b.distrito, mobPainel.porDistrito);
 
   // 9) Insights em linguagem natural (somente bairros com urna para não distorcer correlação)
   const comUrna = bairrosFiltrados.filter((b) => b.temUrna);
@@ -910,7 +901,12 @@ export function calcularPainelFloripa({
       votosComp: vCompTot,
       deltaVotos: deltaTot,
       deltaPct: vBaseTot > 0 ? (deltaTot / vBaseTot) * 100 : null,
-      mobTotal: bairrosFiltrados.reduce((s, b) => s + b.mobilizacao, 0),
+      // Eventos distintos (cada ação conta 1x, mesmo passando por vários bairros)
+      mobTotal: filtradoPorTerritorio
+        ? new Set(bairrosFiltrados.flatMap((b) => (b.mobLista || []).map((a) => a.id))).size
+        : mobPainel.eventosDistintos,
+      // Presenças em bairros (uma ação em 3 bairros = 3 presenças)
+      mobPresencas: bairrosFiltrados.reduce((s, b) => s + b.mobilizacao, 0),
       agendasTotal: bairrosFiltrados.reduce((s, b) => s + b.agendas, 0),
       leadsTotal: bairrosFiltrados.reduce((s, b) => s + b.leads, 0),
       emendasBairro: emendasBairroTot,
