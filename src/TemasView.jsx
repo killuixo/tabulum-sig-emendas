@@ -18,11 +18,11 @@ import {
 const CartaoKpi = ({ label, value, sub, destaque = 'slate' }) => {
   const cores = {
     slate: 'text-slate-900 border-t-slate-700',
-    pink: 'text-pink-700 border-t-pink-600',
-    sky: 'text-sky-800 border-t-sky-600',
-    amber: 'text-amber-700 border-t-amber-400',
-    rose: 'text-rose-700 border-t-rose-700',
     teal: 'text-teal-800 border-t-teal-700',
+    tealLight: 'text-teal-700 border-t-teal-500',
+    amber: 'text-amber-800 border-t-amber-500',
+    amberDark: 'text-amber-900 border-t-amber-700',
+    rose: 'text-rose-800 border-t-rose-700',
   };
   const [corTexto, corBorda] = (cores[destaque] || cores.slate).split(' ');
   return (
@@ -49,7 +49,7 @@ const Bloco = ({ title, subtitle, right, children, className = '' }) => (
 
 const DeltaVotos = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-bold ${cor}`}>
       {fmtSigned(v)}
@@ -172,7 +172,7 @@ function Legenda3x3Temas({ modoInfo, metaX, faixasY, faixasX, contagemCelulas, c
         </div>
         <button
           onClick={() => setGuiaAberto((v) => !v)}
-          className="text-xs font-bold text-sky-700 underline hover:text-pink-600 whitespace-nowrap"
+          className="text-xs font-bold text-teal-800 underline hover:text-rose-700 whitespace-nowrap"
         >
           {guiaAberto ? 'Fechar guia' : 'O que cada cor diz?'}
         </button>
@@ -657,9 +657,10 @@ export function TemasView({
   const badgeRelacao = (info) => {
     if (!info) return null;
     const estilos = {
-      pink: 'bg-pink-600 text-white',
-      sky: 'bg-sky-700 text-white',
-      amber: 'bg-amber-300 text-slate-900',
+      teal: 'bg-teal-700 text-white',
+      tealLight: 'bg-teal-200 text-teal-950 border border-teal-500',
+      amber: 'bg-amber-300 text-slate-950',
+      rose: 'bg-rose-100 text-rose-900 border border-rose-300',
       slate: 'bg-slate-200 text-slate-700',
     };
     return (
@@ -729,7 +730,7 @@ export function TemasView({
                 className="hover:bg-amber-50/60 cursor-pointer transition-colors"
               >
                 <td className="py-2 px-3">
-                  <span className="font-bold text-sky-800 hover:underline block">{c.nome}</span>
+                  <span className="font-bold text-teal-800 hover:underline block">{c.nome}</span>
                   <span className="text-[10px] text-slate-500 uppercase">
                     {c.regiao || 'SC'}{c.topSubtema ? ` • ${c.topSubtema}` : ''}
                   </span>
@@ -780,7 +781,7 @@ export function TemasView({
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
             Baixar CSV
           </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             Imprimir / PDF
           </button>
           <button onClick={recarregarTudo} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
@@ -853,7 +854,7 @@ export function TemasView({
                   </div>
                   <div className="flex justify-between pt-1 border-t border-slate-100">
                     <span>Cresc. típico votos:</span>
-                    <strong className={cl.crescMedianoCom > 0 ? 'text-sky-700' : 'text-slate-600'}>
+                    <strong className={cl.crescMedianoCom > 0 ? 'text-teal-700' : 'text-slate-600'}>
                       {fmtSignedPct(cl.crescMedianoCom)}
                     </strong>
                   </div>
@@ -956,14 +957,14 @@ export function TemasView({
           <select
             value={dados.baseKey}
             onChange={(e) => setFiltros({ baseKey: e.target.value })}
-            className="px-2 py-1.5 bg-sky-50 border border-sky-300 font-semibold text-sky-950"
+            className="px-2 py-1.5 bg-teal-50 border border-teal-300 font-semibold text-teal-950"
           >
             {nomesEleicoes.map(([k, l]) => <option key={k} value={k}>De: {l}</option>)}
           </select>
           <select
             value={dados.compKey}
             onChange={(e) => setFiltros({ compKey: e.target.value })}
-            className="px-2 py-1.5 bg-sky-50 border border-sky-300 font-semibold text-sky-950"
+            className="px-2 py-1.5 bg-teal-50 border border-teal-300 font-semibold text-teal-950"
           >
             {nomesEleicoes.map(([k, l]) => <option key={k} value={k}>Para: {l}</option>)}
           </select>
@@ -1025,13 +1026,13 @@ export function TemasView({
         <CartaoKpi
           label="Leads no Tema"
           value={`${fmtInt(R.leadsQtd)} leads`}
-          destaque="sky"
+          destaque="tealLight"
           sub={`distribuídos em ${fmtInt(R.municipiosComLeads)} cidades`}
         />
         <CartaoKpi
           label={`Votos nas Cidades do Tema`}
           value={fmtInt(R.votosCompAlcance)}
-          destaque="pink"
+          destaque="teal"
           sub={`${fmtSigned(R.deltaAlcance)} (${fmtSignedPct(R.deltaPctAlcance)}) vs ${anoBase}`}
         />
       </div>
@@ -1077,8 +1078,8 @@ export function TemasView({
                     onClick={() => setMetricaX(mx.key)}
                     className={`px-2.5 py-0.5 text-xs font-semibold border ${
                       metricaX === mx.key
-                        ? 'bg-sky-700 text-white border-sky-800'
-                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                        ? 'bg-amber-600 text-white border-amber-800'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                     }`}
                   >
                     {mx.label}
@@ -1142,7 +1143,7 @@ export function TemasView({
               </div>
 
               <details className="pt-1 text-[11px] text-slate-500">
-                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-sky-800">
+                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-teal-800">
                   Ver nota técnica (correlações de Spearman e cobertura)
                 </summary>
                 <div className="mt-2 p-2.5 bg-slate-50 border border-slate-200 space-y-1">
@@ -1180,7 +1181,7 @@ export function TemasView({
             onRowClick={(c) => abrirMunicipio(c.nome)}
             pageSize={60}
             columns={[
-              { key: 'nome', label: 'Município', align: 'left', render: (c) => <strong className="text-sky-800">{c.nome}</strong> },
+              { key: 'nome', label: 'Município', align: 'left', render: (c) => <strong className="text-teal-800">{c.nome}</strong> },
               { key: 'regiao', label: 'Região', align: 'left', render: (c) => c.regiao || '—' },
               { key: 'topSubtema', label: 'Principal Subtema', align: 'left', render: (c) => c.topSubtema || '—' },
               { key: 'emendas', label: 'Emendas', align: 'right', render: (c) => (c.emendas ? fmtBRLCompact(c.emendas) : '—') },
@@ -1228,7 +1229,7 @@ export function TemasView({
           dados.destaques.baseForteSemTema,
           (c) => (
             <div>
-              <strong className="text-sky-800">{fmtInt(c.vComp)} votos</strong>
+              <strong className="text-teal-800">{fmtInt(c.vComp)} votos</strong>
               <span className="block text-[11px]"><DeltaVotos v={c.delta} pct={c.deltaPct} /></span>
             </div>
           )
@@ -1293,7 +1294,7 @@ export function TemasView({
                 {
                   key: 'subclasse', label: 'Subclasse (clique para abrir no mapa)', align: 'left', nowrap: false,
                   render: (s) => (
-                    <strong className={filtros.rotuloNorm === s.norm ? 'text-rose-700 underline' : 'text-sky-800 hover:underline'}>
+                    <strong className={filtros.rotuloNorm === s.norm ? 'text-rose-700 underline' : 'text-teal-800 hover:underline'}>
                       {s.subclasse}
                     </strong>
                   ),
@@ -1302,13 +1303,13 @@ export function TemasView({
                 { key: 'frentes', label: 'Frentes', align: 'center', title: 'Quantas frentes atuam (Emendas, Agendas, Leads)', render: (s) => `${s.frentes}/3` },
                 { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (s) => s.emendasQtd || <span className="text-slate-300">0</span> },
                 { key: 'emendasVal', label: 'Destinado', align: 'right', render: (s) => (s.emendasVal ? <strong className="text-rose-700">{fmtBRLCompact(s.emendasVal)}</strong> : <span className="text-slate-300">—</span>) },
-                { key: 'agendas', label: 'Agendas', align: 'right', render: (s) => (s.agendas ? <strong className="text-amber-700">{fmtInt(s.agendas)}</strong> : <span className="text-slate-300">0</span>) },
-                { key: 'leads', label: 'Leads', align: 'right', render: (s) => (s.leads ? <strong className="text-sky-700">{fmtInt(s.leads)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'agendas', label: 'Agendas', align: 'right', render: (s) => (s.agendas ? <strong className="text-amber-800">{fmtInt(s.agendas)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'leads', label: 'Leads', align: 'right', render: (s) => (s.leads ? <strong className="text-teal-700">{fmtInt(s.leads)}</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'vComp', label: `Votos ${anoComp} (alcance)`, align: 'right', render: (s) => (s.municipiosAlcance ? fmtInt(s.vComp) : <span className="text-slate-300">—</span>) },
                 {
                   key: 'crescMedianoCom', label: 'Cresc. típico (c/ tema)', align: 'right',
                   title: 'Crescimento percentual mediano nas cidades com atuação nesta subclasse',
-                  render: (s) => (s.crescMedianoCom !== null ? <strong className={s.crescMedianoCom > 0 ? 'text-sky-700' : 'text-rose-700'}>{fmtSignedPct(s.crescMedianoCom)}</strong> : <span className="text-slate-300">—</span>),
+                  render: (s) => (s.crescMedianoCom !== null ? <strong className={s.crescMedianoCom > 0 ? 'text-teal-700' : 'text-rose-700'}>{fmtSignedPct(s.crescMedianoCom)}</strong> : <span className="text-slate-300">—</span>),
                 },
                 { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (s) => (s.roiAtual !== null ? fmtBRL(s.roiAtual) : <span className="text-slate-300">—</span>) },
               ]}
@@ -1322,13 +1323,13 @@ export function TemasView({
               onRowClick={(c) => abrirMunicipio(c.nome)}
               pageSize={100}
               columns={[
-                { key: 'nome', label: 'Município', align: 'left', render: (c) => <strong className="text-sky-800 hover:underline">{c.nome}</strong> },
+                { key: 'nome', label: 'Município', align: 'left', render: (c) => <strong className="text-teal-800 hover:underline">{c.nome}</strong> },
                 { key: 'regiao', label: 'Região', align: 'left', render: (c) => c.regiao || '—' },
                 { key: 'topSubtema', label: 'Principal Subtema', align: 'left', render: (c) => c.topSubtema || <span className="text-slate-300">—</span> },
                 { key: 'frentes', label: 'Frentes', align: 'center', render: (c) => (c.frentes ? <strong>{c.frentes}/3</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'emendas', label: 'Emendas (R$)', align: 'right', render: (c) => (c.emendas ? <strong className="text-rose-700">{fmtBRLCompact(c.emendas)}</strong> : <span className="text-slate-300">—</span>) },
                 { key: 'agendas', label: 'Agendas', align: 'right', render: (c) => (c.agendas ? fmtInt(c.agendas) : <span className="text-slate-300">0</span>) },
-                { key: 'leads', label: 'Leads', align: 'right', render: (c) => (c.leads ? <strong className="text-sky-700">{fmtInt(c.leads)}</strong> : <span className="text-slate-300">0</span>) },
+                { key: 'leads', label: 'Leads', align: 'right', render: (c) => (c.leads ? <strong className="text-teal-700">{fmtInt(c.leads)}</strong> : <span className="text-slate-300">0</span>) },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (c) => fmtInt(c.vBase) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (c) => <strong>{fmtInt(c.vComp)}</strong> },
                 { key: 'delta', label: 'Variação', align: 'right', render: (c) => <DeltaVotos v={c.delta} pct={c.deltaPct} /> },
@@ -1344,7 +1345,7 @@ export function TemasView({
               onRowClick={(g) => g.definida && openEntityFicha && openEntityFicha('regiao', g.nome)}
               pageSize={30}
               columns={[
-                { key: 'nome', label: 'Região de SC', align: 'left', render: (g) => <strong className={g.definida ? 'text-sky-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
+                { key: 'nome', label: 'Região de SC', align: 'left', render: (g) => <strong className={g.definida ? 'text-teal-800 hover:underline' : 'text-slate-400 italic'}>{g.nome}</strong> },
                 { key: 'comTema', label: 'Cidades c/ Tema', align: 'center', render: (g) => <strong>{g.comTema} / {g.munis}</strong> },
                 { key: 'emendasQtd', label: 'Emendas', align: 'center', render: (g) => fmtInt(g.emendasQtd) },
                 { key: 'emendas', label: 'Destinado', align: 'right', render: (g) => (g.emendas ? fmtBRLCompact(g.emendas) : '—') },
@@ -1370,7 +1371,7 @@ export function TemasView({
                 {
                   key: 'MUNICÍPIO', label: 'Município', align: 'left',
                   render: (e) => e['MUNICÍPIO'] ? (
-                    <button onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(e['MUNICÍPIO']); }} className="font-bold text-sky-800 hover:underline">
+                    <button onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(e['MUNICÍPIO']); }} className="font-bold text-teal-800 hover:underline">
                       {e['MUNICÍPIO']}
                     </button>
                   ) : '—',
@@ -1405,7 +1406,7 @@ export function TemasView({
                 {
                   key: 'municipio', label: 'Município', align: 'left',
                   render: (a) => a.municipio ? (
-                    <button onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(a.municipio); }} className="font-bold text-sky-800 hover:underline">
+                    <button onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(a.municipio); }} className="font-bold text-teal-800 hover:underline">
                       {a.municipio}
                     </button>
                   ) : <span className="text-slate-300">—</span>,
@@ -1427,14 +1428,14 @@ export function TemasView({
                 {
                   key: 'municipio', label: 'Município', align: 'left',
                   render: (l) => l.municipio ? (
-                    <button onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(l.municipio); }} className="font-bold text-sky-800 hover:underline">
+                    <button onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(l.municipio); }} className="font-bold text-teal-800 hover:underline">
                       {l.municipio}
                     </button>
                   ) : <span className="text-slate-300">—</span>,
                 },
                 { key: 'bairro', label: 'Bairro', align: 'left', render: (l) => l.bairro || <span className="text-slate-300">—</span> },
                 { key: 'origem', label: 'Origem / Campanha', align: 'left', nowrap: false, render: (l) => l.origem || '—' },
-                { key: 'qtdNum', label: 'Leads', align: 'right', render: (l) => <strong className="text-sky-700">{fmtInt(l.qtdNum)}</strong> },
+                { key: 'qtdNum', label: 'Leads', align: 'right', render: (l) => <strong className="text-teal-700">{fmtInt(l.qtdNum)}</strong> },
               ]}
             />
           )}
