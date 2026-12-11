@@ -114,37 +114,37 @@ export const MODOS_MAPA_FLORIPA = [
 export const RESULTADOS_MOBILIZACAO = {
   mob_cresceu: {
     label: 'Mobilizado e cresceu',
-    cor: '#db2777',
+    cor: '#0F766E',
     texto: '#ffffff',
-    badge: 'bg-pink-600 text-white',
+    badge: 'bg-teal-700 text-white',
     desc: 'Teve mobilização de rua e os votos cresceram acima da média da capital',
   },
   mob_pouco: {
     label: 'Mobilizado, cresceu pouco',
-    cor: '#f59e0b',
+    cor: '#CA8A04',
     texto: '#0f172a',
-    badge: 'bg-amber-300 text-slate-900',
+    badge: 'bg-amber-400 text-slate-950',
     desc: 'Teve mobilização de rua; os votos cresceram, mas abaixo da média da capital',
   },
   mob_caiu: {
     label: 'Mobilizado e não cresceu',
-    cor: '#be123c',
+    cor: '#9F1239',
     texto: '#ffffff',
-    badge: 'bg-rose-700 text-white',
+    badge: 'bg-rose-800 text-white',
     desc: 'Teve mobilização de rua e os votos ficaram estáveis ou caíram',
   },
   cresceu_sem_mob: {
     label: 'Cresceu sem mobilização',
-    cor: '#0284c7',
-    texto: '#ffffff',
-    badge: 'bg-sky-600 text-white',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
     desc: 'Não teve mobilização de rua registrada, mas os votos cresceram (base espontânea)',
   },
   sem_mob_sem_cresc: {
     label: 'Sem mobilização e sem crescimento',
-    cor: '#cbd5e1',
-    texto: '#334155',
-    badge: 'bg-slate-200 text-slate-700',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Sem mobilização de rua registrada e sem crescimento de votos',
   },
 };
@@ -361,10 +361,10 @@ function descreverRelacao(rho, assunto) {
     return { nivel: 'Dados insuficientes', tom: 'slate', rho: null, frase: `Poucos bairros neste recorte para avaliar ${assunto}.` };
   }
   const a = Math.abs(rho);
-  if (rho < 0.15) return { nivel: 'Sem relação clara', tom: 'slate', rho, frase: `Neste recorte, ${assunto} ainda não mostram ligação direta com a variação de votos.` };
+  if (rho < 0.15) return { nivel: 'Sem relação clara', tom: 'rose', rho, frase: `Neste recorte, ${assunto} ainda não mostram ligação direta com a variação de votos.` };
   if (a < 0.35) return { nivel: 'Relação leve', tom: 'amber', rho, frase: `Há um sinal leve de que mais ${assunto} acompanham mais votos.` };
-  if (a < 0.55) return { nivel: 'Relação moderada', tom: 'sky', rho, frase: `Nos bairros com mais ${assunto}, os votos costumam andar junto.` };
-  return { nivel: 'Relação forte', tom: 'pink', rho, frase: `Bairros com mais ${assunto} concentram claramente os melhores resultados nas urnas.` };
+  if (a < 0.55) return { nivel: 'Relação moderada', tom: 'tealLight', rho, frase: `Nos bairros com mais ${assunto}, os votos costumam andar junto.` };
+  return { nivel: 'Relação forte', tom: 'teal', rho, frase: `Bairros com mais ${assunto} concentram claramente os melhores resultados nas urnas.` };
 }
 
 /* --------------------- motor principal de Florianópolis ------------------- */
