@@ -9,15 +9,18 @@ import {
 } from './motorUnificado.js';
 
 /* ==========================================================================
-   TABULUM — Motor de Inteligência de Tráfego Online (BN3 / Meta)
+   TABULUM — Motor de Inteligência de Tráfego Online (BN3 / Meta — 7 Abas)
    Paleta oficial: Azul Esverdeado (teal), Carmesim (rose), Amarelo (amber)
    e neutros (slate). Roxo (purple) reservado EXCLUSIVAMENTE ao PSOL.
 
-   Conecta as 4 abas da planilha TABULUM_Trafego_Online (/api/trafego):
-     1) Resumo_Periodos      (Campanha 2026, Leituras contínuas)
+   Conecta todas as 7 abas da planilha TABULUM_Trafego_Online (/api/trafego):
+     1) Resumo_Periodos      (Campanha 2026 + Leituras contínuas + Engajamento)
      2) Regioes_Envolvidos   (24 RGIs IBGE 2017 -> 295 municípios de SC)
      3) Evolucao_Publicos    (Curva histórica de Envolvidos E7D/30D/90D/180D)
-     4) Posts_Anuncios       (Posts orgânicos/impulsionados -> Temas & Cidades)
+     4) Posts_Anuncios       (Todos os posts/anúncios -> 54 regras TEMAS + Cidades/Bairros)
+     5) Demografia_Publicos  (36 recortes Idade × Gênero × Público)
+     6) Darks_Reconhecimento (Darks vs. Impulsionado, Retenção por público, Top Retenção, Reconhecimento)
+     7) Serie_Diaria         (Investimento semanal da campanha + Interações diárias com MM7d)
    ========================================================================== */
 
 export {
@@ -203,7 +206,6 @@ export const RESULTADOS_TRAFEGO = {
   },
 };
 
-// Matriz 3×3 estritamente na paleta Carmesim, Azul Esverdeado e Amarelo
 export const MATRIZ_3X3_TRAFEGO = {
   '2_2': { id: '2_2', fy: 2, fx: 2, titulo: 'Alta Cobertura + Alto Voto', curto: 'Fortaleza Digital', cor: '#9f1239', texto: '#ffffff', desc: 'Base digital forte convertendo em alta votação.' },
   '2_1': { id: '2_1', fy: 2, fx: 1, titulo: 'Alta Cobertura + Voto Médio', curto: 'Em Conversão', cor: '#e11d48', texto: '#ffffff', desc: 'Forte presença nas redes com espaço para ampliar votos.' },
@@ -222,21 +224,15 @@ export function parseNumFlex(v) {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
   const s = String(v).trim();
   if (!s || s === '-' || s === '—') return 0;
-  // Se tiver vírgula e ponto, assume formato BR (1.234,56)
   if (s.includes(',') && s.includes('.')) {
     return parseFloat(s.replace(/[R$\s.%]/g, '').replace(',', '.')) || 0;
   }
-  // Se tiver só vírgula, troca por ponto
   if (s.includes(',')) {
     return parseFloat(s.replace(/[R$\s%]/g, '').replace(',', '.')) || 0;
   }
   return parseFloat(s.replace(/[R$\s%]/g, '')) || 0;
 }
 
-/**
- * Corrige automaticamente o caso em que o Google Sheets pt-BR transforma
- * decimais como "10.5", "2.9" ou "1.2" em datas ("2026-05-10", "2026-09-02").
- */
 export function parsePctSeguro(v, envolvidosFallback = 0, eleitoradoFallback = 0) {
   if (v !== null && v !== undefined && v !== '') {
     if (typeof v === 'number' && Number.isFinite(v)) {
@@ -245,7 +241,6 @@ export function parsePctSeguro(v, envolvidosFallback = 0, eleitoradoFallback = 0
         : v;
     }
     const s = String(v).trim();
-    // Detecta data ISO gerada pelo Sheets a partir de "dia.mes" (ex: 10.5 -> 2026-05-10)
     const mIso = s.match(/^\d{4}-(\d{2})-(\d{2})$/);
     if (mIso) {
       const mes = parseInt(mIso[1], 10);
@@ -263,52 +258,134 @@ export function parsePctSeguro(v, envolvidosFallback = 0, eleitoradoFallback = 0
   return 0;
 }
 
-/* ---------------- Classificador temático/territorial de posts ------------- */
-const REGRAS_TEMA_TEXTO = [
-  { classe: 'CUIDADO COM A NATUREZA', sub: 'Emergência climática', rx: /\b(granizo|temporal|temporais|enchente|chuva|climatic|clima|alagamento|defesa civil|desastre)\b/i },
-  { classe: 'CUIDADO COM A NATUREZA', sub: 'Saneamento', rx: /\b(falta de agua|agua|esgoto|saneamento|casan|baia|bacia|rio |rios )\b/i },
-  { classe: 'CUIDADO COM A NATUREZA', sub: 'Compostagem e gestão de resíduos', rx: /\b(recicla|catador|catadoras|residuo|lixo|compostag|aterro)\b/i },
-  { classe: 'CUIDADO COM A NATUREZA', sub: 'Denúncias ambientais', rx: /\b(corte de arv|desmat|natureza|floresta|mata atlantica|ambiental|socioambiental|praia|duna|mangue|barra do sai|babitonga)\b/i },
-  { classe: 'COMIDA DE VERDADE', sub: 'Agroecologia', rx: /\b(agroecolog|organico|alimento|alimentar|horta|agricultura|pesca artesanal|engenho|farinha|comida de verdade)\b/i },
-  { classe: 'GARANTIA DE DIREITOS', sub: 'Mulheres', rx: /\b(mulher|mulheres|catarina|feminicid|delegacia|violencia contra|machismo|creche|maternidade)\b/i },
-  { classe: 'GARANTIA DE DIREITOS', sub: 'Povos indígenas', rx: /\b(xokleng|kaingang|guarani|indigena|retomada|flona|terra indigena)\b/i },
-  { classe: 'GARANTIA DE DIREITOS', sub: 'Núcleo Negro Professora Jeruse Romão', rx: /\b(negr|quilomb|cotas|racismo|afro|consciencia negra|hip hop|samba|jeruse)\b/i },
-  { classe: 'GARANTIA DE DIREITOS', sub: 'Educação básica e escolas do mar', rx: /\b(escola|escolas|aluno|alunos|professor|ufsc|udesc|universidade|educacao|creche|criancas)\b/i },
-  { classe: 'GARANTIA DE DIREITOS', sub: 'Servidores públicos', rx: /\b(14%|aposentad|servidor|servidores|servico publico|bombeir|saude publica|sus)\b/i },
-  { classe: 'GARANTIA DE DIREITOS', sub: 'Direitos humanos', rx: /\b(erika hilton|odio|direitos humanos|lgbt|trans|acessibilidade|moradia|assistencia social)\b/i },
-  { classe: 'RETOMADA ECONÔMICA SOLIDÁRIA', sub: 'Cultura', rx: /\b(teatro|cultura|arte|dazaranha|daza|moriel|musica|cinema|carnaval|patrimonio|artista)\b/i },
-  { classe: 'RETOMADA ECONÔMICA SOLIDÁRIA', sub: 'Mobilidade e cidade', rx: /\b(bicicleta|onibus|transporte|mobilidade|plano diretor|cidade|urban|moradia|itapoa)\b/i },
+/* ---------------- 54 Regras Oficiais do TEMAS.csv (por prioridade) -------- */
+const REGRAS_TEMAS_OFICIAIS_RAW = [
+  ["COMIDA DE VERDADE - Segurança alimentar e nutricional", "seguranca alimentar|funsea|nutricional|alimentos? saudaveis|abastecimento (alimentar|popular)|cozinhas? (comunitaria|solidaria)|banco de alimentos|feira da mandioca|mandioca|alimento com carinho|merenda|\\balimentar\\b|alimentacao|mesa brasil|\\bpaa\\b|\\bpnae\\b|compras publicas"],
+  ["COMIDA DE VERDADE - Agricultura urbana", "agricultura urbana|hortas? (comunitaria|urbana|escolar|escolares)|quintais? produtiv|plantando saude"],
+  ["CUIDADO COM A NATUREZA - Educação ambiental", "educacao (socio)?ambiental|escola (ambiental|do meio ambiente)|ecologia integral|meio ambiente e|jornal .*meio ambiente|socioambiental|conscientizacao ambiental|agentes? ambientais"],
+  ["CUIDADO COM A NATUREZA - Compostagem e gestão de resíduos", "residuo|compostagem|composteira|recicl|catador|coleta seletiva|\\blixo\\b|triagem|triturador|\\bfeccat\\b|economia circular|plasticos? de uso unico|compostave|praia limpa|mutiroes? .*limpeza|dia mundial da limpeza"],
+  ["COMIDA DE VERDADE - Agroecologia", "agroecolog|agroflorest|agrofloresta|bioinsumo|semente|organic|bananicultura|olericultura|horticultura|hortifruti|cultivo|agricultura familiar|agricultor|agropecuar|agroindustri|implementos? agricolas?|equipamentos? agricolas?|maquinarios? agricolas?|maquinas,? implementos|\\btratores?\\b|inspecao municipal|produtor(es)? rural|assistencia tecnica|\\bepagri\\b|\\bmpa\\b|camponesa|juventude do campo|\\bacordi\\b|ecovida"],
+  ["CUIDADO COM A NATUREZA - Agrotóxicos e transgênicos", "agrotoxic|transgenic|glifosato|\\bogm\\b|veneno"],
+  ["CUIDADO COM A NATUREZA - Agenda 21, ODS e ESG", "agenda 21|\\bods\\b|\\besg\\b|objetivos de desenvolvimento sustentavel"],
+  ["CUIDADO COM A NATUREZA - Abelhas sem ferrão", "abelha|meliponi|apicultur|\\bmel\\b"],
+  ["CUIDADO COM A NATUREZA - Permacultura e bambu", "permacultur|bambu|bioconstrucao|ecovila|\\bpdc\\b|\\bekoa\\b"],
+  ["CUIDADO COM A NATUREZA - Energias renováveis e transição energética", "energias? (renovav|limpa|solar|eolica|alternativa)|geracao de energia|fotovoltaic|\\bsolar\\b|eolic|biodigestor|biogas|transicao energetica"],
+  ["CUIDADO COM A NATUREZA - Direitos do oceano", "oceano|oceanic|educamar|baleia|toninha|cetaceo|golfinho|tartaruga|limpeza dos mares|\\bmares\\b|veleiro|embarcacao|dia nacional do mar|limpeza de praia"],
+  ["SAÚDE INTEGRAL E SISTÊMICA - PICS e hortos medicinais", "\\bpics\\b|praticas integrativas|planta(s)? medicina(l|is)|ervas? medicina(l|is)|\\bhortos?\\b|hortas? medicina(l|is)|fitoterap|acupuntura|medicina tradicional|homeopatia|\\bcpic\\b"],
+  ["SAÚDE INTEGRAL E SISTÊMICA - Cannabis medicinal", "cannabis|canabis|cannabico|maconha|\\bcbd\\b"],
+  ["SAÚDE INTEGRAL E SISTÊMICA - Bem nascer e Justiça reprodutiva", "contracepti|reprodutiv|obstetric|\\bparto\\b|gestante|gestacao|maternidade|planejamento familiar|bem nascer|aborto|parteira"],
+  ["SAÚDE INTEGRAL E SISTÊMICA - Saúde mental", "saude mental|\\bcaps\\b|psicossocial|dependencia quimica|psiquiatr|suicidio|transtorno mental|terapeutico"],
+  ["GARANTIA DE DIREITOS - Guarda-vidas", "guarda-? ?vidas|salva-? ?vidas|salvamento aquatico|afogamento"],
+  ["GARANTIA DE DIREITOS - Tarifa zero", "tarifa zero|\\btarifa\\b"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Mundo do trabalho (escala 6x1, trabalhadores por aplicativo)", "escala 6x1|6x1|trabalhadores? (por )?aplicativo|entregadores|motoboy|mundo do trabalho|direitos trabalhistas|trabalho precarizado|empregabilidade|geracao de emprego"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Cervejeiros", "cervej|microcervejaria|\\blupulo\\b"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Economia solidária", "economia solidaria|ecosol|redes? e cadeias|cadeias de producao|consumidores responsaveis|\\bccr\\b|\\bcepesi\\b|banco comunitario|moeda social|comercio justo|producao solidaria|feira solidaria|empreendimentos? solidario"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Cooperativas e associações", "cooperativ|associativismo"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Turismo de Base Comunitária", "turism|turistic|\\btbc\\b|cicloturismo|agroturismo|hospedagem|acolhida na colonia|caminhos do (grande )?oeste"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Maricultura e pesca artesanal", "maricultur|\\bpesca\\b|pescador|pescado|\\bostras?\\b|mexilhao|marisco|aquicultur|\\bpeixes?\\b|macroalga|\\balgas?\\b|tainha|colonia de pescadores|maricultor"],
+  ["GARANTIA DE DIREITOS - Povos quilombolas", "quilomb"],
+  ["GARANTIA DE DIREITOS - Povos indígenas", "indigen|\\baldeia|\\btekoa\\b|\\bkonda\\b|xokleng|kaingang|guarani|povos? originari"],
+  ["GARANTIA DE DIREITOS - Religiões de matriz africana", "matriz africana|matrizes africanas|candomble|umbanda|religioes? afro|\\bjurema\\b"],
+  ["GARANTIA DE DIREITOS - Núcleo Negro Professora Jeruse Romão", "\\bnegr[oa]s?\\b|\\bafro|raciais|racismo|jeruse|ibatan|zumbi|genealogia|consciencia negra|novembro negro|encenacao negra|\\bcotas\\b|cotas raciais"],
+  ["GARANTIA DE DIREITOS - Mulheres", "\\bmulher(es)?\\b|feminis|feminicid|violencia domestica|maria da penha|casa abrigo|tribunal popular feminista|importunacao sexual|lavadeiras?"],
+  ["GARANTIA DE DIREITOS - LGBTQIA+", "lgbt|transgener|\\btrans\\b|travesti|homofob|diversidade sexual|intersexo"],
+  ["GARANTIA DE DIREITOS - Imigrantes", "imigrante|refugiad|migrante|migracao|comunidade africana"],
+  ["GARANTIA DE DIREITOS - População em situação de rua", "situacao de rua|moradores? de rua|populacao de rua|\\bpop rua\\b|moradia primeiro|centro pop|casa de passagem"],
+  ["GARANTIA DE DIREITOS - Primeira infância", "primeira infancia|primeiros mil dias|brinquedoteca"],
+  ["GARANTIA DE DIREITOS - Juventude", "juventude|\\bjovens\\b|participacao jovem|movimento jovem|adolescente|rito de passagem|gremio estudantil|politicas? (de|para) juventude"],
+  ["GARANTIA DE DIREITOS - Sindicatos e servidores", "sindicato|servidor(es)? publico|\\bsitrampa\\b|sintufsc|sindsaude|\\bsintespe\\b|funcionalismo|sindical|aposentados|\\bcelesc\\b"],
+  ["GARANTIA DE DIREITOS - Segurança pública", "bombeiro|corpo de bombeiros|\\bcbm\\b|policia|\\bpmsc\\b|seguranca publica|viatura|\\bdrone\\b|batalhao|\\bbpma\\b|guarda municipal|delegacia|policiamento"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Cultura", "\\bcultura\\b|\\bcultural\\b|\\bculturais\\b|culturalmente|\\barte\\b|\\bartes\\b|artistic|teatro|teatral|musica|musical|\\bbanda\\b|fanfarra|orquestra|sinfonica|\\bsamba\\b|carnaval|blocos? (de rua|de carnaval|carnavalesc|afro)|\\bcirco\\b|palhaco|audiovisual|cinema|festival|documentario|\\bdanca\\b|hip-? ?hop|capoeira|\\bbois? de mamao|museu|patrimonio historico|casarao|engenho|cortejo|baile|\\blivro\\b|biblioteca|literatura|narrativa|fotografia|exposicao|\\bsarau|\\brap\\b|\\bchoro\\b|\\bshow\\b|forro|manifestacoes? culturais|\\bmemoria\\b|reggae|o coral\\b|canto coral|coral (municipal|universitari|infantil|juvenil|polifonic|acordes|da ufsc|da udesc)|podcast|bloquito|lei paulo gustavo|aldir blanc|elisabete anderle"],
+  ["GARANTIA DE DIREITOS - Esportes", "esport|\\bquadra\\b|basquet|basketball|futebol|skate|atletismo|natacao|\\bsurf|rugby|bike polo|escalada|ciclismo|atleta|campeonato|voleibol|\\bvolei\\b|handebol|\\bjudo\\b|karate|jiu-?jitsu"],
+  ["GARANTIA DE DIREITOS - Direitos humanos", "direitos humanos|\\bnudha\\b|diversidade|inclusao|acessibilidade|\\blibras\\b|pessoa(s)? com deficiencia|deficiencia|cidadania|prisional|encarcera|socioeducativ|tortura|autis|justica social"],
+  ["CUIDADO COM A NATUREZA - Emergência climática", "climatic|emergencia climatica|mudancas? climaticas?|crise climatica|gedclima|el nino|la nina|desastre|resiliencia|enchente|inundacao|aquecimento global|gestao de risco|defesa civil|eventos extremos|\\bceped\\b|cop ?\\d|escola do clima"],
+  ["GARANTIA DE DIREITOS - Educação superior e IES", "\\budesc\\b|\\bufsc\\b|\\bifsc\\b|\\bfurb\\b|\\bunesc\\b|\\bunibave\\b|universidade|ensino superior|grupo de pesquisa|\\bceart\\b|\\bfaed\\b|\\bceres\\b|\\blatec\\b|\\besag\\b|\\bmesc\\b|reitoria|\\bies\\b|centro academico|calourada|\\bdce\\b|\\bcav\\b|ciencias biologicas|\\bccb\\b"],
+  ["GARANTIA DE DIREITOS - Educação básica e escolas do mar", "escola do (rio e )?mar|escolas do mar|\\bescolas?\\b|educacao basica|educacao infantil|educacao especial|educacao popular|educacao,? relacoes|creche|\\bensino\\b|sala de aula|professores|profissionais da educacao|secretaria (municipal )?de educacao|fundo municipal de educacao|multi-?letramento|unidades? escolar|alfabetiz|letramento|\\bwaldorf\\b|\\beducacao\\b|contexto escolar|ambientes? escolares?"],
+  ["CUIDADO COM A NATUREZA - Saneamento", "saneament|esgot|cisterna|captacao|abastecimento de agua|tratamento de (agua|esgoto)|\\bfossa|sanitari|agua potavel|\\bwetland|drenagem urbana"],
+  ["CUIDADO COM A NATUREZA - Denúncias ambientais", "denuncia.* ambiental|crime ambiental|poluicao|monitoramento (participativo )?d|balneabilidade|dano ambiental|contaminacao|guardioes das aguas|microrganismo|hidro-?dinamic"],
+  ["CUIDADO COM A NATUREZA - Soluções baseadas na natureza", "solucoes baseadas|viveiro|\\bmudas?\\b|nascente|ecossistemic|restauracao (ecologica|florestal|de areas|de ecossistemas)|reflorest|biorremedia|reintroducao|bugio|\\bfauna|biodiversidade|germoplasma|mata atlantica|mangueza(l|is)|\\bmangue\\b|corredor ecologico|\\bfloresta|arborizacao urbana|araucaria|restinga"],
+  ["CUIDADO COM A NATUREZA - Unidades de Conservação", "unidades? de conservacao|\\bucs?\\b|\\bapa\\b|parque (natural|estadual|municipal|nacional|ecologico|das dunas)|reserva (biologica|extrativista|particular)|refugio de vida|estacao ecologica|patrimonio ambiental|conservacao|preservacao|caminho das tropas|\\bquiriri\\b"],
+  ["CUIDADO COM A NATUREZA - Proteção e bem-estar animal", "animal|animais|castracao|zoonose|veterinari|\\bpet\\b|bem-? ?estar animal|reabilitacao cao|abrigo animal|\\bcao\\b|\\bcachorro"],
+  ["CUIDADO COM A NATUREZA - Denúncias de infraestrutura", "denuncia.* infraestrutura|obra irregular"],
+  ["GARANTIA DE DIREITOS - Mobilidade urbana", "mobilidade|pavimenta|asfalt|rodovia|rodoviaria|\\bonibus\\b|ciclovia|ciclofaixa|ciclomobilidade|bicicleta|calcada|transporte (publico|coletivo)|terminal (urbano|de onibus)|\\bpedal|sem carro|ciclista|\\bsc[-_ ]?\\d{3}\\b"],
+  ["GARANTIA DE DIREITOS - Moradia digna", "moradia|habitac|habitacional|casas? populares?|regularizacao fundiaria|\\breurb\\b|conjunto habitacional|aluguel social|\\bocupacoes?\\b|assentamento|\\bmtst\\b|\\bmab\\b|atingid[oa]s? por barragens"],
+  ["GARANTIA DE DIREITOS - Assistência social", "assistencia social|\\bcras\\b|\\bcreas\\b|projeto social|vulnerabilidade|cesta basica|acolhimento|casa lar|lar de idosos|\\bidosos?\\b|socioassistencial|centro de convivencia|familias atipicas|\\bong\\b|instituto humanitario"],
+  ["GARANTIA DE DIREITOS - Equipamentos públicos de saúde", "hospital|\\bubs\\b|unidade basica|unidade de saude|centro de saude|\\bsaude\\b|ambulancia|atencao (basica|primaria)|media complexidade|\\bsus\\b|clinica|farmacia|exames|consultas|ambulatorial|pronto atendimento|\\bupa\\b|medicina de familia|\\bsisan\\b|fiocruz"],
+  ["GARANTIA DE DIREITOS - Infraestrutura", "infraestrutura|terraplen|terraplan|drenagem|ponte d[aoe]|\\bpontes\\b|passarela|bueiro|iluminacao|\\bobras?\\b|reforma|construcao|revitalizacao|saneamento basico|\\bpista\\b"],
+  ["RETOMADA ECONÔMICA SOLIDÁRIA - Economia criativa, startups, empreendedorismo e tecnologia", "economia criativa|startup|empreendedor|incubadora|\\bhub\\b|tecnologia|inovacao|software|aplicativo|maker|costura|artesanato|negocios de impacto|terceiro setor|ambulantes|\\bacate\\b"],
+  ["CUIDADO COM A NATUREZA - Geral", "comissao de meio ambiente|meio ambiente|socioambiental|\\bambiental\\b|sustentabilidade|mes do ambiente|dia da natureza"],
+];
+
+const REGRAS_TEMAS_OFICIAIS = REGRAS_TEMAS_OFICIAIS_RAW
+  .map(([rotulo, pattern]) => {
+    try {
+      return { rotulo, rx: new RegExp(pattern, 'i') };
+    } catch (e) {
+      return null;
+    }
+  })
+  .filter(Boolean);
+
+const REGRAS_FALLBACK_POST = [
+  { rotulo: 'GARANTIA DE DIREITOS - Mulheres', rx: /\b(catarina|mulher|mulheres|delegacia|feminicid|tania ramos|alexandra alencar)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Direitos humanos', rx: /\b(erika hilton|odio|direitos humanos|lgbt)\b/i },
+  { rotulo: 'RETOMADA ECONÔMICA SOLIDÁRIA - Cultura', rx: /\b(teatro|dazaranha|daza|moriel|samba|hip hop|cultura|arte|engenho|farinha|patrimonio)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Sindicatos e servidores', rx: /\b(14%|aposentad|servidor|servidores|servico publico|bombeiro|hora do perigo)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Povos indígenas', rx: /\b(xokleng|kaingang|guarani|indigena|retomada|jug og)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Núcleo Negro Professora Jeruse Romão', rx: /\b(cotas|negritude|povo negro|afro|quilombo|consciencia negra|jeruse)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Educação básica e escolas do mar', rx: /\b(escola|escolas|ufsc|udesc|criancas|alunos|educacao)\b/i },
+  { rotulo: 'CUIDADO COM A NATUREZA - Emergência climática', rx: /\b(granizo|chuva|temporal|temporais|clima|enchente)\b/i },
+  { rotulo: 'CUIDADO COM A NATUREZA - Compostagem e gestão de resíduos', rx: /\b(recicla|catadora|catadoras|residuo|lixo)\b/i },
+  { rotulo: 'CUIDADO COM A NATUREZA - Saneamento', rx: /\b(falta de agua|agua|saneamento|esgoto)\b/i },
+  { rotulo: 'CUIDADO COM A NATUREZA - Geral', rx: /\b(natureza|corte de|barra do sai|babitonga|marina silva|floresta|sumidouro)\b/i },
+  { rotulo: 'COMIDA DE VERDADE - Segurança alimentar e nutricional', rx: /\b(alimentar|alimento|agroecolog)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Mobilidade urbana', rx: /\b(bicicleta|plano diretor|cidade|itapoa|quem vive a cidade)\b/i },
+  { rotulo: 'GARANTIA DE DIREITOS - Assistência social', rx: /\b(recursos federais|assistencia)\b/i },
 ];
 
 export function classificarTemaPost(temaManual, legenda) {
   if (temaManual && String(temaManual).trim()) {
     const t = resolverTema(temaManual);
-    if (t) return { classe: t.classeCurto, classeId: t.classeId, subclasse: t.subclasse, origem: 'manual' };
+    if (t) return { classe: t.classeCurto, classeId: t.classeId, subclasse: t.subclasse, rotulo: t.rotulo, origem: 'manual' };
   }
   const limpo = String(legenda || '')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-  for (const r of REGRAS_TEMA_TEXTO) {
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  for (const r of REGRAS_TEMAS_OFICIAIS) {
     if (r.rx.test(limpo)) {
-      const t = resolverTema(`${r.classe} - ${r.sub}`);
-      if (t) return { classe: t.classeCurto, classeId: t.classeId, subclasse: t.subclasse, origem: 'automatico' };
+      const t = resolverTema(r.rotulo);
+      if (t) return { classe: t.classeCurto, classeId: t.classeId, subclasse: t.subclasse, rotulo: t.rotulo, origem: 'temas_oficial' };
     }
   }
-  return { classe: 'Mandato & Campanha', classeId: 'mandato_campanha', subclasse: 'Campanha / Institucional', origem: 'padrao' };
+  for (const r of REGRAS_FALLBACK_POST) {
+    if (r.rx.test(limpo)) {
+      const t = resolverTema(r.rotulo);
+      if (t) return { classe: t.classeCurto, classeId: t.classeId, subclasse: t.subclasse, rotulo: t.rotulo, origem: 'automatico' };
+    }
+  }
+  return {
+    classe: 'Mandato & Campanha',
+    classeId: 'mandato_campanha',
+    subclasse: 'Institucional / Campanha',
+    rotulo: 'Mandato & Campanha - Institucional',
+    origem: 'padrao',
+  };
 }
 
 const ALIASES_CIDADE_POST = [
-  { rx: /\b(floripa|florianopolis)\b/i, cidade: 'Florianópolis' },
+  { rx: /\b(balneario camboriu)\b/i, cidade: 'Balneário Camboriú' },
+  { rx: /\b(floripa|florianopolis|ufsc)\b/i, cidade: 'Florianópolis' },
   { rx: /\b(joinville)\b/i, cidade: 'Joinville' },
   { rx: /\b(jaragua do sul)\b/i, cidade: 'Jaraguá do Sul' },
-  { rx: /\b(balneario camboriu)\b/i, cidade: 'Balneário Camboriú' },
   { rx: /\b(itajai)\b/i, cidade: 'Itajaí' },
   { rx: /\b(blumenau)\b/i, cidade: 'Blumenau' },
   { rx: /\b(criciuma)\b/i, cidade: 'Criciúma' },
   { rx: /\b(chapeco)\b/i, cidade: 'Chapecó' },
   { rx: /\b(lages)\b/i, cidade: 'Lages' },
   { rx: /\b(tubarao)\b/i, cidade: 'Tubarão' },
-  { rx: /\b(itapoa|barra do sai|babitonga)\b/i, cidade: 'Itapoá' },
+  { rx: /\b(itapoa|barra do sai|babitonga|praia do sumidouro)\b/i, cidade: 'Itapoá' },
   { rx: /\b(ibirama|jug og)\b/i, cidade: 'Ibirama' },
   { rx: /\b(garopaba)\b/i, cidade: 'Garopaba' },
   { rx: /\b(imbituba)\b/i, cidade: 'Imbituba' },
@@ -317,19 +394,67 @@ const ALIASES_CIDADE_POST = [
   { rx: /\b(brusque)\b/i, cidade: 'Brusque' },
 ];
 
-export function detectarCidadePost(municipioManual, legenda) {
+const BAIRROS_FLORIPA_SEGUROS = [
+  'Trindade', 'Campeche', 'Lagoa da Conceição', 'Ingleses', 'Canasvieiras',
+  'Coqueiros', 'Estreito', 'Itacorubi', 'Santa Mônica', 'Córrego Grande', 'Pantanal',
+  'Saco dos Limões', 'Carvoeira', 'Agronômica', 'João Paulo', 'Monte Verde', 'Saco Grande',
+  'Santo Antônio de Lisboa', 'Cacupé', 'Sambaqui', 'Barra da Lagoa', 'Rio Tavares',
+  'Ribeirão da Ilha', 'Pântano do Sul', 'Tapera', 'Carianos', 'Costeira',
+  'Capoeiras', 'Abraão', 'Itaguaçu', 'Bom Abrigo', 'Coloninha',
+  'Jardim Atlântico', 'Monte Cristo', 'Ratones', 'Vargem Grande', 'Vargem Pequena',
+  'Rio Vermelho', 'Santinho', 'Jurerê', 'Cachoeira do Bom Jesus', 'Ponta das Canas',
+  'Lagoinha',
+];
+
+export function detectarCidadePost(municipioManual, legenda, bairroManual = '') {
+  const limpo = String(legenda || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let cidade = 'Estadual (SC)';
+  let normCidade = '';
+  let rgi = '';
+  let ehEstadual = true;
+
   const m = String(municipioManual || '').trim();
   if (m && norm(m) !== 'ESTADUAL') {
-    const canon = MUNICIPIO_NOME_POR_NORM.get(norm(m)) || m;
-    return { cidade: canon, normCidade: norm(canon), rgi: obterRgiMunicipio(canon), ehEstadual: false };
-  }
-  const limpo = String(legenda || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const a of ALIASES_CIDADE_POST) {
-    if (a.rx.test(limpo)) {
-      return { cidade: a.cidade, normCidade: norm(a.cidade), rgi: obterRgiMunicipio(a.cidade), ehEstadual: false };
+    cidade = MUNICIPIO_NOME_POR_NORM.get(norm(m)) || m;
+    normCidade = norm(cidade);
+    rgi = obterRgiMunicipio(cidade);
+    ehEstadual = false;
+  } else {
+    for (const a of ALIASES_CIDADE_POST) {
+      if (a.rx.test(limpo)) {
+        cidade = a.cidade;
+        normCidade = norm(cidade);
+        rgi = obterRgiMunicipio(cidade);
+        ehEstadual = false;
+        break;
+      }
     }
   }
-  return { cidade: 'Estadual (SC)', normCidade: '', rgi: '', ehEstadual: true };
+
+  let bairroFloripa = String(bairroManual || '').trim();
+  if (!bairroFloripa && (normCidade === 'FLORIANOPOLIS' || ehEstadual)) {
+    if (/\bufsc\b/i.test(limpo)) {
+      bairroFloripa = 'Trindade';
+      cidade = 'Florianópolis';
+      normCidade = 'FLORIANOPOLIS';
+      rgi = 'Florianópolis';
+      ehEstadual = false;
+    } else {
+      for (const b of BAIRROS_FLORIPA_SEGUROS) {
+        const bn = b.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        if (new RegExp(`\\b${bn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(limpo)) {
+          bairroFloripa = b;
+          cidade = 'Florianópolis';
+          normCidade = 'FLORIANOPOLIS';
+          rgi = 'Florianópolis';
+          ehEstadual = false;
+          break;
+        }
+      }
+    }
+  }
+
+  return { cidade, normCidade, rgi, ehEstadual, bairroFloripa };
 }
 
 /* ---------------- Estatísticas auxiliares (Mediana & Spearman) ------------ */
@@ -385,7 +510,15 @@ function quantilPositivo(valores, q) {
   return pos[posIdx];
 }
 
-/* ---------------- Normalizador do payload /api/trafego -------------------- */
+function diffDiasIso(isoA, isoB) {
+  if (!isoA || !isoB) return 999;
+  const a = Date.parse(`${String(isoA).slice(0, 10)}T12:00:00Z`);
+  const b = Date.parse(`${String(isoB).slice(0, 10)}T12:00:00Z`);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 999;
+  return Math.round((a - b) / 86400000);
+}
+
+/* ---------------- Normalizador do payload /api/trafego (7 abas) ----------- */
 export function normalizarPayloadTrafego(payload) {
   if (!payload || payload.ok === false) return null;
 
@@ -397,18 +530,56 @@ export function normalizarPayloadTrafego(payload) {
     const intTotal = parseNumFlex(p.Int_Total);
     const intOrg = parseNumFlex(p.Int_Organica);
     const intPaga = parseNumFlex(p.Int_Paga);
+
+    const reacoesTotal = parseNumFlex(p.Reacoes_Total);
+    const reacoesPagas = parseNumFlex(p.Reacoes_Pagas);
+    const comentariosTotal = parseNumFlex(p.Comentarios_Total);
+    const comentariosPagos = parseNumFlex(p.Comentarios_Pagos);
+    const compartilhamentosTotal = parseNumFlex(p.Compartilhamentos_Total);
+    const compartilhamentosPagos = parseNumFlex(p.Compartilhamentos_Pagos);
+    const salvamentosTotal = parseNumFlex(p.Salvamentos_Total);
+    const salvamentosPagos = parseNumFlex(p.Salvamentos_Pagos);
+
     const invEnv = parseNumFlex(p.Inv_Envolvidos);
     const intEnv = parseNumFlex(p.Int_Envolvidos);
+    const vizEnv = parseNumFlex(p.Viz_Envolvidos);
     const invNovos = parseNumFlex(p.Inv_Novos_Publicos);
     const intNovos = parseNumFlex(p.Int_Novos_Publicos);
+    const vizNovos = parseNumFlex(p.Viz_Novos_Publicos);
     const invAberto = parseNumFlex(p.Inv_Aberto);
     const intAberto = parseNumFlex(p.Int_Aberto);
+    const vizAberto = parseNumFlex(p.Viz_Aberto);
+
     const invDarks = parseNumFlex(p.Inv_Darks);
     const intDarks = parseNumFlex(p.Int_Darks);
+    const impDarks = parseNumFlex(p.Imp_Darks);
+    const invRec = parseNumFlex(p.Inv_Reconhecimento);
+    const impRec = parseNumFlex(p.Imp_Reconhecimento);
+    const reprRec = parseNumFlex(p.Repr_Reconhecimento);
+
     const ret25 = parseNumFlex(p.Retencao_25);
     const ret50 = parseNumFlex(p.Retencao_50);
     const ret75 = parseNumFlex(p.Retencao_75);
     const ret100 = parseNumFlex(p.Retencao_100);
+
+    const mkTipoEng = (id, label, total, pago, peso) => {
+      const org = Math.max(0, total - pago);
+      return {
+        id, label, total, org, pago, peso,
+        pctPago: total > 0 ? (pago / total) * 100 : 0,
+        pctOrg: total > 0 ? (org / total) * 100 : 0,
+        shareTotal: intTotal > 0 ? (total / intTotal) * 100 : 0,
+      };
+    };
+
+    const tiposEngajamento = [
+      mkTipoEng('reacoes', 'Reações / Curtidas', reacoesTotal, reacoesPagas, 'Sinal rápido'),
+      mkTipoEng('comentarios', 'Comentários', comentariosTotal, comentariosPagos, 'Conversa / Debate'),
+      mkTipoEng('compartilhamentos', 'Compartilhamentos', compartilhamentosTotal, compartilhamentosPagos, 'Propagação orgânica'),
+      mkTipoEng('salvamentos', 'Salvamentos', salvamentosTotal, salvamentosPagos, 'Alto interesse'),
+    ];
+
+    const engajamentoProfundo = comentariosTotal + compartilhamentosTotal + salvamentosTotal;
 
     return {
       id: String(p.Periodo_ID || '').trim() || `p_${Math.random().toString(36).slice(2, 6)}`,
@@ -425,23 +596,41 @@ export function normalizarPayloadTrafego(payload) {
       cpm: vizPaga > 0 && investimento > 0 ? (investimento / vizPaga) * 1000 : null,
       cpi: intPaga > 0 && investimento > 0 ? investimento / intPaga : null,
       cpi100: intPaga > 0 && investimento > 0 ? (investimento / intPaga) * 100 : null,
-      reacoesTotal: parseNumFlex(p.Reacoes_Total),
-      reacoesPagas: parseNumFlex(p.Reacoes_Pagas),
-      comentariosTotal: parseNumFlex(p.Comentarios_Total),
-      comentariosPagos: parseNumFlex(p.Comentarios_Pagos),
-      compartilhamentosTotal: parseNumFlex(p.Compartilhamentos_Total),
-      compartilhamentosPagos: parseNumFlex(p.Compartilhamentos_Pagos),
-      salvamentosTotal: parseNumFlex(p.Salvamentos_Total),
-      salvamentosPagos: parseNumFlex(p.Salvamentos_Pagos),
+      reacoesTotal, reacoesPagas,
+      comentariosTotal, comentariosPagos,
+      compartilhamentosTotal, compartilhamentosPagos,
+      salvamentosTotal, salvamentosPagos,
+      tiposEngajamento,
+      engajamentoProfundo,
+      pctProfundo: intTotal > 0 ? (engajamentoProfundo / intTotal) * 100 : 0,
       postsPublicados: parseNumFlex(p.Posts_Publicados),
       postsImpulsionados: parseNumFlex(p.Posts_Impulsionados),
       publicos: [
-        { id: 'envolvidos', label: 'Envolvidos', investido: invEnv, interacoes: intEnv, cpi100: intEnv > 0 ? (invEnv / intEnv) * 100 : null },
-        { id: 'novos', label: 'Novos Públicos', investido: invNovos, interacoes: intNovos, cpi100: intNovos > 0 ? (invNovos / intNovos) * 100 : null },
-        { id: 'aberto', label: 'Aberto', investido: invAberto, interacoes: intAberto, cpi100: intAberto > 0 ? (invAberto / intAberto) * 100 : null },
+        {
+          id: 'envolvidos', label: 'Envolvidos',
+          investido: invEnv, interacoes: intEnv, visualizacoes: vizEnv,
+          taxaInt: vizEnv > 0 ? (intEnv / vizEnv) * 100 : null,
+          cpi100: intEnv > 0 ? (invEnv / intEnv) * 100 : null,
+        },
+        {
+          id: 'novos', label: 'Novos Públicos',
+          investido: invNovos, interacoes: intNovos, visualizacoes: vizNovos,
+          taxaInt: vizNovos > 0 ? (intNovos / vizNovos) * 100 : null,
+          cpi100: intNovos > 0 ? (invNovos / intNovos) * 100 : null,
+        },
+        {
+          id: 'aberto', label: 'Aberto',
+          investido: invAberto, interacoes: intAberto, visualizacoes: vizAberto,
+          taxaInt: vizAberto > 0 ? (intAberto / vizAberto) * 100 : null,
+          cpi100: intAberto > 0 ? (invAberto / intAberto) * 100 : null,
+        },
       ],
-      invDarks, intDarks,
+      invDarks, intDarks, impDarks,
       cpiDarks: intDarks > 0 && invDarks > 0 ? invDarks / intDarks : null,
+      invReconhecimento: invRec,
+      impReconhecimento: impRec,
+      reprReconhecimento: reprRec,
+      cpmReconhecimento: impRec > 0 && invRec > 0 ? (invRec / impRec) * 1000 : null,
       formatos: [
         { id: 'reels', label: 'Reels', viz: parseNumFlex(p.Viz_Reels) },
         { id: 'carrossel', label: 'Carrossel', viz: parseNumFlex(p.Viz_Carrossel) },
@@ -479,16 +668,8 @@ export function normalizarPayloadTrafego(payload) {
       rgi: nome,
       normRgi: norm(nome),
       municipiosQtd: parseNumFlex(r.Municipios_Qtd) || (RGI_MUNICIPIOS_SC[nome]?.length || 0),
-      envInicio,
-      envFinal,
-      envMinAtual,
-      envMaxAtual,
-      envAtualMedio,
-      envReferencia,
-      eleitoradoRegiao,
-      coberturaPct,
-      crescEnvPct,
-      semLeitura,
+      envInicio, envFinal, envMinAtual, envMaxAtual, envAtualMedio, envReferencia,
+      eleitoradoRegiao, coberturaPct, crescEnvPct, semLeitura,
       statusLeitura: status || (semLeitura ? 'Menos de mil' : 'Medida'),
       dataLeitura: String(r.Data_Leitura || '').trim(),
     };
@@ -519,7 +700,9 @@ export function normalizarPayloadTrafego(payload) {
     const vizTotal = vizOrg + vizPaga;
     const intTotal = intOrg + intPaga;
     const tema = classificarTemaPost(p.Tema_Manual, p.Legenda);
-    const loc = detectarCidadePost(p.Municipio_Citado, p.Legenda);
+    const loc = detectarCidadePost(p.Municipio_Citado, p.Legenda, p.Bairro_Floripa);
+    const oppRaw = norm(p.Oportunidade_Ads || '');
+    const ehOportunidade = oppRaw === 'SIM' || oppRaw === 'TRUE' || oppRaw === '1';
 
     return {
       id: `post_${idx + 1}`,
@@ -540,13 +723,76 @@ export function normalizarPayloadTrafego(payload) {
       normCidade: loc.normCidade,
       rgi: loc.rgi,
       ehEstadual: loc.ehEstadual,
+      bairroFloripa: loc.bairroFloripa,
       temaClasse: tema.classe,
       temaClasseId: tema.classeId,
       temaSub: tema.subclasse,
+      temaRotulo: tema.rotulo,
       temaOrigem: tema.origem,
+      oportunidadeAds: ehOportunidade,
+      destaqueBn3: String(p.Destaque_BN3 || '').trim(),
       url: String(p.URL_Post || '').trim(),
     };
   });
+
+  // Aba 5: Demografia_Publicos
+  const demografia = (payload.demografiaPublicos || []).map((d, idx) => ({
+    id: `demo_${idx + 1}`,
+    periodoId: String(d.Periodo_ID || 'campanha_2026').trim(),
+    publico: String(d.Publico || '').trim(),
+    faixa: String(d.Faixa_Etaria || '').trim(),
+    genero: String(d.Genero || '').trim(),
+    interacoes: parseNumFlex(d.Interacoes),
+    investidoPublico: parseNumFlex(d.Investido_Publico),
+    cpi100Publico: parseNumFlex(d.CPI_x100_Publico),
+    destaque: String(d.Destaque_Recorte || '').trim(),
+  })).filter((d) => d.publico && d.faixa);
+
+  // Aba 6: Darks_Reconhecimento
+  const darksRecRaw = (payload.darksReconhecimento || []).map((d, idx) => {
+    const tema = classificarTemaPost(d.Tema_Relacionado, d.Nome_Item);
+    return {
+      id: `dr_${idx + 1}`,
+      categoria: String(d.Categoria || '').trim(),
+      nome: String(d.Nome_Item || '').trim(),
+      tipo: String(d.Publico_Ou_Tipo || '').trim(),
+      investido: parseNumFlex(d.Investido),
+      impressoes: parseNumFlex(d.Impressoes),
+      reproducoes: parseNumFlex(d.Reproducoes_Ou_Iniciados),
+      interacoes: parseNumFlex(d.Interacoes),
+      custoUnitario: parseNumFlex(d.Custo_Unitario),
+      ret50: parseNumFlex(d.Retencao_50_Pct),
+      ret75: parseNumFlex(d.Retencao_75_Pct),
+      ret100: parseNumFlex(d.Retencao_100_Pct),
+      temaClasse: tema.classe,
+      temaSub: tema.subclasse,
+      observacao: String(d.Observacao || '').trim(),
+    };
+  }).filter((d) => d.categoria && d.nome);
+
+  const darksReconhecimento = {
+    comparativoDarks: darksRecRaw.filter((d) => norm(d.categoria).includes('COMPARATIVODARKS')),
+    retencaoPublico: darksRecRaw.filter((d) => norm(d.categoria).includes('RETENCAOPUBLICO')),
+    topRetencao: darksRecRaw.filter((d) => norm(d.categoria).includes('TOPRETENCAO')),
+    topReconhecimento: darksRecRaw.filter((d) => norm(d.categoria).includes('TOPRECONHECIMENTO')),
+  };
+
+  // Aba 7: Serie_Diaria
+  const serieDiaria = (payload.serieDiaria || [])
+    .map((s) => ({
+      data: String(s.Data || '').trim(),
+      periodo: String(s.Periodo || '').trim(),
+      granularidade: String(s.Granularidade || 'Diaria').trim(),
+      postsQtd: parseNumFlex(s.Posts_Qtd),
+      vizOrg: parseNumFlex(s.Viz_Organica),
+      vizPaga: parseNumFlex(s.Viz_Paga),
+      intOrg: parseNumFlex(s.Int_Organica),
+      intPaga: parseNumFlex(s.Int_Paga),
+      investido: parseNumFlex(s.Investido),
+      mm7d: parseNumFlex(s.Media_Movel_7d),
+    }))
+    .filter((s) => s.data)
+    .sort((a, b) => a.data.localeCompare(b.data));
 
   const campanha = periodos.find((p) => norm(p.id).includes('CAMPANHA') || norm(p.tipo) === 'CAMPANHA') || periodos[0] || null;
   const totalEnvCampanha = regioes.reduce((s, r) => s + (r.envFinal || 0), 0);
@@ -560,6 +806,11 @@ export function normalizarPayloadTrafego(payload) {
     regiaoPorNorm,
     evolucao,
     posts,
+    demografia,
+    darksReconhecimento,
+    serieDiaria,
+    semanasCampanha: serieDiaria.filter((s) => norm(s.granularidade) === 'SEMANAL'),
+    diasContinuo: serieDiaria.filter((s) => norm(s.granularidade) !== 'SEMANAL'),
     totalEnvCampanha,
     totalEnvAtual,
     rgisMedidas: regioes.filter((r) => !r.semLeitura).length,
@@ -571,7 +822,7 @@ export function normalizarPayloadTrafego(payload) {
 export function useTrafegoData() {
   const { payload, status, erro, recarregar } = useFonteDados({
     url: '/api/trafego',
-    chaveCache: 'tabulum_trafego_cache_v1',
+    chaveCache: 'tabulum_trafego_cache_v2',
     validar: (p) => Boolean(p && p.ok !== false && (Array.isArray(p.regioesEnvolvidos) || Array.isArray(p.resumoPeriodos))),
     msgInvalida: 'A planilha de Tráfego Online não retornou as abas esperadas.',
   });
@@ -580,7 +831,7 @@ export function useTrafegoData() {
   return { trafego, status, erro, recarregar };
 }
 
-/* ---------------- Motor Analítico Completo (RGIs × Municípios × Temas) ---- */
+/* ---------------- Motor Analítico Completo (7 Abas × Mandato) ------------- */
 export function calcularAnaliseTrafego({
   trafego,
   dadosBase,
@@ -598,13 +849,14 @@ export function calcularAnaliseTrafego({
   const anoBase = dadosBase?.elBase?.ano || '2022';
   const anoComp = dadosBase?.elComp?.ano || '2026';
 
-  // Corte estadual de cobertura digital (mediana das RGIs medidas, igual ao relatório BN3: 1,3%)
   const coberturasMedidas = trafego.regioes.filter((r) => !r.semLeitura && r.coberturaPct > 0).map((r) => r.coberturaPct);
   const corteCobertura = mediana(coberturasMedidas) || 1.3;
 
-  // Posts por cidade e por RGI
+  // Posts por cidade, por RGI e por Bairro de Florianópolis
   const postsPorCidade = new Map();
   const postsPorRgi = new Map();
+  const bairrosFlnMap = new Map();
+
   trafego.posts.forEach((p) => {
     if (p.normCidade) {
       const cur = postsPorCidade.get(p.normCidade) || { qtd: 0, viz: 0, inter: 0, inv: 0 };
@@ -617,9 +869,15 @@ export function calcularAnaliseTrafego({
       cur.qtd += 1; cur.viz += p.vizTotal; cur.inter += p.intTotal; cur.inv += p.investido;
       postsPorRgi.set(k, cur);
     }
+    if (p.bairroFloripa) {
+      const bk = norm(p.bairroFloripa);
+      const cur = bairrosFlnMap.get(bk) || { bairro: p.bairroFloripa, posts: 0, viz: 0, inter: 0 };
+      cur.posts += 1; cur.viz += p.vizTotal; cur.inter += p.intTotal;
+      bairrosFlnMap.set(bk, cur);
+    }
   });
 
-  // Agrupa os 295 municípios nas 24 RGIs para consolidar votos, emendas, agendas, diárias, leads e PSOL
+  // Agrupa os 295 municípios nas 24 RGIs
   const cidadesPorRgi = new Map();
   cidadesTodas.forEach((c) => {
     const rgi = obterRgiMunicipio(c.norm);
@@ -676,7 +934,6 @@ export function calcularAnaliseTrafego({
 
   const rgisEscopo = excluirFloripa ? rgisCruas.filter((r) => r.normRgi !== 'FLORIANOPOLIS') : rgisCruas;
 
-  // Matriz 3×3 nas RGIs (Eixo Y = Cobertura Digital %, Eixo X = Métrica Eleitoral escolhida)
   const getValX = (item) => {
     if (metricaX === 'delta') return item.delta || 0;
     if (metricaX === 'deltaPct') return item.deltaPct || 0;
@@ -700,7 +957,7 @@ export function calcularAnaliseTrafego({
 
   const rgiCalculadaPorNorm = new Map(rgisCruas.map((r) => [r.normRgi, r]));
 
-  // 2) Projeção por Município (295 cidades) — permite cruzar no Mapa de SC e na Ficha do Município
+  // 2) Projeção por Município (295 cidades)
   const cidadesBase = cidadesTodas
     .filter((c) => (!excluirFloripa ? true : c.norm !== 'FLORIANOPOLIS'))
     .map((c) => {
@@ -758,7 +1015,7 @@ export function calcularAnaliseTrafego({
 
   const cidadePorNorm = new Map(cidades.map((c) => [c.norm, c]));
 
-  // 3) Efeito do Tráfego Online × Outros Ativos (Emendas, Agendas, Leads, PSOL)
+  // 3) Efeito do Tráfego Online × Outros Ativos
   const comTraf = cidades.filter((c) => c.trafegoForte);
   const semTraf = cidades.filter((c) => !c.trafegoForte);
   const trafMaisEmenda = cidades.filter((c) => c.trafegoForte && c.emendas > 0);
@@ -789,8 +1046,10 @@ export function calcularAnaliseTrafego({
     votosTotaisEscopo: rgis.reduce((s, r) => s + r.vComp, 0),
   };
 
-  // 4) Cruzamento Temático: Posts/Anúncios × Emendas × Agendas × Leads
+  // 4) Cruzamento Temático por Classe (5 Eixos) e por Subtema (58 Subclasses)
   const temasMap = new Map();
+  const subtemasMap = new Map();
+
   const garantirTema = (classeId, classeNome) => {
     let t = temasMap.get(classeId);
     if (!t) {
@@ -804,33 +1063,55 @@ export function calcularAnaliseTrafego({
     return t;
   };
 
+  const garantirSubtema = (rotulo, classeNome, subNome) => {
+    const k = norm(rotulo);
+    let s = subtemasMap.get(k);
+    if (!s) {
+      s = {
+        chave: k, rotulo, classe: classeNome, subclasse: subNome,
+        posts: 0, vizTotal: 0, intTotal: 0, investido: 0,
+        emendasQtd: 0, emendasVal: 0, agendasQtd: 0, leadsQtd: 0,
+      };
+      subtemasMap.set(k, s);
+    }
+    return s;
+  };
+
   CLASSES_TEMAS.forEach((cl) => garantirTema(cl.id, cl.curto));
 
   trafego.posts.forEach((p) => {
     const t = garantirTema(p.temaClasseId, p.temaClasse);
     t.posts += 1; t.vizTotal += p.vizTotal; t.vizOrg += p.vizOrg; t.vizPaga += p.vizPaga;
     t.intTotal += p.intTotal; t.intOrg += p.intOrg; t.intPaga += p.intPaga; t.investido += p.investido;
+    if (p.temaClasseId !== 'mandato_campanha') {
+      const st = garantirSubtema(p.temaRotulo, p.temaClasse, p.temaSub);
+      st.posts += 1; st.vizTotal += p.vizTotal; st.intTotal += p.intTotal; st.investido += p.investido;
+    }
   });
 
   (emendasTodas || []).forEach((e) => {
     const r = resolverTema(e.TEMA);
     if (!r) return;
+    const val = parseCurrency(e.TOTAL);
     const t = garantirTema(r.classeId, r.classeCurto);
-    t.emendasQtd += 1;
-    t.emendasVal += parseCurrency(e.TOTAL);
+    t.emendasQtd += 1; t.emendasVal += val;
+    const st = garantirSubtema(r.rotulo, r.classeCurto, r.subclasse);
+    st.emendasQtd += 1; st.emendasVal += val;
   });
 
-  (agenda?.eventos || []).forEach((ev) => {
-    if (ev.online) return;
+  const eventosPresenciais = (agenda?.eventos || []).filter((ev) => !ev.online);
+  eventosPresenciais.forEach((ev) => {
     const r = resolverTema(ev.tema);
     if (!r) return;
     garantirTema(r.classeId, r.classeCurto).agendasQtd += 1;
+    garantirSubtema(r.rotulo, r.classeCurto, r.subclasse).agendasQtd += 1;
   });
 
   (leads?.grupos || []).forEach((g) => {
     const r = resolverTema(g.tema);
     if (!r) return;
     garantirTema(r.classeId, r.classeCurto).leadsQtd += g.qtd || 0;
+    garantirSubtema(r.rotulo, r.classeCurto, r.subclasse).leadsQtd += g.qtd || 0;
   });
 
   const porTema = [...temasMap.values()]
@@ -841,6 +1122,135 @@ export function calcularAnaliseTrafego({
       cpi: t.intPaga > 0 && t.investido > 0 ? t.investido / t.intPaga : null,
     }))
     .sort((a, b) => b.intTotal - a.intTotal || b.vizTotal - a.vizTotal);
+
+  const porSubtema = [...subtemasMap.values()]
+    .filter((s) => s.posts > 0)
+    .map((s) => ({
+      ...s,
+      taxaInt: s.vizTotal > 0 ? (s.intTotal / s.vizTotal) * 100 : 0,
+    }))
+    .sort((a, b) => b.intTotal - a.intTotal || b.posts - a.posts);
+
+  // 5) Demografia estruturada por Público (Envolvidos / Novos Públicos / Aberto) e por Faixa/Gênero
+  const demoPorPublicoMap = new Map();
+  const demoPorFaixaMap = new Map();
+  let demoTotalMasc = 0;
+  let demoTotalFem = 0;
+
+  (trafego.demografia || []).forEach((d) => {
+    let pub = demoPorPublicoMap.get(d.publico);
+    if (!pub) {
+      pub = {
+        publico: d.publico,
+        investido: d.investidoPublico,
+        cpi100: d.cpi100Publico,
+        totalInt: 0,
+        mascInt: 0,
+        femInt: 0,
+        faixasMap: new Map(),
+        destaques: [],
+      };
+      demoPorPublicoMap.set(d.publico, pub);
+    }
+    pub.totalInt += d.interacoes;
+    const ehFem = norm(d.genero).startsWith('FEM');
+    if (ehFem) { pub.femInt += d.interacoes; demoTotalFem += d.interacoes; }
+    else { pub.mascInt += d.interacoes; demoTotalMasc += d.interacoes; }
+
+    let fx = pub.faixasMap.get(d.faixa);
+    if (!fx) { fx = { faixa: d.faixa, masc: 0, fem: 0, total: 0 }; pub.faixasMap.set(d.faixa, fx); }
+    if (ehFem) fx.fem += d.interacoes; else fx.masc += d.interacoes;
+    fx.total += d.interacoes;
+    if (d.destaque) pub.destaques.push(d.destaque);
+
+    let fxAll = demoPorFaixaMap.get(d.faixa);
+    if (!fxAll) { fxAll = { faixa: d.faixa, masc: 0, fem: 0, total: 0 }; demoPorFaixaMap.set(d.faixa, fxAll); }
+    if (ehFem) fxAll.fem += d.interacoes; else fxAll.masc += d.interacoes;
+    fxAll.total += d.interacoes;
+  });
+
+  const ORDEM_FAIXAS = ['18-24', '25-34', '35-44', '45-54', '55-64', '65+'];
+  const ordenarFaixas = (arr) => arr.sort((a, b) => ORDEM_FAIXAS.indexOf(a.faixa) - ORDEM_FAIXAS.indexOf(b.faixa));
+
+  const demografiaResumo = {
+    temDados: (trafego.demografia || []).length > 0,
+    totalMasc: demoTotalMasc,
+    totalFem: demoTotalFem,
+    pctFem: demoTotalMasc + demoTotalFem > 0 ? (demoTotalFem / (demoTotalMasc + demoTotalFem)) * 100 : 0,
+    porPublico: [...demoPorPublicoMap.values()].map((p) => ({
+      ...p,
+      pctFem: p.totalInt > 0 ? (p.femInt / p.totalInt) * 100 : 0,
+      faixas: ordenarFaixas([...p.faixasMap.values()]),
+    })),
+    porFaixaGeral: ordenarFaixas([...demoPorFaixaMap.values()]),
+  };
+
+  // 6) Oportunidades Orgânicas (posts orgânicos com alta taxa de interação e R$ 0 investido)
+  const oportunidadesOrganicas = trafego.posts
+    .filter((p) => p.oportunidadeAds || (p.investido <= 0 && p.vizPaga <= 0 && p.taxaInt >= 7 && p.intOrg >= 800))
+    .sort((a, b) => b.intOrg - a.intOrg || b.taxaInt - a.taxaInt)
+    .slice(0, 20);
+
+  // 7) Cruzamento Post × Agenda (janela de ±2 dias, batendo mesma cidade OU mesmo tema)
+  const eventosComTema = eventosPresenciais
+    .filter((ev) => ev.data)
+    .map((ev) => ({
+      ...ev,
+      temaResolvido: resolverTema(ev.tema),
+    }));
+
+  const postAgendaMatches = [];
+  const agendasComEcoSet = new Set();
+
+  trafego.posts.forEach((p) => {
+    if (!p.data) return;
+    const proximos = eventosComTema.filter((ev) => Math.abs(diffDiasIso(p.data, ev.data)) <= 2);
+    if (!proximos.length) return;
+
+    const batidos = proximos.filter((ev) => {
+      const mesmaCidade = Boolean(p.normCidade && ev.norm && p.normCidade === ev.norm);
+      const mesmoTema = Boolean(p.temaClasseId !== 'mandato_campanha' && ev.temaResolvido && ev.temaResolvido.classeId === p.temaClasseId);
+      return mesmaCidade || mesmoTema;
+    });
+
+    if (batidos.length > 0) {
+      const principal = batidos.find((ev) => p.normCidade && ev.norm === p.normCidade) || batidos[0];
+      const motivo =
+        p.normCidade && principal.norm === p.normCidade && principal.temaResolvido?.classeId === p.temaClasseId
+          ? 'Cidade + Tema'
+          : p.normCidade && principal.norm === p.normCidade
+          ? 'Mesma Cidade'
+          : 'Mesmo Tema';
+      agendasComEcoSet.add(`${principal.data}|${principal.titulo}`);
+      postAgendaMatches.push({
+        id: `${p.id}_${principal.data}`,
+        post: p,
+        agenda: principal,
+        qtdAgendasJanela: batidos.length,
+        diffDias: diffDiasIso(p.data, principal.data),
+        motivo,
+      });
+    }
+  });
+
+  postAgendaMatches.sort((a, b) => b.post.intTotal - a.post.intTotal);
+
+  const postsComAgenda = postAgendaMatches.length;
+  const postsSemAgenda = Math.max(0, trafego.posts.length - postsComAgenda);
+  const intMedianaComAgenda = mediana(postAgendaMatches.map((m) => m.post.intTotal));
+  const idsPostsComAgenda = new Set(postAgendaMatches.map((m) => m.post.id));
+  const intMedianaSemAgenda = mediana(trafego.posts.filter((p) => !idsPostsComAgenda.has(p.id)).map((p) => p.intTotal));
+
+  const cruzamentoAgenda = {
+    matches: postAgendaMatches,
+    postsComAgenda,
+    postsSemAgenda,
+    agendasComEcoQtd: agendasComEcoSet.size,
+    intMedianaComAgenda,
+    intMedianaSemAgenda,
+  };
+
+  const porBairroFloripa = [...bairrosFlnMap.values()].sort((a, b) => b.inter - a.inter);
 
   return {
     anoBase, anoComp, crescEstado, corteCobertura,
@@ -855,6 +1265,11 @@ export function calcularAnaliseTrafego({
     faixasMun: { p33Y: p33Y_mun, p66Y: p66Y_mun, p33X: p33X_mun, p66X: p66X_mun },
     efeito,
     porTema,
+    porSubtema,
+    demografiaResumo,
+    oportunidadesOrganicas,
+    cruzamentoAgenda,
+    porBairroFloripa,
   };
 }
 
