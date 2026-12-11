@@ -1,3 +1,4 @@
+/* TABULUM — App Principal (Paleta Mondrian: Ciano, Mostarda e Carmesim; Roxo exclusivo PSOL) */
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   useEleitoralData, EleitoralPerfil, EleitoralStatus, VotosEvolucao, textoEvolucaoMunicipio,
@@ -395,7 +396,7 @@ function SubclasseChecklist({ label, options, selected, onChange, placeholder = 
     <div className="border border-slate-200 bg-slate-50/50 p-2.5">
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <span className="text-[11px] font-extrabold uppercase text-slate-800">
-          {label} {selected.length > 0 && <span className="text-pink-700">({selected.length})</span>}
+          {label} {selected.length > 0 && <span className="text-teal-800">({selected.length})</span>}
         </span>
         {selected.length > 0 && (
           <button
@@ -414,7 +415,7 @@ function SubclasseChecklist({ label, options, selected, onChange, placeholder = 
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder={placeholder}
-          className="w-full mb-1.5 px-2 py-1 text-xs bg-white border border-slate-300 focus:outline-none focus:border-sky-700"
+          className="w-full mb-1.5 px-2 py-1 text-xs bg-white border border-slate-300 focus:outline-none focus:border-teal-700"
         />
       )}
 
@@ -426,7 +427,7 @@ function SubclasseChecklist({ label, options, selected, onChange, placeholder = 
           >
             <input
               type="checkbox"
-              className="accent-pink-600 w-3.5 h-3.5 flex-shrink-0"
+              className="accent-teal-700 w-3.5 h-3.5 flex-shrink-0"
               checked={selected.includes(opt)}
               onChange={() => alternar(opt)}
             />
@@ -1050,8 +1051,8 @@ export default function App() {
 
   const getSituacaoClasses = (situacao) => {
     const s = String(situacao || '').toLowerCase();
-    if (s === 'pago') return 'bg-sky-700 text-white border-slate-700 hover:bg-sky-800';
-    if (s.includes('parcial')) return 'bg-sky-100 text-sky-950 border-sky-700 hover:bg-sky-200';
+    if (s === 'pago') return 'bg-teal-700 text-white border-slate-700 hover:bg-teal-800';
+    if (s.includes('parcial')) return 'bg-teal-100 text-teal-950 border-teal-700 hover:bg-teal-200';
     if (s.includes('pagar')) return 'bg-amber-300 text-slate-900 border-slate-700 hover:bg-amber-400';
     return 'bg-slate-100 text-slate-800 border-slate-400 hover:bg-slate-200';
   };
@@ -1062,7 +1063,7 @@ export default function App() {
       return 'bg-rose-50 text-rose-800 border-rose-600/70 hover:bg-rose-100';
     }
     if (m.includes('transferência') || m.includes('transferencia')) {
-      return 'bg-sky-50 text-sky-800 border-sky-600/70 hover:bg-sky-100';
+      return 'bg-teal-50 text-teal-800 border-teal-600/70 hover:bg-teal-100';
     }
     if (m.includes('execução') || m.includes('execucao') || m.includes('órgão')) {
       return 'bg-amber-50 text-amber-900 border-amber-500/80 hover:bg-amber-100';
@@ -1073,10 +1074,10 @@ export default function App() {
   const getUpdateTypeBadge = (tipo, campo) => {
     const t = String(tipo || '').toUpperCase();
     const c = String(campo || '').toUpperCase();
-    if (t === 'PAGAMENTO' || c === 'PAGO') return { label: 'Pagamento', classes: 'bg-sky-700 text-white border-slate-800' };
+    if (t === 'PAGAMENTO' || c === 'PAGO') return { label: 'Pagamento', classes: 'bg-teal-700 text-white border-slate-800' };
     if (t === 'SITUACAO' || c === 'SITUAÇÃO') return { label: 'Situação', classes: 'bg-amber-300 text-slate-900 border-slate-700' };
     if (t === 'NOVA_EMENDA') return { label: 'Nova Emenda', classes: 'bg-rose-700 text-white border-rose-900' };
-    if (t === 'SGPE' || c === 'SGPE') return { label: 'SGPe', classes: 'bg-sky-50 text-sky-900 border-sky-600' };
+    if (t === 'SGPE' || c === 'SGPE') return { label: 'SGPe', classes: 'bg-teal-50 text-teal-900 border-teal-600' };
     if (t === 'EDICAO_MANUAL') return { label: 'Edição Mandato', classes: 'bg-rose-50 text-rose-800 border-rose-600' };
     return { label: campo || 'Atualização', classes: 'bg-slate-100 text-slate-700 border-slate-300' };
   };
@@ -1260,13 +1261,13 @@ export default function App() {
                   </td>
                   <td
                     onClick={(e) => emenda.REGIÃO && openEntityFicha('regiao', emenda.REGIÃO, e)}
-                    className="px-2.5 py-2.5 text-[11px] print:text-[9px] font-medium uppercase text-slate-700 hover:text-sky-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
+                    className="px-2.5 py-2.5 text-[11px] print:text-[9px] font-medium uppercase text-slate-700 hover:text-teal-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
                   >
                     {emenda.REGIÃO || '-'}
                   </td>
                   <td
                     onClick={(e) => emenda['MUNICÍPIO'] && openEntityFicha('municipio', emenda['MUNICÍPIO'], e)}
-                    className="px-2.5 py-2.5 text-xs print:text-[9px] font-bold uppercase text-sky-700 hover:text-rose-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
+                    className="px-2.5 py-2.5 text-xs print:text-[9px] font-bold uppercase text-teal-700 hover:text-rose-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
                   >
                     {emenda['MUNICÍPIO']}
                   </td>
@@ -1299,13 +1300,13 @@ export default function App() {
                   </td>
                   <td
                     onClick={(e) => emenda['UNIDADE ORÇAMENTÁRIA'] && openEntityFicha('uo', emenda['UNIDADE ORÇAMENTÁRIA'], e)}
-                    className="px-2 py-2.5 text-[11px] print:text-[9px] font-semibold uppercase text-slate-700 hover:text-sky-700 hover:underline border-r border-slate-200 align-top text-center whitespace-normal break-words leading-snug"
+                    className="px-2 py-2.5 text-[11px] print:text-[9px] font-semibold uppercase text-slate-700 hover:text-teal-700 hover:underline border-r border-slate-200 align-top text-center whitespace-normal break-words leading-snug"
                   >
                     {emenda['UNIDADE ORÇAMENTÁRIA'] || '-'}
                   </td>
                   <td
                     onClick={(e) => emenda.ARTICULADOR && openEntityFicha('articulador', emenda.ARTICULADOR, e)}
-                    className="px-2.5 py-2.5 text-xs print:text-[9px] font-semibold text-rose-700 hover:text-sky-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
+                    className="px-2.5 py-2.5 text-xs print:text-[9px] font-semibold text-rose-700 hover:text-teal-700 hover:underline border-r border-slate-200 align-top whitespace-normal break-words leading-snug"
                   >
                     {emenda.ARTICULADOR || '-'}
                   </td>
@@ -1320,7 +1321,7 @@ export default function App() {
                   <td className="px-2.5 py-2.5 text-xs print:text-[9px] font-bold text-slate-900 border-r border-slate-200 align-top text-right whitespace-nowrap">
                     {formatCurrency(parseCurrency(emenda.TOTAL))}
                   </td>
-                  <td className="px-2.5 py-2.5 text-xs print:text-[9px] font-semibold text-sky-800 align-top text-right border-r-0 whitespace-nowrap">
+                  <td className="px-2.5 py-2.5 text-xs print:text-[9px] font-semibold text-teal-800 align-top text-right border-r-0 whitespace-nowrap">
                     <div>{parseCurrency(emenda.PAGO) > 0 ? formatCurrency(parseCurrency(emenda.PAGO)) : '-'}</div>
                     {emenda['DATA DO PAGAMENTO'] && (
                       <div className="text-[10px] font-normal text-slate-500 mt-0.5">{emenda['DATA DO PAGAMENTO']}</div>
@@ -1411,7 +1412,7 @@ export default function App() {
                   {emenda['UNIDADE ORÇAMENTÁRIA'] && (
                     <button
                       onClick={(e) => openEntityFicha('uo', emenda['UNIDADE ORÇAMENTÁRIA'], e)}
-                      className="bg-white border border-slate-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700 hover:bg-sky-700 hover:text-white"
+                      className="bg-white border border-slate-300 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-700 hover:bg-teal-700 hover:text-white"
                     >
                       {emenda['UNIDADE ORÇAMENTÁRIA']}
                     </button>
@@ -1431,8 +1432,8 @@ export default function App() {
                     onClick={(e) => emenda['MUNICÍPIO'] && openEntityFicha('municipio', emenda['MUNICÍPIO'], e)}
                     className="flex items-start text-left hover:underline"
                   >
-                    <MapPinIcon className="w-3.5 h-3.5 mr-1 mt-0.5 text-sky-700 flex-shrink-0" />
-                    <span className="text-sky-700 font-bold uppercase text-xs">{emenda['MUNICÍPIO']}</span>
+                    <MapPinIcon className="w-3.5 h-3.5 mr-1 mt-0.5 text-teal-700 flex-shrink-0" />
+                    <span className="text-teal-700 font-bold uppercase text-xs">{emenda['MUNICÍPIO']}</span>
                   </button>
                   {emenda.REGIÃO && (
                     <button
@@ -1485,7 +1486,7 @@ export default function App() {
                   <p className="text-[10px] font-semibold uppercase text-slate-400 mb-0.5">Total</p>
                   <p className="font-bold text-slate-900 text-sm leading-none">{formatCurrency(parseCurrency(emenda.TOTAL))}</p>
                   {parseCurrency(emenda.PAGO) > 0 && (
-                    <p className="text-[11px] font-semibold text-sky-800 mt-1">Pago: {formatCurrency(parseCurrency(emenda.PAGO))}</p>
+                    <p className="text-[11px] font-semibold text-teal-800 mt-1">Pago: {formatCurrency(parseCurrency(emenda.PAGO))}</p>
                   )}
                   {emenda['DATA DO PAGAMENTO'] && (
                     <p className="text-[10px] text-slate-500 mt-0.5">Em {emenda['DATA DO PAGAMENTO']}</p>
@@ -1516,7 +1517,7 @@ export default function App() {
               Base Completa de Emendas ({fmtInt(emendasOrdenadas.length)})
             </h2>
             <p className="text-xs text-slate-600">
-              Destinado: <strong>{formatCurrency(totalPrevisto)}</strong> • Pago: <strong className="text-sky-800">{formatCurrency(totalPago)}</strong>
+              Destinado: <strong>{formatCurrency(totalPrevisto)}</strong> • Pago: <strong className="text-teal-800">{formatCurrency(totalPago)}</strong>
             </p>
           </div>
 
@@ -1569,7 +1570,7 @@ export default function App() {
             </button>
             <button
               onClick={() => window.print()}
-              className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white flex items-center gap-1"
+              className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white flex items-center gap-1"
             >
               <PrinterIcon className="w-3.5 h-3.5" /> PDF
             </button>
@@ -1653,7 +1654,7 @@ export default function App() {
             <button onClick={() => exportRowsToCSV(filteredHistory, 'historico_atualizacoes_emendas.csv')} className="px-3 py-1.5 bg-white border border-slate-300 hover:bg-amber-100 text-xs font-bold flex items-center gap-1">
               <DownloadIcon className="w-3.5 h-3.5" /> CSV
             </button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold flex items-center gap-1">
+            <button onClick={() => window.print()} className="px-3 py-1.5 bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center gap-1">
               <PrinterIcon className="w-3.5 h-3.5" /> PDF
             </button>
           </div>
@@ -1661,7 +1662,7 @@ export default function App() {
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
           <div className="bg-white border border-slate-300 p-3.5"><p className="text-[10px] font-bold uppercase text-slate-400">Total</p><p className="text-2xl font-black text-slate-900">{updateHistory.length}</p></div>
-          <div className="bg-sky-50/70 border border-sky-200 p-3.5"><p className="text-[10px] font-bold uppercase text-sky-800">Pagamentos</p><p className="text-2xl font-black text-sky-800">{countPagamentos}</p></div>
+          <div className="bg-teal-50/70 border border-teal-200 p-3.5"><p className="text-[10px] font-bold uppercase text-teal-800">Pagamentos</p><p className="text-2xl font-black text-teal-800">{countPagamentos}</p></div>
           <div className="bg-amber-50/80 border border-amber-200 p-3.5"><p className="text-[10px] font-bold uppercase text-amber-900">Situação</p><p className="text-2xl font-black text-amber-900">{countSituacoes}</p></div>
           <div className="bg-rose-50/70 border border-rose-200 p-3.5"><p className="text-[10px] font-bold uppercase text-rose-800">Novas Emendas</p><p className="text-2xl font-black text-rose-700">{countNovas}</p></div>
         </div>
@@ -1672,7 +1673,7 @@ export default function App() {
             placeholder="Buscar por emenda, cidade, entidade ou valor..."
             value={histSearch}
             onChange={(e) => setHistSearch(e.target.value)}
-            className="flex-1 min-w-[220px] max-w-md px-3 py-1.5 bg-slate-50 border border-slate-300 text-xs focus:outline-none focus:border-sky-600 focus:bg-white"
+            className="flex-1 min-w-[220px] max-w-md px-3 py-1.5 bg-slate-50 border border-slate-300 text-xs focus:outline-none focus:border-teal-600 focus:bg-white"
           />
           <div className="flex flex-wrap gap-1.5">
             {[['TODOS', 'Todas'], ['PAGAMENTO', 'Pagamentos'], ['SITUACAO', 'Situação'], ['NOVA_EMENDA', 'Novas'], ['SGPE', 'SGPe'], ['EDICAO_MANUAL', 'Edições']].map(([id, label]) => (
@@ -1710,7 +1711,7 @@ export default function App() {
                     <td className="py-2 px-3 whitespace-nowrap text-slate-600 border-r border-slate-200">{item.dataHora}</td>
                     <td className="py-2 px-3 border-r border-slate-200"><span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase border ${badge.classes}`}>{badge.label}</span></td>
                     <td className="py-2 px-3 font-bold text-slate-900 border-r border-slate-200">#{item.numeroEmenda}</td>
-                    <td onClick={(e) => item.municipio && openEntityFicha('municipio', item.municipio, e)} className="py-2 px-3 font-bold uppercase text-sky-700 hover:underline border-r border-slate-200">{item.municipio || '-'}</td>
+                    <td onClick={(e) => item.municipio && openEntityFicha('municipio', item.municipio, e)} className="py-2 px-3 font-bold uppercase text-teal-700 hover:underline border-r border-slate-200">{item.municipio || '-'}</td>
                     <td onClick={(e) => item.entidade && openEntityFicha('entidade', item.entidade, e)} className="py-2 px-3 text-slate-800 hover:underline border-r border-slate-200">{item.entidade || '-'}</td>
                     <td className="py-2 px-3 font-semibold uppercase text-slate-700 border-r border-slate-200">{item.campo}</td>
                     <td className="py-2 px-3 text-slate-400 line-through border-r border-slate-200">{item.valorAnterior || '—'}</td>
@@ -1851,7 +1852,7 @@ export default function App() {
             >
               <FilterIcon className="w-3.5 h-3.5" /> Filtrar o Painel por {value}
             </button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white flex items-center gap-1">
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white flex items-center gap-1">
               <PrinterIcon className="w-3.5 h-3.5" /> Imprimir / PDF
             </button>
           </div>
@@ -1861,13 +1862,13 @@ export default function App() {
               placeholder={`Buscar nas emendas de ${value}...`}
               value={fichaSearch}
               onChange={(e) => setFichaSearch(e.target.value)}
-              className="w-60 px-3 py-1.5 bg-white border border-slate-300 text-xs focus:outline-none focus:border-sky-600"
+              className="w-60 px-3 py-1.5 bg-white border border-slate-300 text-xs focus:outline-none focus:border-teal-600"
             />
           )}
         </div>
 
         <div className="bg-white border border-slate-300 shadow-xs mb-5 print:shadow-none">
-          <div className="bg-sky-700 border-b border-slate-300 p-4 sm:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 print:bg-white">
+          <div className="bg-teal-700 border-b border-slate-300 p-4 sm:p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 print:bg-white">
             <div>
               <span className="inline-block bg-amber-300 text-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider mb-1.5">
                 Ficha Completa • {meta.label}
@@ -1896,7 +1897,7 @@ export default function App() {
                   setCurrentView('inicio');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="px-3 py-1.5 text-xs font-extrabold bg-pink-600 text-white hover:bg-pink-700"
+                className="px-3 py-1.5 text-xs font-extrabold bg-teal-700 text-white hover:bg-teal-800"
               >
                 Abrir Mapa Interativo de Florianópolis →
               </button>
@@ -1960,8 +1961,8 @@ export default function App() {
                 <p className="text-lg sm:text-xl font-bold text-slate-900">{formatCurrency(totalPrevisto)}</p>
               </div>
               <div className="bg-white border border-slate-200 p-3.5">
-                <p className="text-[10px] font-bold uppercase text-sky-700 mb-1">Valor Pago</p>
-                <p className="text-lg sm:text-xl font-bold text-sky-700">{formatCurrency(totalPago)}</p>
+                <p className="text-[10px] font-bold uppercase text-teal-700 mb-1">Valor Pago</p>
+                <p className="text-lg sm:text-xl font-bold text-teal-700">{formatCurrency(totalPago)}</p>
                 <p className="text-[11px] font-medium text-slate-500 mt-0.5">{pctExecutado.toFixed(1)}% pago</p>
               </div>
               <div className="bg-white border border-slate-200 p-3.5">
@@ -2040,9 +2041,9 @@ export default function App() {
                               <tr
                                 key={i}
                                 onClick={() => item.isValid && openEntityFicha(dimKey, item.name)}
-                                className={item.isValid ? 'hover:bg-sky-50/70 cursor-pointer' : 'text-slate-400 italic'}
+                                className={item.isValid ? 'hover:bg-teal-50/70 cursor-pointer' : 'text-slate-400 italic'}
                               >
-                                <td className="py-1.5 px-2 font-medium text-[11px] text-sky-800 hover:underline">{item.name}</td>
+                                <td className="py-1.5 px-2 font-medium text-[11px] text-teal-800 hover:underline">{item.name}</td>
                                 <td className="py-1.5 px-2 text-center font-semibold text-[11px]">{item.count}</td>
                                 <td className="py-1.5 px-2 text-right font-semibold text-[11px] whitespace-nowrap">{formatCurrency(item.total)}</td>
                               </tr>
@@ -2076,7 +2077,7 @@ export default function App() {
                         {liderancasDetalhadas.map((lid, i) => (
                           <tr key={i} onClick={() => openEntityFicha('lideranca', lid.nome)} className="hover:bg-amber-50/60 cursor-pointer">
                             <td className="py-1.5 px-3 font-semibold text-rose-700 hover:underline">{lid.nome}</td>
-                            <td className="py-1.5 px-3 font-medium text-sky-700">{lid.municipio || '-'}</td>
+                            <td className="py-1.5 px-3 font-medium text-teal-700">{lid.municipio || '-'}</td>
                             <td className="py-1.5 px-3 text-slate-700">{lid.telefone || '-'}</td>
                             <td className="py-1.5 px-3 text-slate-700">{lid.email || '-'}</td>
                             <td className="py-1.5 px-3 text-center font-semibold">{lid.count}</td>
@@ -2118,7 +2119,7 @@ export default function App() {
     const InfoField = ({ label, field, valueOverride = null, emptyFallback = 'N/A', icon: IconComp, type = 'text', entityType = null, color = 'blue', isCurrency = false }) => {
       const rawValue = valueOverride !== null ? valueOverride : (field === 'MODALIDADE' && !isEditing ? getModalidade(data) : data[field]);
       const displayValue = !isEditing && isCurrency ? formatCurrency(parseCurrency(rawValue)) : rawValue;
-      const colorClass = color === 'blue' ? 'text-sky-700' : color === 'red' ? 'text-rose-700' : 'text-slate-700';
+      const colorClass = color === 'blue' ? 'text-teal-700' : color === 'red' ? 'text-rose-700' : 'text-slate-700';
 
       if (isEditing) {
         return (
@@ -2211,7 +2212,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => confirmAction('Salvar Alterações', 'Confirmar alterações? A mudança será salva e sincronizada na nuvem.', handleSaveEmenda)}
-                  className="bg-sky-700 text-white border border-sky-900 px-4 py-1.5 font-bold text-xs uppercase hover:bg-sky-800 flex items-center"
+                  className="bg-teal-700 text-white border border-teal-900 px-4 py-1.5 font-bold text-xs uppercase hover:bg-teal-800 flex items-center"
                 >
                   <SaveIcon className="h-4 w-4 mr-1.5" /> Salvar
                 </button>
@@ -2235,7 +2236,7 @@ export default function App() {
             </div>
 
             <div className="space-y-2 bg-slate-50/70 border border-slate-200 p-4">
-              <div className="bg-sky-700 text-white font-bold uppercase text-xs py-1 px-2.5 inline-block mb-2">Financeiro / Status</div>
+              <div className="bg-teal-700 text-white font-bold uppercase text-xs py-1 px-2.5 inline-block mb-2">Financeiro / Status</div>
               <InfoField label="Situação" field="SITUAÇÃO" entityType="situacao" color="red" />
               <InfoField label="Total Previsto" field="TOTAL" color="blue" isCurrency />
               <InfoField label="Valor Pago" field="PAGO" color="blue" isCurrency />
@@ -2318,7 +2319,7 @@ export default function App() {
         </button>
 
         <div className="bg-white border border-slate-300 shadow-xs">
-          <div className="bg-sky-700 border-b border-slate-300 p-4">
+          <div className="bg-teal-700 border-b border-slate-300 p-4">
             <h2 className="text-xl font-bold text-white uppercase flex items-center">
               <SettingsIcon className="mr-2.5 h-5 w-5" /> Configurações
             </h2>
@@ -2339,7 +2340,7 @@ export default function App() {
             <MateriaisStatus materiais={materiais} status={materiaisStatus} erro={materiaisErro} recarregar={recarregarMateriais} />
             <TrafegoStatus trafego={trafego} status={trafegoStatus} erro={trafegoErro} recarregar={recarregarTrafego} />
             <div className="border border-slate-200 p-5 bg-white">
-              <h3 className="text-sm font-bold uppercase text-sky-700 border-b border-slate-200 pb-2 mb-4 flex items-center">
+              <h3 className="text-sm font-bold uppercase text-teal-700 border-b border-slate-200 pb-2 mb-4 flex items-center">
                 <UploadCloudIcon className="h-4 w-4 mr-2" /> Importação CSV Manual (Emendas)
               </h3>
               <input
@@ -2367,9 +2368,9 @@ export default function App() {
       <div className="min-h-screen bg-[#f8fafc] flex items-center justify-center">
         <div className="text-center p-6 bg-white border border-slate-300 shadow-xs">
           <div className="flex space-x-2 justify-center mb-4">
-            <div className="w-4 h-4 bg-pink-600 animate-bounce" style={{ animationDelay: '0s' }} />
-            <div className="w-4 h-4 bg-amber-300 animate-bounce" style={{ animationDelay: '0.2s' }} />
-            <div className="w-4 h-4 bg-sky-600 animate-bounce" style={{ animationDelay: '0.4s' }} />
+            <div className="w-4 h-4 bg-teal-700 animate-bounce" style={{ animationDelay: '0s' }} />
+            <div className="w-4 h-4 bg-amber-400 animate-bounce" style={{ animationDelay: '0.2s' }} />
+            <div className="w-4 h-4 bg-rose-700 animate-bounce" style={{ animationDelay: '0.4s' }} />
           </div>
           <p className="text-slate-700 font-bold text-xs uppercase tracking-widest">Carregando dados do mandato...</p>
         </div>
@@ -2393,11 +2394,11 @@ export default function App() {
     <div className="min-h-screen bg-[#f8fafc] font-sans text-slate-900 selection:bg-amber-200 selection:text-slate-900 pb-12 print:pb-0">
       {/* ======================= CABEÇALHO FIXO UNIFICADO ======================= */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-slate-300 shadow-xs print:hidden">
-        {/* Filete Mondrian nas 3 cores primárias */}
+        {/* Filete Mondrian oficial: Ciano, Mostarda e Carmesim */}
         <div className="h-1.5 w-full flex">
-          <div className="w-1/3 bg-pink-600" />
-          <div className="w-1/3 bg-amber-300" />
-          <div className="w-1/3 bg-sky-500" />
+          <div className="w-1/3 bg-teal-700" />
+          <div className="w-1/3 bg-amber-400" />
+          <div className="w-1/3 bg-rose-700" />
         </div>
 
         {/* Linha 1: Marca + 8 Telas Principais + Notificações/Admin */}
@@ -2416,14 +2417,14 @@ export default function App() {
             {/* 8 Telas Principais */}
             <nav className="flex flex-wrap border border-slate-300 rounded-xs overflow-hidden bg-slate-50">
               {[
-                { id: 'inicio', label: 'Início', icon: HomeIcon, cor: 'bg-pink-600 text-white' },
-                { id: 'municipios', label: 'Municípios', icon: MapPinIcon, cor: 'bg-sky-700 text-white' },
+                { id: 'inicio', label: 'Início', icon: HomeIcon, cor: 'bg-teal-700 text-white' },
+                { id: 'municipios', label: 'Municípios', icon: MapPinIcon, cor: 'bg-teal-800 text-white' },
                 { id: 'emendas', label: 'Emendas', icon: TableIcon, cor: 'bg-slate-900 text-white' },
-                { id: 'agendas', label: 'Agendas', icon: CalendarIcon, cor: 'bg-amber-300 text-slate-900' },
-                { id: 'leads', label: 'Leads', icon: UsersIcon, cor: 'bg-sky-600 text-white' },
+                { id: 'agendas', label: 'Agendas', icon: CalendarIcon, cor: 'bg-amber-400 text-slate-950' },
+                { id: 'leads', label: 'Leads', icon: UsersIcon, cor: 'bg-teal-600 text-white' },
                 { id: 'mobilizacao', label: 'Mobilização', icon: FlagIcon, cor: 'bg-rose-700 text-white' },
-                { id: 'temas', label: 'Temas', icon: TagIcon, cor: 'bg-teal-700 text-white' },
-                { id: 'trafego', label: 'Tráfego Online', icon: ActivityIcon, cor: 'bg-teal-800 text-amber-200' },
+                { id: 'temas', label: 'Temas', icon: TagIcon, cor: 'bg-amber-700 text-white' },
+                { id: 'trafego', label: 'Tráfego Online', icon: ActivityIcon, cor: 'bg-teal-900 text-amber-200' },
                 { id: 'visao_geral', label: 'Visão Geral', icon: GridIcon, cor: 'bg-slate-800 text-amber-300' },
               ].map((tab, i) => {
                 const TabIcon = tab.icon;
@@ -2446,7 +2447,7 @@ export default function App() {
             {isAdmin && (
               <button
                 onClick={() => confirmAction('Sincronizar Planilhas', 'Deseja atualizar os dados agora?', syncWithGoogleSheet)}
-                className="px-2.5 py-1.5 text-xs font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-xs flex items-center gap-1"
+                className="px-2.5 py-1.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xs flex items-center gap-1"
               >
                 <RefreshCwIcon className="w-3.5 h-3.5" />
                 <span className="hidden md:inline">Sincronizar</span>
@@ -2460,7 +2461,7 @@ export default function App() {
                 onClick={handleToggleNotifications}
                 className={`relative px-2.5 py-1.5 border rounded-xs flex items-center gap-1.5 text-xs font-bold transition-colors ${
                   openDropdown === 'notifications' || currentView === 'updates'
-                    ? 'bg-sky-700 text-white border-sky-800'
+                    ? 'bg-teal-700 text-white border-teal-800'
                     : 'bg-slate-50 hover:bg-amber-50 text-slate-700 border-slate-300'
                 }`}
                 title="Últimas atualizações nas emendas"
@@ -2507,7 +2508,7 @@ export default function App() {
                   <div className="bg-amber-100 border-t border-slate-300 p-2">
                     <button
                       onClick={() => { setOpenDropdown(null); setCurrentView('updates'); }}
-                      className="w-full py-1.5 bg-white hover:bg-sky-700 hover:text-white text-slate-900 border border-slate-400 text-xs font-bold uppercase"
+                      className="w-full py-1.5 bg-white hover:bg-teal-700 hover:text-white text-slate-900 border border-slate-400 text-xs font-bold uppercase"
                     >
                       Ver histórico completo ({updateHistory.length}) →
                     </button>
@@ -2547,7 +2548,7 @@ export default function App() {
                   placeholder="Buscar cidade, emenda, agenda, lead..."
                   value={filtros.busca}
                   onChange={(e) => setFiltros({ busca: e.target.value })}
-                  className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xs text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-pink-600 focus:bg-white"
+                  className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xs text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-700 focus:bg-white"
                 />
               </div>
 
@@ -2557,13 +2558,13 @@ export default function App() {
                 label="Território"
                 icon={MapIcon}
                 count={contTerritorio}
-                corAtiva="bg-sky-50 border-sky-600 text-sky-900"
+                corAtiva="bg-teal-50 border-teal-600 text-teal-900"
                 isOpen={openDropdown === 'cls_territorio'}
                 onToggle={toggleDropdown}
                 largura="w-[min(94vw,600px)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                  <span className="text-xs font-extrabold uppercase text-sky-900">Classe: Território & Estratégia</span>
+                  <span className="text-xs font-extrabold uppercase text-teal-900">Classe: Território & Estratégia</span>
                   <div className="flex border border-slate-300 bg-white overflow-hidden">
                     {[
                       { id: 'todos', label: 'SC Inteira' },
@@ -2576,7 +2577,7 @@ export default function App() {
                         onClick={() => selecionarEscopo(opt.id)}
                         className={`px-2 py-1 text-[11px] font-bold transition-colors ${
                           idx > 0 ? 'border-l border-slate-200' : ''
-                        } ${escopoAtual === opt.id ? 'bg-pink-600 text-white' : 'text-slate-700 hover:bg-pink-50'}`}
+                        } ${escopoAtual === opt.id ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-teal-50'}`}
                       >
                         {opt.label}
                       </button>
@@ -2650,13 +2651,13 @@ export default function App() {
                 label="Presença & Equipe"
                 icon={CalendarIcon}
                 count={contPresenca}
-                corAtiva="bg-pink-50 border-pink-600 text-pink-900"
+                corAtiva="bg-amber-50 border-amber-600 text-amber-950"
                 isOpen={openDropdown === 'cls_presenca'}
                 onToggle={toggleDropdown}
                 largura="w-[min(94vw,600px)]"
               >
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                  <span className="text-xs font-extrabold uppercase text-pink-800">Classe: Presença, Datas & Diárias</span>
+                  <span className="text-xs font-extrabold uppercase text-amber-900">Classe: Presença, Datas & Diárias</span>
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
                     <input
                       type="checkbox"
@@ -2678,7 +2679,7 @@ export default function App() {
                           type="button"
                           onClick={() => setFiltros({ periodoAgenda: p.key, anosAgenda: [], dataAgendaIni: '', dataAgendaFim: '' })}
                           className={`px-2.5 py-1 text-[11px] font-semibold border ${
-                            ativo ? 'bg-pink-600 text-white border-pink-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+                            ativo ? 'bg-amber-600 text-white border-amber-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                           }`}
                         >
                           {p.label}
@@ -2707,7 +2708,7 @@ export default function App() {
                           type="date"
                           value={filtros.dataAgendaIni || ''}
                           onChange={(e) => setFiltros({ periodoAgenda: 'datas', dataAgendaIni: e.target.value, anosAgenda: [] })}
-                          className="w-full px-2 py-1 bg-white border border-slate-300 text-xs focus:outline-none focus:border-pink-600"
+                          className="w-full px-2 py-1 bg-white border border-slate-300 text-xs focus:outline-none focus:border-teal-700"
                         />
                       </label>
                       <label className="text-[11px] text-slate-700">
@@ -2716,7 +2717,7 @@ export default function App() {
                           type="date"
                           value={filtros.dataAgendaFim || ''}
                           onChange={(e) => setFiltros({ periodoAgenda: 'datas', dataAgendaFim: e.target.value, anosAgenda: [] })}
-                          className="w-full px-2 py-1 bg-white border border-slate-300 text-xs focus:outline-none focus:border-pink-600"
+                          className="w-full px-2 py-1 bg-white border border-slate-300 text-xs focus:outline-none focus:border-teal-700"
                         />
                       </label>
                     </div>
@@ -2733,7 +2734,7 @@ export default function App() {
                             type="button"
                             onClick={() => setFiltros({ minDiarias: op.val })}
                             className={`px-2 py-0.5 text-[11px] font-bold border ${
-                              ativo ? 'bg-pink-600 text-white border-pink-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-pink-50'
+                              ativo ? 'bg-amber-600 text-white border-amber-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
                             }`}
                           >
                             {op.label}
@@ -2812,13 +2813,13 @@ export default function App() {
                   label="Leads"
                   icon={UsersIcon}
                   count={contLeads}
-                  corAtiva="bg-sky-50 border-sky-600 text-sky-900"
+                  corAtiva="bg-teal-50 border-teal-600 text-teal-900"
                   isOpen={openDropdown === 'cls_leads'}
                   onToggle={toggleDropdown}
                   largura="w-[min(94vw,600px)]"
                 >
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="text-xs font-extrabold uppercase text-sky-900">Classe: Leads (Anonimizados)</span>
+                    <span className="text-xs font-extrabold uppercase text-teal-900">Classe: Leads (Anonimizados)</span>
                     <span className="text-[11px] font-semibold text-slate-500">{fmtInt(leads.totalValidos)} contatos válidos</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2835,13 +2836,13 @@ export default function App() {
                   label={`Eleições (${dadosUnificados.elBase ? dadosUnificados.elBase.ano : ''}→${dadosUnificados.elComp ? dadosUnificados.elComp.ano : ''})`}
                   icon={VoteIcon}
                   count={contEleicoes}
-                  corAtiva="bg-sky-50 border-sky-600 text-sky-900"
+                  corAtiva="bg-teal-50 border-teal-600 text-teal-900"
                   isOpen={openDropdown === 'cls_eleicoes'}
                   onToggle={toggleDropdown}
                   largura="w-[min(92vw,400px)]"
                 >
                   <div className="border-b border-slate-200 pb-2">
-                    <span className="text-xs font-extrabold uppercase text-sky-900">Classe: Comparação Eleitoral</span>
+                    <span className="text-xs font-extrabold uppercase text-teal-900">Classe: Comparação Eleitoral</span>
                   </div>
                   <div className="space-y-3 text-xs">
                     <label className="block">
@@ -2925,7 +2926,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setEscalaInicio('sc')}
-                      className="px-3 py-1 text-xs font-extrabold bg-pink-600 text-white"
+                      className="px-3 py-1 text-xs font-extrabold bg-teal-700 text-white"
                     >
                       Mapa de Santa Catarina (295 municípios)
                     </button>
@@ -3090,9 +3091,9 @@ export default function App() {
               onChange={(e) => setLoginInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
               placeholder="Senha"
-              className="w-full p-2.5 bg-white border border-slate-300 focus:outline-none focus:border-sky-700 mb-4 text-sm text-slate-900"
+              className="w-full p-2.5 bg-white border border-slate-300 focus:outline-none focus:border-teal-700 mb-4 text-sm text-slate-900"
             />
-            <button onClick={handleLogin} className="w-full bg-sky-700 text-white font-bold text-xs uppercase py-2.5 hover:bg-sky-800">
+            <button onClick={handleLogin} className="w-full bg-teal-700 text-white font-bold text-xs uppercase py-2.5 hover:bg-teal-800">
               Entrar
             </button>
           </div>
