@@ -117,61 +117,60 @@ function scorePercentilAtivos(valores) {
   return out;
 }
 
-/* --------------------- matriz bivariada 3x3 (primárias) ------------------- */
+/* ----------- matriz bivariada 3x3 (Mondrian Carmesim / Mostarda / Ciano) -- */
 // Eixo Y (linhas): 0 = Baixo volume de dados, 1 = Médio, 2 = Alto
-// Eixo X (colunas): 0 = Baixo desempenho eleitoral, 1 = Médio, 2 = Alto
-// Cores primárias: Azul claro (0,0) -> Amarelo nos meios (1,*) -> Rosa choque (2,2)
+// Eixo X (colunas): 0 = Baixo desempenho eleitoral (Carmesim), 1 = Médio (Mostarda), 2 = Alto (Ciano)
 export const MATRIZ_3X3 = {
   '2_0': {
-    id: '2_0', y: 2, x: 0, cor: '#f9a8d4', texto: '#831843',
+    id: '2_0', y: 2, x: 0, cor: '#9F1239', texto: '#ffffff',
     titulo: 'Alto esforço, baixo voto',
     curto: 'Esforço a converter',
     desc: 'Município com alto volume de atuação, mas votação baixa ou queda. Pede diagnóstico político local.'
   },
   '2_1': {
-    id: '2_1', y: 2, x: 1, cor: '#f43f5e', texto: '#ffffff',
+    id: '2_1', y: 2, x: 1, cor: '#CA8A04', texto: '#ffffff',
     titulo: 'Alto esforço, voto mediano',
     curto: 'Em consolidação',
     desc: 'Forte presença/investimento com votação intermediária. Potencial para romper para o topo.'
   },
   '2_2': {
-    id: '2_2', y: 2, x: 2, cor: '#db2777', texto: '#ffffff',
+    id: '2_2', y: 2, x: 2, cor: '#0F766E', texto: '#ffffff',
     titulo: 'Alta sinergia (topo)',
     curto: 'Polo consolidado',
     desc: 'Maior volume de atuação combinado com alta votação. Núcleo estratégico do mandato.'
   },
   '1_0': {
-    id: '1_0', y: 1, x: 0, cor: '#fef08a', texto: '#713f12',
+    id: '1_0', y: 1, x: 0, cor: '#FB7185', texto: '#0f172a',
     titulo: 'Esforço médio, baixo voto',
     curto: 'Presença inicial',
     desc: 'Atuação intermediária ainda sem retorno proporcional em votos.'
   },
   '1_1': {
-    id: '1_1', y: 1, x: 1, cor: '#facc15', texto: '#422006',
+    id: '1_1', y: 1, x: 1, cor: '#EAB308', texto: '#0f172a',
     titulo: 'Equilíbrio mediano',
     curto: 'Faixa mediana',
     desc: 'Município no centro da distribuição: volume intermediário e votação intermediária.'
   },
   '1_2': {
-    id: '1_2', y: 1, x: 2, cor: '#f59e0b', texto: '#ffffff',
+    id: '1_2', y: 1, x: 2, cor: '#14B8A6', texto: '#0f172a',
     titulo: 'Esforço médio, alto voto',
     curto: 'Alta eficiência',
     desc: 'Boa resposta eleitoral mesmo com atuação intermediária. Vale ampliar presença.'
   },
   '0_0': {
-    id: '0_0', y: 0, x: 0, cor: '#bae6fd', texto: '#0c4a6e',
+    id: '0_0', y: 0, x: 0, cor: '#FFE4E6', texto: '#881337',
     titulo: 'Baixo esforço, baixo voto',
     curto: 'Baixa presença',
     desc: 'Território com pouca ou nenhuma atuação registrada e baixa votação.'
   },
   '0_1': {
-    id: '0_1', y: 0, x: 1, cor: '#38bdf8', texto: '#082f49',
+    id: '0_1', y: 0, x: 1, cor: '#FEF08A', texto: '#713f12',
     titulo: 'Baixo esforço, voto mediano',
     curto: 'Voto espontâneo',
     desc: 'Votação intermediária com pouca ou nenhuma atuação registrada. Boa margem de crescimento.'
   },
   '0_2': {
-    id: '0_2', y: 0, x: 2, cor: '#0284c7', texto: '#ffffff',
+    id: '0_2', y: 0, x: 2, cor: '#5EEAD4', texto: '#0f172a',
     titulo: 'Baixo esforço, alto voto',
     curto: 'Base orgânica (visitar!)',
     desc: 'Alta votação mesmo sem presença ou emenda proporcional. Prioridade para visitas e atenção.'
@@ -179,10 +178,10 @@ export const MATRIZ_3X3 = {
 };
 
 const QUAD_4 = {
-  Q1: { id: 'Q1', label: 'Agenda + Emenda', cor: '#db2777', badge: 'bg-pink-600 text-white', desc: 'Municípios com presença de agenda e emendas destinadas' },
-  Q2: { id: 'Q2', label: 'Só Emenda (visitar)', cor: '#f59e0b', badge: 'bg-amber-400 text-slate-900', desc: 'Receberam emendas, mas sem agenda no recorte' },
-  Q3: { id: 'Q3', label: 'Só Agenda (sem emenda)', cor: '#0284c7', badge: 'bg-sky-600 text-white', desc: 'Tiveram agendas, mas sem emendas no recorte' },
-  Q4: { id: 'Q4', label: 'Sem Agenda e Sem Emenda', cor: '#cbd5e1', badge: 'bg-slate-200 text-slate-700', desc: 'Sem agenda nem emenda no recorte atual' },
+  Q1: { id: 'Q1', label: 'Agenda + Emenda', cor: '#0F766E', badge: 'bg-teal-700 text-white', desc: 'Municípios com presença de agenda e emendas destinadas' },
+  Q2: { id: 'Q2', label: 'Só Emenda (visitar)', cor: '#EAB308', badge: 'bg-amber-400 text-slate-950', desc: 'Receberam emendas, mas sem agenda no recorte' },
+  Q3: { id: 'Q3', label: 'Só Agenda (sem emenda)', cor: '#5EEAD4', badge: 'bg-teal-200 text-teal-950 border border-teal-500', desc: 'Tiveram agendas, mas sem emendas no recorte' },
+  Q4: { id: 'Q4', label: 'Sem Agenda e Sem Emenda', cor: '#FFE4E6', badge: 'bg-rose-100 text-rose-900 border border-rose-300', desc: 'Sem agenda nem emenda no recorte atual' },
 };
 
 const METRICAS_Y = [
@@ -334,9 +333,9 @@ export function useAgendaData() {
 const Kpi = ({ label, value, sub, tone = 'slate' }) => {
   const tones = {
     slate: 'text-slate-900',
-    pink: 'text-pink-600',
-    sky: 'text-sky-700',
-    amber: 'text-amber-600',
+    teal: 'text-teal-700',
+    tealDark: 'text-teal-900',
+    amber: 'text-amber-800',
     rose: 'text-rose-700',
   };
   return (
@@ -360,7 +359,7 @@ const Card = ({ title, right, children, className = '' }) => (
 
 const Delta = ({ v, pct }) => {
   if (v === null || v === undefined) return <span className="text-slate-400">—</span>;
-  const cor = v > 0 ? 'text-sky-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
+  const cor = v > 0 ? 'text-teal-700' : v < 0 ? 'text-rose-700' : 'text-slate-500';
   return (
     <span className={`font-semibold ${cor}`}>
       {fmtSigned(v)}
@@ -425,7 +424,7 @@ function TabelaOrdenavel({ columns, rows, initialSort, onRowClick, pageSize = 80
               <tr
                 key={r.norm || r.id || r.key || i}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}
-                className={onRowClick ? 'hover:bg-pink-50/50 cursor-pointer' : ''}
+                className={onRowClick ? 'hover:bg-amber-50/60 cursor-pointer' : ''}
               >
                 {columns.map((c) => (
                   <td key={c.key} className={`py-1.5 px-2 text-[11px] text-slate-800 ${al(c.align)} ${c.nowrap === false ? '' : 'whitespace-nowrap'}`}>
@@ -466,7 +465,7 @@ function LegendaBivariada3x3({
         </div>
         <button
           onClick={() => setMostrarGuia((v) => !v)}
-          className="text-[11px] font-semibold text-sky-700 underline hover:text-pink-600 whitespace-nowrap"
+          className="text-[11px] font-semibold text-teal-800 underline hover:text-rose-700 whitespace-nowrap"
         >
           {mostrarGuia ? 'fechar guia' : 'o que cada cor diz?'}
         </button>
@@ -515,8 +514,9 @@ function LegendaBivariada3x3({
 
       {celulaAtiva && (
         <div className="mt-2 pt-2 border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
-          <span className="font-bold text-slate-800">
-            Filtro ativo: <span style={{ color: MATRIZ_3X3[celulaAtiva].cor === '#facc15' || MATRIZ_3X3[celulaAtiva].cor === '#fef08a' ? '#92400e' : MATRIZ_3X3[celulaAtiva].cor }}>{MATRIZ_3X3[celulaAtiva].titulo}</span>
+          <span className="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">
+            <span className="w-3 h-3 border border-slate-500 flex-shrink-0" style={{ background: MATRIZ_3X3[celulaAtiva].cor }} />
+            <span className="truncate">Filtro ativo: {MATRIZ_3X3[celulaAtiva].titulo}</span>
           </span>
           <button onClick={() => onSelectCelula('')} className="text-[11px] font-bold text-rose-700 hover:underline">
             Limpar
@@ -704,7 +704,7 @@ function MapaBivariadoSC({
 }
 
 /* --------------------- gráfico de barras simples -------------------------- */
-function BarrasSimples({ itens, cor = 'bg-pink-600', altura = 130, formatar = fmtInt }) {
+function BarrasSimples({ itens, cor = 'bg-teal-700', altura = 130, formatar = fmtInt }) {
   const max = Math.max(1, ...itens.map((i) => i.valor || 0));
   return (
     <div className="flex items-end justify-around gap-2 px-3 pt-6 pb-2 overflow-x-auto" style={{ height: altura + 48 }}>
@@ -730,12 +730,12 @@ export function AgendaStatus({ agenda, status, erro, recarregar }) {
   const ok = Boolean(agenda);
   return (
     <div className="border border-slate-200 p-5 bg-white">
-      <h3 className="text-sm font-bold uppercase text-pink-700 border-b border-slate-200 pb-2 mb-3">
+      <h3 className="text-sm font-bold uppercase text-amber-800 border-b border-slate-200 pb-2 mb-3">
         Dados de Agendas (Google Calendar → Sheets)
       </h3>
       <p className="text-xs text-slate-700 mb-1">
         Situação:{' '}
-        <strong className={ok ? 'text-sky-700' : 'text-rose-700'}>
+        <strong className={ok ? 'text-teal-700' : 'text-rose-700'}>
           {status === 'loading'
             ? 'carregando...'
             : ok
@@ -804,7 +804,7 @@ export function AgendaPerfil({ type, value, agenda, eleitoral, openEntityFicha }
     <div className="p-4 border-b border-slate-200 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="text-xs sm:text-sm font-bold uppercase text-slate-800 tracking-wider flex items-center">
-          <span className="w-2 h-4 bg-pink-600 mr-2" />
+          <span className="w-2 h-4 bg-amber-600 mr-2" />
           Presença de Agenda do Mandato
           <span className="ml-2 normal-case font-medium text-[11px] text-slate-500">
             ({fmtInt(eventosFicha.length)} agendas {apenasPresenciais ? 'presenciais' : 'totais'})
@@ -830,13 +830,13 @@ export function AgendaPerfil({ type, value, agenda, eleitoral, openEntityFicha }
             <Kpi
               label="Total de Agendas"
               value={fmtInt(eventosFicha.length)}
-              tone="pink"
+              tone="teal"
               sub={`${fmtInt(passadas.length)} realizadas • ${fmtInt(futuras.length)} futuras`}
             />
             <Kpi
               label="Tempo Dedicado"
               value={fmtHoras(totalHoras)}
-              tone="sky"
+              tone="tealDark"
               sub="soma das durações"
             />
             <Kpi
@@ -858,7 +858,7 @@ export function AgendaPerfil({ type, value, agenda, eleitoral, openEntityFicha }
                 Agendas por ano
               </div>
               <BarrasSimples
-                cor="bg-pink-600"
+                cor="bg-teal-700"
                 altura={85}
                 itens={anosOrdenados.map((a) => ({ label: a, valor: porAnoMap[a] }))}
               />
@@ -881,7 +881,7 @@ export function AgendaPerfil({ type, value, agenda, eleitoral, openEntityFicha }
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {eventosFicha.slice(0, limite).map((ev) => (
-                  <tr key={ev.id} className="hover:bg-pink-50/40">
+                  <tr key={ev.id} className="hover:bg-amber-50/60">
                     <td className="py-1.5 px-2 whitespace-nowrap font-semibold text-slate-700">{fmtDataBr(ev.data)}</td>
                     <td className="py-1.5 px-2 whitespace-nowrap text-[10px] font-semibold uppercase text-slate-600">{ev.classe}</td>
                     <td className="py-1.5 px-2 text-slate-900">
@@ -895,7 +895,7 @@ export function AgendaPerfil({ type, value, agenda, eleitoral, openEntityFicha }
                     {type !== 'municipio' && (
                       <td
                         onClick={() => ev.municipio && openEntityFicha && openEntityFicha('municipio', ev.municipio)}
-                        className="py-1.5 px-2 whitespace-nowrap font-semibold text-sky-800 hover:underline cursor-pointer"
+                        className="py-1.5 px-2 whitespace-nowrap font-semibold text-teal-800 hover:underline cursor-pointer"
                       >
                         {ev.municipio || '—'}
                       </td>
@@ -1269,7 +1269,7 @@ export function AgendaModule({
             <>
               <p className="text-sm text-slate-700 mb-2">Não foi possível carregar os dados de agenda.</p>
               <p className="text-xs text-rose-700 font-semibold mb-3">{erro}</p>
-              <button onClick={recarregar} className="bg-pink-600 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-pink-700">
+              <button onClick={recarregar} className="bg-teal-700 text-white text-xs font-bold uppercase px-4 py-2 hover:bg-teal-800">
                 Tentar novamente
               </button>
             </>
@@ -1302,7 +1302,7 @@ export function AgendaModule({
     const sinal = rho >= 0 ? 'positiva' : 'negativa';
     return (
       <p className="text-xs text-slate-700">
-        {titulo}: <strong className={rho >= 0.4 ? 'text-pink-700' : 'text-slate-900'}>ρ = {rho.toFixed(2).replace('.', ',')}</strong>{' '}
+        {titulo}: <strong className={rho >= 0.4 ? 'text-teal-700' : 'text-slate-900'}>ρ = {rho.toFixed(2).replace('.', ',')}</strong>{' '}
         <span className="text-slate-500">(correlação {forca} {sinal})</span>
       </p>
     );
@@ -1369,7 +1369,7 @@ export function AgendaModule({
   const colunasTriplo = [
     {
       key: 'nome', label: 'Município', align: 'left',
-      render: (r) => <span className="font-semibold text-sky-800 hover:underline">{r.nome}</span>,
+      render: (r) => <span className="font-semibold text-teal-800 hover:underline">{r.nome}</span>,
     },
     { key: 'regiao', label: 'Região', align: 'left', render: (r) => r.regiao || <span className="text-slate-300">—</span> },
     {
@@ -1387,7 +1387,7 @@ export function AgendaModule({
     },
     {
       key: 'agendas', label: 'Agendas', align: 'right',
-      render: (r) => (r.agendas ? <strong className="text-pink-700">{fmtInt(r.agendas)}</strong> : <span className="text-slate-300">0</span>),
+      render: (r) => (r.agendas ? <strong className="text-amber-800">{fmtInt(r.agendas)}</strong> : <span className="text-slate-300">0</span>),
     },
     { key: 'horas', label: 'Horas', align: 'right', render: (r) => (r.horas > 0 ? fmtHoras(r.horas) : <span className="text-slate-300">—</span>) },
     { key: 'ultimaVisita', label: 'Última visita', align: 'center', render: (r) => (r.ultimaVisita ? fmtDataBr(r.ultimaVisita) : <span className="text-slate-300">—</span>) },
@@ -1418,7 +1418,7 @@ export function AgendaModule({
       <div className="flex flex-wrap items-end justify-between gap-2 print:hidden">
         <div>
           <h2 className="text-base font-bold uppercase text-slate-900 flex items-center gap-2">
-            <span className="w-2.5 h-4 bg-pink-600 inline-block" />
+            <span className="w-2.5 h-4 bg-amber-600 inline-block" />
             Presença Territorial: Agendas × Emendas × Votos
           </h2>
           <p className="text-xs text-slate-500">
@@ -1430,7 +1430,7 @@ export function AgendaModule({
           <button onClick={exportarCSV} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-amber-100">
             Baixar CSV
           </button>
-          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-sky-700 hover:text-white">
+          <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-teal-700 hover:text-white">
             PDF
           </button>
           <button onClick={recarregar} className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-300 hover:bg-amber-100">
@@ -1443,7 +1443,7 @@ export function AgendaModule({
       <div className="bg-white border border-slate-300 p-3 space-y-2.5 print:hidden">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
           <label className="flex items-center gap-1.5">
-            <span className="font-bold uppercase text-[10px] text-pink-700">Eixo Vertical (Dados):</span>
+            <span className="font-bold uppercase text-[10px] text-amber-800">Eixo Vertical (Dados):</span>
             <select
               value={metricaY}
               onChange={(e) => { setMetricaY(e.target.value); setCelulaAtiva(''); }}
@@ -1456,7 +1456,7 @@ export function AgendaModule({
           </label>
 
           <label className="flex items-center gap-1.5">
-            <span className="font-bold uppercase text-[10px] text-sky-800">Eixo Horizontal (Eleição):</span>
+            <span className="font-bold uppercase text-[10px] text-teal-800">Eixo Horizontal (Eleição):</span>
             <select
               value={metricaX}
               onChange={(e) => { setMetricaX(e.target.value); setCelulaAtiva(''); }}
@@ -1524,7 +1524,7 @@ export function AgendaModule({
                     key={a}
                     onClick={() => toggleAnoCustom(a)}
                     className={`px-2 py-0.5 text-[11px] font-semibold border ${
-                      anosAtivos.has(a) ? 'bg-pink-600 text-white border-pink-700' : 'bg-white text-slate-600 border-slate-300'
+                      anosAtivos.has(a) ? 'bg-teal-700 text-white border-teal-800' : 'bg-white text-slate-600 border-slate-300'
                     }`}
                   >
                     {a}
@@ -1539,7 +1539,7 @@ export function AgendaModule({
               <input type="checkbox" checked={apenasPresenciais} onChange={(e) => setApenasPresenciais(e.target.checked)} />
               Apenas presenciais
             </label>
-            <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-pink-800" title="Florianópolis concentra ~78% das agendas e ~70% dos votos. Excluir a capital revela com nitidez o padrão do interior.">
+            <label className="flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-teal-900" title="Florianópolis concentra ~78% das agendas e ~70% dos votos. Excluir a capital revela com nitidez o padrão do interior.">
               <input type="checkbox" checked={excluirFloripa} onChange={(e) => { setExcluirFloripa(e.target.checked); setCelulaAtiva(''); }} />
               Excluir Florianópolis (analisar interior)
             </label>
@@ -1552,7 +1552,7 @@ export function AgendaModule({
         <Kpi
           label="Municípios com Agenda"
           value={fmtInt(analiseTripla.comAg.length)}
-          tone="pink"
+          tone="teal"
           sub={`de ${fmtInt(analiseTripla.rows.length)} no recorte (${fmtPct(analiseTripla.rows.length ? (analiseTripla.comAg.length / analiseTripla.rows.length) * 100 : null)})`}
         />
         <Kpi
@@ -1564,13 +1564,13 @@ export function AgendaModule({
         <Kpi
           label="Cobertura Eleitoral"
           value={fmtPct(coberturaVotos)}
-          tone="sky"
+          tone="tealDark"
           sub={`${fmtInt(votosNosVisitados)} votos nos visitados`}
         />
         <Kpi
           label="Mediana Δ Votos (Visitados)"
           value={fmtSigned(analiseTripla.medDeltaCom)}
-          tone="pink"
+          tone="teal"
           sub={`cresc. mediano: ${fmtSignedPct(analiseTripla.medPctCom)}`}
         />
         <Kpi
@@ -1582,7 +1582,7 @@ export function AgendaModule({
         <Kpi
           label="Correlação (Spearman)"
           value={analiseTripla.corr.agVotos !== null ? `ρ = ${analiseTripla.corr.agVotos.toFixed(2).replace('.', ',')}` : '—'}
-          tone="sky"
+          tone="tealDark"
           sub={`agendas × variação: ${analiseTripla.corr.agDelta !== null ? analiseTripla.corr.agDelta.toFixed(2).replace('.', ',') : '—'}`}
         />
       </div>
@@ -1594,7 +1594,7 @@ export function AgendaModule({
             key={k}
             onClick={() => setAba(k)}
             className={`px-3.5 py-2 text-xs font-bold uppercase border border-b-0 -mb-px ${
-              aba === k ? 'bg-white border-slate-300 text-pink-700' : 'bg-slate-100 border-transparent text-slate-500 hover:text-slate-800'
+              aba === k ? 'bg-white border-slate-300 text-teal-800' : 'bg-slate-100 border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
             {l}
@@ -1769,7 +1769,7 @@ export function AgendaModule({
                           onClick={() => abrirMunicipio(r.nome)}
                           className="px-2 py-1.5 flex justify-between hover:bg-amber-50 cursor-pointer"
                         >
-                          <span className="font-semibold text-sky-800">{r.nome}</span>
+                          <span className="font-semibold text-teal-800">{r.nome}</span>
                           <span><strong>{fmtBRLCompact(r.emendas)}</strong> • {fmtInt(r.vComp)} votos</span>
                         </div>
                       ))}
@@ -1780,7 +1780,7 @@ export function AgendaModule({
                 </div>
 
                 <div>
-                  <p className="font-bold uppercase text-sky-800 mb-1">
+                  <p className="font-bold uppercase text-teal-800 mb-1">
                     Base orgânica: mais votos sem nenhuma agenda no período
                   </p>
                   <div className="divide-y divide-slate-100 border border-slate-200 max-h-56 overflow-y-auto">
@@ -1792,9 +1792,9 @@ export function AgendaModule({
                         <div
                           key={r.norm}
                           onClick={() => abrirMunicipio(r.nome)}
-                          className="px-2 py-1.5 flex justify-between hover:bg-sky-50 cursor-pointer"
+                          className="px-2 py-1.5 flex justify-between hover:bg-amber-50/60 cursor-pointer"
                         >
-                          <span className="font-semibold text-sky-800">{r.nome}</span>
+                          <span className="font-semibold text-teal-800">{r.nome}</span>
                           <span><strong>{fmtInt(r.vComp)} votos</strong> • <Delta v={r.delta} /></span>
                         </div>
                       ))}
@@ -1824,7 +1824,7 @@ export function AgendaModule({
         <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card title="Evolução Anual das Agendas no Recorte">
-              <BarrasSimples cor="bg-pink-600" altura={145} itens={evolucaoAnual} />
+              <BarrasSimples cor="bg-teal-700" altura={145} itens={evolucaoAnual} />
             </Card>
             <Card title="Principais Classes de Atividade">
               <div className="p-3 space-y-2 max-h-56 overflow-y-auto">
@@ -1833,7 +1833,7 @@ export function AgendaModule({
                   <div key={cl} className="text-xs">
                     <div className="flex justify-between">
                       <span className="font-semibold text-slate-700">{cl}</span>
-                      <span className="font-bold text-pink-700">{fmtInt(qtd)}</span>
+                      <span className="font-bold text-amber-800">{fmtInt(qtd)}</span>
                     </div>
                     <div className="h-2 bg-slate-100 mt-0.5">
                       <div className="h-2 bg-amber-400" style={{ width: `${(qtd / (topClasses[0][1] || 1)) * 100}%` }} />
@@ -1850,10 +1850,10 @@ export function AgendaModule({
               rows={regioesAgg}
               onRowClick={(g) => g.definida && openEntityFicha && openEntityFicha('regiao', g.nome)}
               columns={[
-                { key: 'nome', label: 'Região', align: 'left', render: (g) => <span className={g.definida ? 'font-semibold text-sky-800 hover:underline' : 'italic text-slate-400'}>{g.nome}</span> },
+                { key: 'nome', label: 'Região', align: 'left', render: (g) => <span className={g.definida ? 'font-semibold text-teal-800 hover:underline' : 'italic text-slate-400'}>{g.nome}</span> },
                 { key: 'munis', label: 'Municípios', align: 'center' },
                 { key: 'visitados', label: 'Visitados', align: 'center' },
-                { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => <strong className="text-pink-700">{fmtInt(g.agendas)}</strong> },
+                { key: 'agendas', label: 'Agendas', align: 'right', render: (g) => <strong className="text-amber-800">{fmtInt(g.agendas)}</strong> },
                 { key: 'horas', label: 'Horas', align: 'right', render: (g) => fmtHoras(g.horas) },
                 { key: 'emendas', label: 'Emendas (R$)', align: 'right', render: (g) => fmtBRLCompact(g.emendas) },
                 { key: 'vBase', label: `Votos ${elBase ? elBase.ano : ''}`, align: 'right', render: (g) => fmtInt(g.vBase) },
@@ -1875,7 +1875,7 @@ export function AgendaModule({
               placeholder="Filtrar compromisso, cidade ou articulador..."
               value={buscaLista}
               onChange={(e) => setBuscaLista(e.target.value)}
-              className="px-2 py-1 text-xs border border-slate-300 bg-white w-64 focus:outline-none focus:border-pink-600"
+              className="px-2 py-1 text-xs border border-slate-300 bg-white w-64 focus:outline-none focus:border-teal-700"
             />
           }
         >
@@ -1901,7 +1901,7 @@ export function AgendaModule({
                   e.municipio ? (
                     <button
                       onClick={(ev) => { ev.stopPropagation(); abrirMunicipio(e.municipio); }}
-                      className="font-semibold text-sky-800 hover:underline"
+                      className="font-semibold text-teal-800 hover:underline"
                     >
                       {e.municipio}
                     </button>
