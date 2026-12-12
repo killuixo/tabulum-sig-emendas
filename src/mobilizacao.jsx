@@ -4,7 +4,7 @@ import {
   fmtInt, fmtPct, fmtDataBr, fmtBRLCompact, fmtSigned, fmtSignedPct, fmtHoras, parseCurrency, dinheiroCsv,
 } from './motorUnificado.js';
 import { useFonteDados } from './useFonteDados.js';
-import { calcularResumoFloripa, TEXTO_AVISO } from './motorMobilizacao.js';
+import { calcularResumoFloripa, TEXTO_AVISO, estimarQuantidadeInterior, resumoInteriorTela, faixaDeTotais } from './motorMobilizacao.js';
 import { MateriaisView } from './materiais.jsx';
 
 /* ==========================================================================
@@ -107,6 +107,8 @@ export function prepararMobilizacao(payload) {
       const ativacoes = Math.max(0, Math.round(Number(item.ativacoes) || 0));
       const formaPresenca = String(item.formaPresenca || '').trim() || (ativacoes > 0 ? 'Ativações de campanha' : '');
       const observacao = String(item.observacao || '').trim();
+      // "7x/semana" = 7 por semana: o total é estimado (ritmo × semanas). O valor original fica guardado.
+      const est = estimarQuantidadeInterior({ ativacoes, observacao, formaPresenca });
 
       return {
         id: String(item.id || `ativ-${idx + 2}`),
@@ -115,7 +117,10 @@ export function prepararMobilizacao(payload) {
         articuladorNorm: norm(articulador),
         municipio,
         norm: norm(municipio),
-        ativacoes,
+        ativacoes: est.quantidade,
+        ativacoesInformadas: ativacoes,
+        ativacoesEstimadas: est.estimada,
+        ritmoSemanal: est.ritmo,
         bairros,
         bairrosNorm: bairros.map(norm),
         bairrosTexto: String(item.bairrosTexto || bairros.join(', ')).trim(),
@@ -158,7 +163,7 @@ export function prepararMobilizacao(payload) {
     });
   });
 
-  return {
+  const preparado = {
     atualizadoEm: payload.atualizadoEm || null,
     totalAcoes: acoes.length,
     totalRealizadas: acoes.filter((a) => !a.cancelado).length,
@@ -176,6 +181,10 @@ export function prepararMobilizacao(payload) {
     totalMunicipiosInterior: municipiosInterior.length,
     totalBairrosInterior: bairrosUnicosInterior.size,
   };
+  // Ações de rua em Florianópolis (sem bastidores): o mesmo número em todas as telas.
+  const faixaInicial = faixaDeTotais(preparado);
+  preparado.totalAcoesRua = faixaInicial ? faixaInicial.florianopolis.acoes : preparado.totalRealizadas;
+  return preparado;
 }
 
 export function useMobilizacaoData() {
@@ -346,6 +355,8 @@ export function calcularResumoInterior({
         regiao: regPorMun.get(item.norm) || '',
         associacao: assocPorMun.get(item.norm) || '',
         ativacoes: 0,
+        ativacoesInformadas: 0,
+        estimada: false,
         articuladoresSet: new Set(),
         formasSet: new Set(),
         observacoesSet: new Set(),
@@ -354,6 +365,8 @@ export function calcularResumoInterior({
       munAgg.set(item.norm, m);
     }
     m.ativacoes += item.ativacoes;
+    m.ativacoesInformadas += item.ativacoesInformadas ?? item.ativacoes;
+    if (item.ativacoesEstimadas) m.estimada = true;
     if (item.articulador) m.articuladoresSet.add(item.articulador);
     if (item.formaPresenca) m.formasSet.add(item.formaPresenca);
     if (item.observacao) m.observacoesSet.add(item.observacao);
@@ -475,6 +488,8 @@ export function calcularResumoInterior({
       associacao: m.associacao,
       associacaoSigla: siglaAssociacao(m.associacao),
       ativacoes: m.ativacoes,
+      ativacoesInformadas: m.ativacoesInformadas,
+      estimada: m.estimada,
       articuladores: [...m.articuladoresSet].sort((a, b) => a.localeCompare(b, 'pt-BR')).join(', '),
       formasLista,
       formaPresenca: formasLista.join(' • '),
@@ -683,6 +698,8 @@ export function calcularResumoInterior({
     formasOpcoes: mobilizacao.formasPresencaInterior || [],
     resumo: {
       ativacoes: totalAtiv,
+      ativacoesInformadas: porMunicipio.reduce((s2, m) => s2 + m.ativacoesInformadas, 0),
+      municipiosComEstimativa: porMunicipio.filter((m) => m.estimada).length,
       municipios: porMunicipio.length,
       bairros: porBairro.length,
       bairrosComLead: porBairro.filter((b) => b.leadsBairro > 0).length,
@@ -842,7 +859,7 @@ export function MobilizacaoStatus({ mobilizacao, status, erro, recarregar }) {
       </p>
       {ok && (
         <p className="text-xs text-slate-500 mb-1">
-          Florianópolis: {fmtInt(mobilizacao.totalRealizadas)} ações ({fmtInt(mobilizacao.bairrosOficiais.length)} bairros REPLAN) •{' '}
+          Florianópolis: {fmtInt(mobilizacao.totalAcoesRua)} ações de rua ({fmtInt(mobilizacao.bairrosOficiais.length)} bairros REPLAN) •{' '}
           Interior: {fmtInt(mobilizacao.totalAtivacoesInterior)} ativações em {fmtInt(mobilizacao.totalMunicipiosInterior)} municípios ({fmtInt(mobilizacao.articuladoresInterior.length)} articuladores · {fmtInt(mobilizacao.totalBairrosInterior)} bairros) • lido em{' '}
           {mobilizacao.atualizadoEm ? new Date(mobilizacao.atualizadoEm).toLocaleString('pt-BR') : '—'}
         </p>
@@ -1147,7 +1164,15 @@ export function MobilizacaoPerfil({
               { key: 'municipio', label: 'Município', align: 'left', render: (m) => <strong className="text-teal-800 hover:underline">{m.municipio}</strong> },
               { key: 'associacaoSigla', label: 'Associação', align: 'left', render: (m) => <span className="font-semibold text-slate-700">{m.associacaoSigla}</span> },
               { key: 'formaPresenca', label: 'Forma de Presença', align: 'left', render: (m) => <BadgeFormaPresenca forma={m.formasLista[0] || m.formaPresenca} /> },
-              { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => <strong className="text-amber-800">{fmtInt(m.ativacoes)}</strong> },
+              { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => (
+                    <strong
+                      className="text-amber-800"
+                      title={m.estimada ? `Estimativa: ritmo semanal × semanas do período (planilha informa ${fmtInt(m.ativacoesInformadas)} por semana)` : undefined}
+                    >
+                      {m.estimada ? '≈ ' : ''}
+                      {fmtInt(m.ativacoes)}
+                    </strong>
+                  ) },
               {
                 key: 'detalheTerritorial', label: temBairros ? 'Bairros / Observações' : 'Equipes / Observações', align: 'left', nowrap: false,
                 render: (m) => (
@@ -1245,6 +1270,14 @@ export function MobilizacaoView({
     [mobilizacao, leads, eleitoral, emendasTodas, agenda, filtrosInterior]
   );
 
+  // Resumo em português do que está sendo mostrado no Interior e totais gerais do módulo
+  const resumoInterior = useMemo(
+    () => resumoInteriorTela({ mobilizacao, eleitoral, filtros: filtrosInterior }),
+    [mobilizacao, eleitoral, filtrosInterior]
+  );
+  const faixa = useMemo(() => faixaDeTotais(mobilizacao, eleitoral), [mobilizacao, eleitoral]);
+  const [somarNoTotal, setSomarNoTotal] = useState({ interior: false, bastidores: false });
+
   const temInterior = Boolean(mobilizacao && mobilizacao.ativacoesMunicipios && mobilizacao.ativacoesMunicipios.length > 0);
   const RF = dadosFloripa ? dadosFloripa.resumo : null;
   const RI = dadosInterior ? dadosInterior.resumo : null;
@@ -1284,6 +1317,8 @@ export function MobilizacaoView({
             Articulador: m.articuladores,
             'Forma de Presença': m.formaPresenca,
             Ativações: m.ativacoes,
+            'Ativações informadas na planilha': m.ativacoesInformadas,
+            'Total estimado pelo ritmo semanal?': m.estimada ? 'Sim' : 'Não',
             'Bairros Atendidos (qtd)': m.bairrosQtd,
             'Bairros Atendidos': m.bairrosTexto,
             'Observação / Equipes': m.observacoes,
@@ -1498,7 +1533,7 @@ export function MobilizacaoView({
                 escopo === 'floripa' ? 'bg-teal-700 text-white' : 'text-slate-700 hover:bg-amber-100'
               }`}
             >
-              Florianópolis{mobilizacao ? ` (${fmtInt(mobilizacao.totalRealizadas)} ações)` : ''}
+              Florianópolis{mobilizacao ? ` (${fmtInt(mobilizacao.totalAcoesRua)} ações)` : ''}
             </button>
             <button
               type="button"
@@ -1535,6 +1570,53 @@ export function MobilizacaoView({
           </button>
         </div>
       </div>
+
+      {/* ===================== TOTAIS GERAIS DO MÓDULO ===================== */}
+      {escopo !== 'materiais' && faixa && (
+        <div className="bg-white border border-slate-300 border-l-4 border-l-teal-700 p-3.5 space-y-2 print:break-inside-avoid">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-[11px] font-bold uppercase text-slate-500">Mobilização do mandato — totais gerais</p>
+              <p className="text-sm text-slate-900">
+                <strong className="text-amber-800">{fmtInt(faixa.florianopolis.acoes)}</strong> ações de rua em Florianópolis ({fmtInt(faixa.florianopolis.bairros)} bairros)
+                {' • '}
+                <strong className="text-teal-800">{fmtInt(faixa.interior.ativacoes)}</strong> ativações em {fmtInt(faixa.interior.municipios)} municípios do interior
+                {faixa.interior.municipiosComEstimativa > 0 ? ' (inclui estimativa pelo ritmo semanal)' : ''}
+                {' • '}
+                <strong className="text-slate-700">{fmtInt(faixa.bastidores)}</strong> atividades de bastidores
+              </p>
+            </div>
+            <div className="flex flex-col gap-1 text-xs print:hidden">
+              <label className="flex items-center gap-1.5 text-slate-700 font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={somarNoTotal.interior}
+                  onChange={(e) => setSomarNoTotal((v) => ({ ...v, interior: e.target.checked }))}
+                />
+                Somar o interior no total
+              </label>
+              <label className="flex items-center gap-1.5 text-slate-700 font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={somarNoTotal.bastidores}
+                  onChange={(e) => setSomarNoTotal((v) => ({ ...v, bastidores: e.target.checked }))}
+                />
+                Somar os bastidores no total
+              </label>
+            </div>
+          </div>
+          <p className="text-sm text-slate-900">
+            <strong>Total: {fmtInt(faixa.florianopolis.acoes + (somarNoTotal.interior ? faixa.interior.ativacoes : 0) + (somarNoTotal.bastidores ? faixa.bastidores : 0))}</strong>{' '}
+            <span className="text-slate-600">
+              ({['ações de rua em Florianópolis', somarNoTotal.interior ? 'ativações do interior' : '', somarNoTotal.bastidores ? 'bastidores' : '']
+                .filter(Boolean)
+                .join(' + ')}
+              ).{' '}
+              {!somarNoTotal.interior ? 'O interior fica à parte porque suas planilhas não têm data exata.' : 'O interior não tem data exata: foi considerado dentro da campanha.'}
+            </span>
+          </p>
+        </div>
+      )}
 
       {/* ===================== MODO 3: MATERIAIS DE CAMPANHA ===================== */}
       {escopo === 'materiais' && (
@@ -2000,12 +2082,56 @@ export function MobilizacaoView({
               )}
             </div>
 
+            {/* Resumo dos filtros do Interior, em português */}
+            {resumoInterior && (
+              <div className="bg-white border border-slate-300 border-l-4 border-l-amber-400 p-3.5 space-y-2">
+                <p className="text-sm font-semibold text-slate-900">{resumoInterior.frase}</p>
+                {resumoInterior.itens.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {resumoInterior.itens.map((it) => (
+                      <button
+                        key={it.chave}
+                        type="button"
+                        onClick={() => {
+                          const limpar = {
+                            regiaoSC: { regiao: '' },
+                            associacao: { associacao: '' },
+                            municipio: { municipio: '' },
+                            responsavel: { articulador: '' },
+                            tipo: { formaPresenca: '' },
+                            busca: { busca: '' },
+                          }[it.chave];
+                          if (limpar) setFiltrosInterior(limpar);
+                        }}
+                        title="Clique para remover este filtro"
+                        className="px-2 py-1 text-[11px] font-semibold bg-slate-100 border border-slate-300 text-slate-800 hover:bg-amber-100"
+                      >
+                        {it.rotulo}: <strong>{it.valor}</strong> ✕
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {resumoInterior.notas.length > 0 && (
+                  <ul className="text-xs text-slate-600 space-y-0.5 list-disc pl-4">
+                    {resumoInterior.notas.map((n) => (
+                      <li key={n}>{n}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {/* KPIs do Interior */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="bg-white border border-slate-300 border-t-4 border-t-teal-700 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Ativações Registradas</p>
                 <p className="text-2xl font-extrabold text-teal-800">{fmtInt(RI.ativacoes)}</p>
-                <p className="text-xs text-slate-600">{fmtInt(RI.articuladores)} articulador(es) no recorte</p>
+                <p className="text-xs text-slate-600">
+                  {fmtInt(RI.articuladores)} articulador(es) no recorte
+                  {RI.municipiosComEstimativa > 0
+                    ? ` • ${fmtInt(RI.municipiosComEstimativa)} município(s) com total estimado (≈)`
+                    : ''}
+                </p>
               </div>
               <div className="bg-white border border-slate-300 border-t-4 border-t-teal-500 p-3.5">
                 <p className="text-[11px] font-bold uppercase text-slate-500">Municípios &amp; Território</p>
@@ -2114,7 +2240,15 @@ export function MobilizacaoView({
                       ) : <strong className="text-rose-700">{m.articuladores}</strong>,
                     },
                     { key: 'formaPresenca', label: 'Forma de Presença', align: 'left', render: (m) => <BadgeFormaPresenca forma={m.formasLista[0] || m.formaPresenca} /> },
-                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => <strong className="text-amber-800">{fmtInt(m.ativacoes)}</strong> },
+                    { key: 'ativacoes', label: 'Ativações', align: 'right', render: (m) => (
+                    <strong
+                      className="text-amber-800"
+                      title={m.estimada ? `Estimativa: ritmo semanal × semanas do período (planilha informa ${fmtInt(m.ativacoesInformadas)} por semana)` : undefined}
+                    >
+                      {m.estimada ? '≈ ' : ''}
+                      {fmtInt(m.ativacoes)}
+                    </strong>
+                  ) },
                     { key: 'vBase', label: `Votos ${dadosInterior.anoBase}`, align: 'right', render: (m) => fmtInt(m.vBase) },
                     { key: 'vComp', label: `Votos ${dadosInterior.anoComp}`, align: 'right', render: (m) => <strong>{fmtInt(m.vComp)}</strong> },
                     { key: 'delta', label: 'Variação', align: 'right', render: (m) => <DeltaVotos v={m.delta} pct={m.deltaPct} /> },
