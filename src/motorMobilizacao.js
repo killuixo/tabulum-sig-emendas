@@ -292,6 +292,23 @@ function padronizarAcaoFloripa(a, idx, ref, refSC, periodoCampanha) {
   };
 }
 
+/**
+ * Quantidade de ativações de um registro do interior.
+ *  - Sem ritmo semanal: vale o número informado.
+ *  - Com ritmo ("7x/semana"): total ESTIMADO = ritmo × semanas do período (informado na
+ *    observação, ou a campanha toda). O número original é preservado em "informada".
+ */
+export function estimarQuantidadeInterior(item, periodoCampanha = PERIODO_CAMPANHA) {
+  const informada = Math.max(0, Math.round(Number(item.ativacoes) || 0));
+  const texto = `${item.observacao || ''} ${item.formaPresenca || ''}`;
+  const periodoTexto = extrairPeriodoDoTexto(texto);
+  const periodo = periodoTexto ? { ...periodoTexto, tipo: 'informado' } : { ...periodoCampanha, tipo: 'presumido' };
+  const ritmo = extrairFrequenciaSemanal(texto);
+  const semanas = Math.max(1, Math.round(diasInclusivos(periodo.ini, periodo.fim) / 7));
+  const estimada = ritmo > 0;
+  return { quantidade: estimada ? ritmo * semanas : informada, informada, estimada, ritmo, semanas, periodo };
+}
+
 function padronizarAtivacaoInterior(item, idx, refSC, periodoCampanha) {
   const avisos = [];
   const locais = textoLista(item.bairros);
@@ -303,21 +320,16 @@ function padronizarAtivacaoInterior(item, idx, refSC, periodoCampanha) {
     avisos.push({ tipo: 'municipio_desconhecido', valor: item.municipio });
   }
 
-  // Sem data exata: usa o período escrito na observação; se não houver, a campanha toda.
-  const periodoTexto = extrairPeriodoDoTexto(`${item.observacao || ''} ${item.formaPresenca || ''}`);
-  const periodo = periodoTexto
-    ? { ...periodoTexto, tipo: 'informado' }
-    : { ...periodoCampanha, tipo: 'presumido' };
-
-  // "7x/semana" = 7 ativações POR SEMANA. O total é estimado: ritmo x semanas do período.
-  const frequenciaSemanal = extrairFrequenciaSemanal(`${item.observacao || ''} ${item.formaPresenca || ''}`);
-  const semanas = Math.max(1, Math.round(diasInclusivos(periodo.ini, periodo.fim) / 7));
-  const quantidadeEstimada = frequenciaSemanal > 0;
-  const quantidade = quantidadeEstimada ? frequenciaSemanal * semanas : ativacoes;
+  // Sem data exata: período da observação ou campanha toda; ritmo semanal vira estimativa.
+  const est = estimarQuantidadeInterior(item, periodoCampanha);
+  const periodo = est.periodo;
+  const frequenciaSemanal = est.ritmo;
+  const quantidadeEstimada = est.estimada;
+  const quantidade = est.quantidade;
   if (quantidadeEstimada) {
     avisos.push({
       tipo: 'quantidade_estimada',
-      valor: `${item.municipio}: ${frequenciaSemanal} por semana × ${semanas} semanas = ${quantidade} ativações`,
+      valor: `${item.municipio}: ${frequenciaSemanal} por semana × ${est.semanas} semanas = ${quantidade} ativações`,
     });
   }
 
@@ -743,7 +755,7 @@ export function resumoDosFiltros(filtros = {}, info = null) {
     notas.push(`${n} ${n === 1 ? 'ação cancelada não entra' : 'ações canceladas não entram'} na conta.`);
   }
 
-  return { frase, itens, notas };
+  return { frase, itens, notas, partes };
 }
 
 /* ===========================================================================
@@ -758,13 +770,15 @@ const CACHE_PADRONIZADO = new WeakMap();
 export function padronizarComCache(payload, refSC = {}, opcoes = {}) {
   if (!payload || typeof payload !== 'object') return null;
   const fallback = Array.isArray(opcoes.bairrosFallback) ? opcoes.bairrosFallback : [];
+  // Se antes o pacote foi padronizado SEM as regiões de SC e agora elas chegaram, refaz.
+  const temRef = Boolean(refSC && refSC.regiaoSCPorMun && refSC.regiaoSCPorMun.size);
   let c = CACHE_PADRONIZADO.get(payload);
-  if (!c) {
+  if (!c || (temRef && !c.comRef)) {
     const base =
       Array.isArray(payload.bairrosOficiais) && payload.bairrosOficiais.length
         ? payload
         : { ...payload, bairrosOficiais: fallback };
-    c = { P: padronizarMobilizacao(base, refSC, opcoes), originais: null };
+    c = { P: padronizarMobilizacao(base, refSC || {}, opcoes), originais: null, comRef: temRef };
     CACHE_PADRONIZADO.set(payload, c);
   }
   if (!c.originais) {
@@ -1028,5 +1042,115 @@ export function mobilizacaoParaPainel(mobilizacao, { dataIni = '', dataFim = '',
     eventosDistintos: principais.length,
     presencas,
     acoesFiltradas: principais.map((x) => originais.get(x.id)).filter(Boolean),
+  };
+}
+
+/* ===========================================================================
+   ADAPTADORES PARA A ABA INTERIOR E PARA A FAIXA DE TOTAIS
+   =========================================================================== */
+
+const fmtNum = (n) => Number(n || 0).toLocaleString('pt-BR');
+const listaComE = (arr) => (arr.length <= 1 ? arr.join('') : `${arr.slice(0, -1).join(', ')} e ${arr[arr.length - 1]}`);
+
+function refDoEleitoral(eleitoral) {
+  return {
+    regiaoSCPorMun: eleitoral && eleitoral.regiaoPorChave instanceof Map ? eleitoral.regiaoPorChave : new Map(),
+    associacaoPorMun: eleitoral && eleitoral.associacaoPorChave instanceof Map ? eleitoral.associacaoPorChave : new Map(),
+  };
+}
+
+/**
+ * Resumo em português para a aba Interior: o que está sendo mostrado, as etiquetas
+ * de filtro e as notas sobre estimativas e datas.
+ * filtros (nomes da tela): busca, regiao, associacao, articulador, municipio, formaPresenca.
+ */
+export function resumoInteriorTela({ mobilizacao, eleitoral = null, filtros = {} }) {
+  const ref = refDoEleitoral(eleitoral);
+  const c = padronizarComCache(mobilizacao, ref);
+  if (!c) return null;
+  const fEngine = {
+    origem: 'interior',
+    busca: filtros.busca || '',
+    regiaoSC: filtros.regiao || '',
+    associacao: filtros.associacao || '',
+    municipio: filtros.municipio || '',
+    responsavel: filtros.articulador || '',
+    tipo: filtros.formaPresenca || '',
+    interior: 'incluir',
+  };
+  const r = filtrarRegistros(c.P.registros, fEngine);
+  const regs = r.registros;
+  const ativacoes = regs.reduce((s, x) => s + x.quantidade, 0);
+  const municipios = new Set(regs.map((x) => x.municipioNorm)).size;
+  const base = resumoDosFiltros(fEngine, r.info);
+
+  const frase =
+    `Mostrando ${fmtNum(ativacoes)} ${ativacoes === 1 ? 'ativação' : 'ativações'} em ${fmtNum(municipios)} ` +
+    `${municipios === 1 ? 'município' : 'municípios'} (${fmtNum(regs.length)} ${regs.length === 1 ? 'registro' : 'registros'} dos articuladores)` +
+    (base.partes.length ? `, ${base.partes.join(', ')}.` : ', sem nenhum filtro.');
+
+  const notas = [];
+  const estimadas = regs.filter((x) => x.quantidadeEstimada);
+  if (estimadas.length) {
+    const detalhe = estimadas.map((x) => `${x.municipio} (${x.frequenciaSemanal} por semana → ${fmtNum(x.quantidade)})`);
+    notas.push(
+      `Total estimado pelo ritmo semanal informado na planilha: ${listaComE(detalhe)}. A conta é ritmo × semanas do período. O número original fica guardado em cada registro.`
+    );
+  }
+  const informados = regs.filter((x) => x.periodo.tipo === 'informado');
+  const semDataExata = regs.filter((x) => !x.dataExata).length;
+  if (semDataExata) {
+    const pc = c.P.periodoCampanha;
+    const inf = informados.length
+      ? `, exceto ${listaComE(informados.map((x) => `${x.municipio} (${dataBr(x.periodo.ini).slice(0, 5)} a ${dataBr(x.periodo.fim).slice(0, 5)})`))}, que ${informados.length === 1 ? 'tem' : 'têm'} período na observação`
+      : '';
+    notas.push(
+      `As planilhas do interior não têm data exata: os registros foram considerados dentro da ${pc.rotulo} (${dataBr(pc.ini)} a ${dataBr(pc.fim)})${inf}.`
+    );
+  }
+
+  return {
+    frase,
+    itens: base.itens.filter((it) => it.chave !== 'origem'),
+    notas,
+    ativacoes,
+    ativacoesInformadas: regs.reduce((s, x) => s + (x.quantidadeInformada ?? x.quantidade), 0),
+    municipiosComEstimativa: estimadas.length,
+  };
+}
+
+/**
+ * Faixa de totais do módulo (sem filtros): Florianópolis, interior e bastidores,
+ * cada um no seu lugar, mais o total em três versões.
+ */
+export function faixaDeTotais(mobilizacao, eleitoral = null) {
+  const c = padronizarComCache(mobilizacao, refDoEleitoral(eleitoral));
+  if (!c) return null;
+  const todos = c.P.registros.filter((r) => !r.cancelado);
+  const fln = todos.filter((r) => r.origem === 'florianopolis');
+  const rua = fln.filter((r) => r.categoria !== 'bastidores');
+  const bastidores = fln.filter((r) => r.categoria === 'bastidores');
+  const int = todos.filter((r) => r.origem === 'interior');
+  const estimadas = int.filter((r) => r.quantidadeEstimada);
+  const ativacoes = int.reduce((s, r) => s + r.quantidade, 0);
+  return {
+    florianopolis: {
+      acoes: rua.length,
+      presencas: rua.reduce((s, r) => s + r.bairros.length, 0),
+      bairros: new Set(rua.flatMap((r) => r.bairros)).size,
+    },
+    bastidores: bastidores.length,
+    interior: {
+      ativacoes,
+      registros: int.length,
+      municipios: new Set(int.map((r) => r.municipioNorm)).size,
+      municipiosComEstimativa: estimadas.length,
+      ativacoesPorEstimativa: estimadas.reduce((s, r) => s + r.quantidade, 0),
+    },
+    totais: {
+      ruaFloripa: rua.length,
+      comInterior: rua.length + ativacoes,
+      comTudo: rua.length + ativacoes + bastidores.length,
+    },
   };
 }
