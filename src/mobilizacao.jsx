@@ -187,6 +187,21 @@ export function prepararMobilizacao(payload) {
   return preparado;
 }
 
+// Nome que abre a ficha completa (o resto da linha continua filtrando).
+function NomeFicha({ tipo, nome, onOpen, className = 'font-bold text-teal-800 hover:underline text-left', children }) {
+  if (!onOpen || !nome) return <strong className="text-teal-800">{children || nome}</strong>;
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onOpen(tipo, nome); }}
+      title="Abrir a ficha. Clique no resto da linha para filtrar."
+      className={className}
+    >
+      {children || nome}
+    </button>
+  );
+}
+
 export function useMobilizacaoData() {
   const { payload, status, erro, recarregar } = useFonteDados({
     url: '/api/mobilizacao',
@@ -1899,9 +1914,9 @@ export function MobilizacaoView({
                 onRowClick={(b) => { setFiltrosFloripa({ bairro: b.bairro }); setAbaFloripa('cronograma'); }}
                 pageSize={60}
                 columns={[
-                  { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-teal-800 hover:underline">{b.bairro}</strong> },
-                  { key: 'distrito', label: 'Distrito', align: 'left' },
-                  { key: 'regiao', label: 'Região Adm.', align: 'left' },
+                  { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <NomeFicha tipo="bairro" nome={b.bairro} onOpen={openEntityFicha} /> },
+                  { key: 'distrito', label: 'Distrito', align: 'left', render: (b) => <NomeFicha tipo="distrito" nome={b.distrito} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
+                  { key: 'regiao', label: 'Região Adm.', align: 'left', render: (b) => <NomeFicha tipo="regiaoAdm" nome={b.regiao} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
                   { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (b) => (b.acoes > 0 ? <strong className="text-amber-800">{fmtInt(b.acoes)}</strong> : <span className="text-slate-300">0</span>) },
                   { key: 'dias', label: 'Dias', align: 'center', render: (b) => b.dias || <span className="text-slate-300">—</span> },
                   { key: 'equipesQtd', label: 'Equipes', align: 'center', render: (b) => b.equipesQtd || <span className="text-slate-300">—</span> },
@@ -1919,8 +1934,8 @@ export function MobilizacaoView({
                 onRowClick={(d) => { setFiltrosFloripa({ distrito: d.distrito, bairro: '' }); setAbaFloripa('bairros'); }}
                 pageSize={30}
                 columns={[
-                  { key: 'distrito', label: 'Distrito', align: 'left', render: (d) => <strong className="text-teal-800 hover:underline">{d.distrito}</strong> },
-                  { key: 'regiao', label: 'Região Adm.', align: 'left' },
+                  { key: 'distrito', label: 'Distrito', align: 'left', render: (d) => <NomeFicha tipo="distrito" nome={d.distrito} onOpen={openEntityFicha} /> },
+                  { key: 'regiao', label: 'Região Adm.', align: 'left', render: (d) => <NomeFicha tipo="regiaoAdm" nome={d.regiao} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
                   { key: 'bairrosAtendidos', label: 'Bairros Atendidos', align: 'center', render: (d) => `${d.bairrosAtendidos} de ${d.bairrosTotal}` },
                   { key: 'cobertura', label: 'Cobertura', align: 'right', render: (d) => fmtPct(d.cobertura, 0) },
                   { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (d) => <strong className="text-amber-800">{fmtInt(d.acoes)}</strong> },
@@ -1936,7 +1951,7 @@ export function MobilizacaoView({
                 onRowClick={(rg) => { setFiltrosFloripa({ regiao: rg.regiao, distrito: '', bairro: '' }); setAbaFloripa('bairros'); }}
                 pageSize={20}
                 columns={[
-                  { key: 'regiao', label: 'Região Administrativa', align: 'left', render: (rg) => <strong className="text-teal-800 hover:underline">{rg.regiao}</strong> },
+                  { key: 'regiao', label: 'Região Administrativa', align: 'left', render: (rg) => <NomeFicha tipo="regiaoAdm" nome={rg.regiao} onOpen={openEntityFicha} /> },
                   { key: 'bairrosAtendidos', label: 'Bairros Atendidos', align: 'center', render: (rg) => `${rg.bairrosAtendidos} de ${rg.bairrosTotal}` },
                   { key: 'cobertura', label: 'Cobertura', align: 'right', render: (rg) => fmtPct(rg.cobertura, 0) },
                   { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (rg) => <strong className="text-amber-800">{fmtInt(rg.acoes)}</strong> },
@@ -2328,7 +2343,7 @@ export function MobilizacaoView({
                   onRowClick={(rg) => setFiltrosInterior({ regiao: filtrosInterior.regiao === rg.regiao ? '' : rg.regiao })}
                   pageSize={20}
                   columns={[
-                    { key: 'regiao', label: 'Região de SC', align: 'left', render: (rg) => <strong className="text-teal-800 hover:underline">{rg.regiao}</strong> },
+                    { key: 'regiao', label: 'Região de SC', align: 'left', render: (rg) => <NomeFicha tipo="regiao" nome={rg.regiao} onOpen={openEntityFicha} /> },
                     { key: 'municipiosQtd', label: 'Municípios', align: 'center' },
                     { key: 'bairrosQtd', label: 'Bairros', align: 'center', render: (rg) => rg.bairrosQtd || <span className="text-slate-300">—</span> },
                     { key: 'articuladores', label: 'Articuladores', align: 'left', render: (rg) => <strong className="text-rose-700">{rg.articuladores}</strong> },
