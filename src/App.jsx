@@ -20,6 +20,7 @@ import {
 import {
   useFloripaData, FloripaStatus, FloripaDashboard,
 } from './MapaFloripa.jsx';
+import { FichaFloripa, ehTipoFichaFloripa } from './fichasFloripa.jsx';
 import { TemasView } from './TemasView.jsx';
 import {
   EmendasView, EmendasTabelaOuCards, sortEmendasList, getSituacaoClasses,
@@ -433,6 +434,7 @@ export default function App() {
 
   const [selectedEntityFicha, setSelectedEntityFicha] = useState(null);
   const [entityHistory, setEntityHistory] = useState([]);
+  const [entityOrigem, setEntityOrigem] = useState('inicio'); // tela de onde a ficha foi aberta
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
@@ -895,6 +897,7 @@ export default function App() {
       setEntityHistory((prev) => [...prev, selectedEntityFicha]);
     } else {
       setEntityHistory([]);
+      setEntityOrigem(currentView === 'entity' ? 'inicio' : currentView);
     }
 
     setSelectedEntityFicha({ type, value: cleanVal });
@@ -922,7 +925,7 @@ export default function App() {
       setSelectedEntityFicha(previous);
     } else {
       setSelectedEntityFicha(null);
-      setCurrentView('inicio');
+      setCurrentView(entityOrigem && entityOrigem !== 'entity' ? entityOrigem : 'inicio');
     }
   };
 
@@ -2505,6 +2508,7 @@ export default function App() {
             agenda={agenda}
             leads={leads}
             emendasTodas={normalizedEmendas}
+            openEntityFicha={openEntityFicha}
             onVoltarSC={() => { setEscalaInicio('sc'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             recarregarTudo={recarregarTudo}
             atualizando={atualizandoAlgumaBase}
@@ -2615,7 +2619,21 @@ export default function App() {
           />
         )}
         {currentView === 'updates' && <UpdatesHistoryView />}
-        {currentView === 'entity' && <EntityProfileView />}
+        {currentView === 'entity' && selectedEntityFicha && ehTipoFichaFloripa(selectedEntityFicha.type) && (
+          <FichaFloripa
+            type={selectedEntityFicha.type}
+            value={selectedEntityFicha.value}
+            floripaData={floripaData}
+            mobilizacao={mobilizacao}
+            agenda={agenda}
+            leads={leads}
+            emendasTodas={normalizedEmendas}
+            openEntityFicha={openEntityFicha}
+            onVoltar={goBackFromEntityFicha}
+            exportRows={exportRowsToCSV}
+          />
+        )}
+        {currentView === 'entity' && !(selectedEntityFicha && ehTipoFichaFloripa(selectedEntityFicha.type)) && <EntityProfileView />}
         {(currentView === 'detail' || currentView === 'edit') && <DetailView />}
         {currentView === 'settings' && <SettingsView />}
       </main>
