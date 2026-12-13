@@ -213,6 +213,12 @@ const RE_BAIRROS_OFICIAIS = BAIRROS_REPLAN_GEO.map((b) => {
   return [b.bairro, new RegExp(`\\b${n}\\b`)];
 });
 
+// Identificação de um evento de agenda / de uma emenda, para contar cada um UMA vez por nível
+// (um evento que cita 3 bairros do mesmo distrito conta 3 nos bairros, mas 1 no distrito).
+export const chaveEventoAgenda = (ev) => `${ev.data || ''}|${ev.titulo || ''}|${ev.local || ''}`;
+export const chaveItemEmenda = (e) =>
+  String(e['NÚMERO DA EMENDA'] || e.id || `${e.OBJETO || ''}|${e['RAZÃO SOCIAL'] || ''}`).trim();
+
 export function detectarBairrosTexto(texto) {
   const t = limparTexto(texto);
   if (!t) return [];
@@ -762,6 +768,8 @@ export function calcularPainelFloripa({
           vComp: 0,
           mobilizacao: 0,
           idsMob: new Set(),
+          idsAg: new Set(),
+          idsEm: new Set(),
           agendas: 0,
           leads: 0,
           emendasQtd: 0,
@@ -777,6 +785,8 @@ export function calcularPainelFloripa({
       g.vBase += b.vBase;
       g.vComp += b.vComp;
       (b.mobLista || []).forEach((a) => g.idsMob.add(a.id));
+      (b.agLista || []).forEach((ev) => g.idsAg.add(chaveEventoAgenda(ev)));
+      (b.emLista || []).forEach((e) => g.idsEm.add(chaveItemEmenda(e)));
       g.agendas += b.agendas;
       g.leads += b.leads;
       g.emendasQtd += b.emendasQtd;
@@ -784,11 +794,14 @@ export function calcularPainelFloripa({
       if (!g.topBairro || b.vComp > g.topBairro.vComp) g.topBairro = b;
     });
     return [...m.values()]
-      .map(({ idsMob, ...g }) => {
+      .map(({ idsMob, idsAg, idsEm, ...g }) => {
         const delta = g.vComp - g.vBase;
         const doMotor = mobDoMotor.get(norm(g.nome));
         return {
           ...g,
+          // Agendas e emendas: cada evento conta 1x no distrito/região (como a mobilização)
+          agendas: idsAg.size,
+          emendasQtd: idsEm.size,
           mobilizacao: filtradoPorTerritorio || doMotor === undefined ? idsMob.size : doMotor,
           delta,
           deltaPct: g.vBase > 0 ? (delta / g.vBase) * 100 : null,
@@ -907,7 +920,8 @@ export function calcularPainelFloripa({
         : mobPainel.eventosDistintos,
       // Presenças em bairros (uma ação em 3 bairros = 3 presenças)
       mobPresencas: bairrosFiltrados.reduce((s, b) => s + b.mobilizacao, 0),
-      agendasTotal: bairrosFiltrados.reduce((s, b) => s + b.agendas, 0),
+      agendasTotal: new Set(bairrosFiltrados.flatMap((b) => (b.agLista || []).map(chaveEventoAgenda))).size,
+      agendasPresencas: bairrosFiltrados.reduce((s, b) => s + b.agendas, 0),
       leadsTotal: bairrosFiltrados.reduce((s, b) => s + b.leads, 0),
       emendasBairro: emendasBairroTot,
       emendasTotalFln,
