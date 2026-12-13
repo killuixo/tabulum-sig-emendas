@@ -165,6 +165,21 @@ const BadgeResultado = ({ mapa, chave }) => {
   );
 };
 
+// Nome que abre a ficha completa (o resto da linha continua filtrando).
+function NomeFicha({ tipo, nome, onOpen, className = 'font-bold text-teal-800 hover:underline text-left', children }) {
+  if (!onOpen || !nome) return <strong className="text-teal-800">{children || nome}</strong>;
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); onOpen(tipo, nome); }}
+      title="Abrir a ficha. Clique no resto da linha para filtrar."
+      className={className}
+    >
+      {children || nome}
+    </button>
+  );
+}
+
 function TabelaFloripa({ columns, rows, initialSort, onRowClick, pageSize = 80, empty = 'Nenhum registro neste filtro.' }) {
   const [sort, setSort] = useState(initialSort || { key: columns[0].key, dir: 'desc' });
   const [limit, setLimit] = useState(pageSize);
@@ -585,7 +600,7 @@ function MapaFloripaSVG({
 }
 
 /* ------------------ ficha completa do bairro selecionado ------------------ */
-function FichaBairroModal({ bairro, dados, onClose }) {
+function FichaBairroModal({ bairro, dados, onClose, onAbrirFicha }) {
   if (!bairro || !dados) return null;
 
   const colegiosBairro = dados.colegiosFiltrados.filter((c) => c.bairroNorm === bairro.norm);
@@ -599,13 +614,24 @@ function FichaBairroModal({ bairro, dados, onClose }) {
           </span>
           <h3 className="text-lg sm:text-2xl font-extrabold uppercase leading-tight">{bairro.bairro}</h3>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="px-3 py-1.5 text-xs font-bold bg-white text-slate-900 border border-slate-800 hover:bg-amber-200"
-        >
-          Fechar ficha ×
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {onAbrirFicha && (
+            <button
+              type="button"
+              onClick={onAbrirFicha}
+              className="px-3 py-1.5 text-xs font-bold bg-amber-300 text-slate-900 border border-slate-800 hover:bg-amber-200"
+            >
+              Abrir ficha completa →
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 text-xs font-bold bg-white text-slate-900 border border-slate-800 hover:bg-amber-200"
+          >
+            Fechar ×
+          </button>
+        </div>
       </div>
 
       <div className="p-4 space-y-4">
@@ -748,7 +774,7 @@ export function FloripaStatus({ floripaData, status, erro, recarregar }) {
 export function FloripaDashboard({
   floripaData, floripaGeoJson, floripaStatus, floripaErro,
   mobilizacao, agenda, leads, emendasTodas,
-  onVoltarSC, recarregarTudo, atualizando, exportRows,
+  onVoltarSC, recarregarTudo, atualizando, exportRows, openEntityFicha,
 }) {
   const [filtros, setFiltrosState] = useState(FILTROS_FLORIPA_PADRAO);
   const setFiltros = (p) => setFiltrosState((prev) => ({ ...prev, ...p }));
@@ -1253,6 +1279,15 @@ export function FloripaDashboard({
           bairro={bairroSelecionado}
           dados={dados}
           onClose={() => setBairroSelNorm('')}
+          onAbrirFicha={
+            openEntityFicha
+              ? () => {
+                  const nome = bairroSelecionado.bairro;
+                  setBairroSelNorm('');
+                  openEntityFicha('bairro', nome);
+                }
+              : undefined
+          }
         />
       )}
 
@@ -1433,9 +1468,9 @@ export function FloripaDashboard({
             onRowClick={(b) => setBairroSelNorm(b.norm)}
             pageSize={60}
             columns={[
-              { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-teal-800">{b.bairro}</strong> },
-              { key: 'regiao', label: 'Região', align: 'left' },
-              { key: 'distrito', label: 'Distrito', align: 'left' },
+              { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <NomeFicha tipo="bairro" nome={b.bairro} onOpen={openEntityFicha} /> },
+              { key: 'regiao', label: 'Região', align: 'left', render: (b) => <NomeFicha tipo="regiaoAdm" nome={b.regiao} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
+              { key: 'distrito', label: 'Distrito', align: 'left', render: (b) => <NomeFicha tipo="distrito" nome={b.distrito} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
               { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (b) => <strong className="text-amber-800">{fmtInt(b.mobilizacao)}</strong> },
               { key: 'agendas', label: 'Agendas', align: 'right', render: (b) => fmtInt(b.agendas) },
               { key: 'leads', label: 'Leads', align: 'right', render: (b) => fmtInt(b.leads) },
@@ -1524,9 +1559,9 @@ export function FloripaDashboard({
               onRowClick={(b) => setBairroSelNorm(b.norm)}
               pageSize={60}
               columns={[
-                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <strong className="text-teal-800 hover:underline">{b.bairro}</strong> },
-                { key: 'regiao', label: 'Região', align: 'left' },
-                { key: 'distrito', label: 'Distrito', align: 'left' },
+                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (b) => <NomeFicha tipo="bairro" nome={b.bairro} onOpen={openEntityFicha} /> },
+                { key: 'regiao', label: 'Região', align: 'left', render: (b) => <NomeFicha tipo="regiaoAdm" nome={b.regiao} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
+                { key: 'distrito', label: 'Distrito', align: 'left', render: (b) => <NomeFicha tipo="distrito" nome={b.distrito} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
                 { key: 'zonasLabel', label: 'Zona', align: 'center' },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (b) => (b.temUrna ? fmtInt(b.vBase) : <span className="text-slate-300">—</span>) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (b) => (b.temUrna ? <strong>{fmtInt(b.vComp)}</strong> : <span className="text-slate-400 text-[10px]">sem urna</span>) },
@@ -1547,7 +1582,7 @@ export function FloripaDashboard({
               onRowClick={(g) => setFiltros({ regioes: filtros.regioes.includes(g.nome) ? [] : [g.nome] })}
               pageSize={10}
               columns={[
-                { key: 'nome', label: 'Região Administrativa', align: 'left', render: (g) => <strong className="text-teal-800 hover:underline">{g.nome}</strong> },
+                { key: 'nome', label: 'Região Administrativa', align: 'left', render: (g) => <NomeFicha tipo="regiaoAdm" nome={g.nome} onOpen={openEntityFicha} /> },
                 { key: 'bairros', label: 'Bairros', align: 'center' },
                 { key: 'secoes', label: 'Seções', align: 'center', render: (g) => fmtInt(g.secoes) },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (g) => fmtInt(g.vBase) },
@@ -1569,8 +1604,8 @@ export function FloripaDashboard({
               onRowClick={(g) => setFiltros({ distritos: filtros.distritos.includes(g.nome) ? [] : [g.nome] })}
               pageSize={30}
               columns={[
-                { key: 'nome', label: 'Distrito', align: 'left', render: (g) => <strong className="text-teal-800 hover:underline">{g.nome}</strong> },
-                { key: 'regiao', label: 'Região', align: 'left' },
+                { key: 'nome', label: 'Distrito', align: 'left', render: (g) => <NomeFicha tipo="distrito" nome={g.nome} onOpen={openEntityFicha} /> },
+                { key: 'regiao', label: 'Região', align: 'left', render: (g) => <NomeFicha tipo="regiaoAdm" nome={g.regiao} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
                 { key: 'bairros', label: 'Bairros', align: 'center' },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (g) => fmtInt(g.vBase) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
@@ -1591,9 +1626,9 @@ export function FloripaDashboard({
               columns={[
                 { key: 'zona', label: 'Zona', align: 'center', render: (c) => <strong>Z{c.zona}</strong> },
                 { key: 'local', label: 'Colégio / Local de Votação', align: 'left', nowrap: false, render: (c) => <strong className="text-slate-900">{c.local}</strong> },
-                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (c) => <span className="font-bold text-teal-800 hover:underline">{c.bairro}</span> },
-                { key: 'distrito', label: 'Distrito', align: 'left' },
-                { key: 'regiao', label: 'Região', align: 'left' },
+                { key: 'bairro', label: 'Bairro REPLAN', align: 'left', render: (c) => <NomeFicha tipo="bairro" nome={c.bairro} onOpen={openEntityFicha} /> },
+                { key: 'distrito', label: 'Distrito', align: 'left', render: (c) => <NomeFicha tipo="distrito" nome={c.distrito} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
+                { key: 'regiao', label: 'Região', align: 'left', render: (c) => <NomeFicha tipo="regiaoAdm" nome={c.regiao} onOpen={openEntityFicha} className="font-semibold text-slate-800 hover:text-teal-800 hover:underline text-left" /> },
                 { key: 'secoes', label: 'Seções', align: 'center', render: (c) => fmtInt(c.secoes) },
                 { key: 'vBase', label: `Votos ${anoBase}`, align: 'right', render: (c) => fmtInt(c.vBase) },
                 { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (c) => <strong className="text-teal-800">{fmtInt(c.vComp)}</strong> },
