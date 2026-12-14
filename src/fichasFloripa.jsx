@@ -12,7 +12,7 @@ import {
   chaveEventoAgenda,
   chaveItemEmenda,
 } from './motorFloripa.js';
-import { calcularResumoFloripa } from './motorMobilizacao.js';
+import { calcularResumoFloripa, padronizarComCache, agruparPorNivel, lerHorasDoTexto, pontoDoTexto, pontoLegivel } from './motorMobilizacao.js';
 
 /* ==========================================================================
    TABULUM — Ficha universal de Florianópolis (Bairro, Distrito, Região)
@@ -20,12 +20,13 @@ import { calcularResumoFloripa } from './motorMobilizacao.js';
    de Florianópolis e da aba Mobilização, então sempre batem com o resto do app.
    ========================================================================== */
 
-export const TIPOS_FICHA_FLORIPA = ['bairro', 'distrito', 'regiaoAdm'];
+export const TIPOS_FICHA_FLORIPA = ['bairro', 'distrito', 'regiaoAdm', 'equipe'];
 export const ehTipoFichaFloripa = (t) => TIPOS_FICHA_FLORIPA.includes(t);
 export const ROTULO_FICHA_FLORIPA = {
   bairro: 'Bairro REPLAN',
   distrito: 'Distrito',
   regiaoAdm: 'Região de Florianópolis',
+  equipe: 'Equipe de mobilização',
 };
 
 const NIVEL_CONTADO_EM = {
@@ -134,7 +135,7 @@ function Tabela({ colunas, linhas, max = 12, vazio = 'Nada registrado.' }) {
 
 /* --------------------------------- ficha ---------------------------------- */
 
-export function FichaFloripa({
+function FichaTerritorio({
   type,
   value,
   floripaData = null,
@@ -492,7 +493,7 @@ export function FichaFloripa({
                 linhas={mob.porEquipe}
                 max={8}
                 colunas={[
-                  { titulo: 'Equipe', render: (e) => e.equipe },
+                  { titulo: 'Equipe', render: (e) => <Link onClick={() => openEntityFicha('equipe', e.equipe)}>{e.equipe}</Link> },
                   { titulo: 'Ações', alinha: 'right', render: (e) => fmtInt(e.acoes) },
                   { titulo: 'Dias', alinha: 'right', render: (e) => fmtInt(e.dias) },
                   { titulo: 'Bairros', alinha: 'right', render: (e) => fmtInt(e.bairrosQtd) },
@@ -506,7 +507,7 @@ export function FichaFloripa({
                 max={15}
                 colunas={[
                   { titulo: 'Data', nowrap: true, render: (a) => fmtDataBr(a.data) },
-                  { titulo: 'Equipe', render: (a) => a.equipe },
+                  { titulo: 'Equipe', render: (a) => <Link onClick={() => openEntityFicha('equipe', a.equipe)}>{a.equipe}</Link> },
                   { titulo: 'Ação / local', render: (a) => a.acao },
                   { titulo: 'Contado em', render: (a) => <span className="text-slate-600">{NIVEL_CONTADO_EM[a.nivel] || '—'}</span> },
                 ]}
@@ -603,4 +604,382 @@ export function FichaFloripa({
       )}
     </div>
   );
+}
+
+/* ============================ FICHA DA EQUIPE ============================== */
+
+const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const isoDia = (d) => d.toISOString().slice(0, 10);
+
+// Semanas de domingo a sábado cobrindo o período
+function semanasDoPeriodo(iniIso, fimIso) {
+  const ini = new Date(`${iniIso}T00:00:00Z`);
+  const fim = new Date(`${fimIso}T00:00:00Z`);
+  ini.setUTCDate(ini.getUTCDate() - ini.getUTCDay());
+  fim.setUTCDate(fim.getUTCDate() + (6 - fim.getUTCDay()));
+  const semanas = [];
+  for (const d = new Date(ini); d <= fim; d.setUTCDate(d.getUTCDate() + 7)) {
+    const sem = [];
+    for (let k = 0; k < 7; k += 1) {
+      const x = new Date(d);
+      x.setUTCDate(x.getUTCDate() + k);
+      sem.push(isoDia(x));
+    }
+    semanas.push(sem);
+  }
+  return semanas;
+}
+
+const corDoDia = (n) =>
+  n === 0 ? 'bg-slate-100 text-slate-400' : n === 1 ? 'bg-teal-200 text-teal-900' : n === 2 ? 'bg-teal-500 text-white' : 'bg-teal-800 text-white';
+
+function FichaEquipe({
+  value,
+  floripaData = null,
+  mobilizacao = null,
+  agenda = null,
+  leads = null,
+  emendasTodas = [],
+  openEntityFicha = () => {},
+  onVoltar = () => {},
+  exportRows = null,
+}) {
+  const painel = useMemo(
+    () => calcularPainelFloripa({ floripaData, mobilizacao, agenda, leads, emendasTodas, filtros: FILTROS_FLORIPA_PADRAO }),
+    [floripaData, mobilizacao, agenda, leads, emendasTodas]
+  );
+
+  const d = useMemo(() => {
+    const c = padronizarComCache(mobilizacao);
+    if (!c) return null;
+    const k = norm(value);
+    const todos = c.P.registros.filter((r) => r.origem === 'florianopolis' && norm(r.responsavel) === k);
+    if (!todos.length) return null;
+    const ativos = todos.filter((r) => !r.cancelado);
+    const rua = ativos.filter((r) => r.categoria !== 'bastidores');
+    const bastidores = ativos.filter((r) => r.categoria === 'bastidores');
+    const canceladas = todos.filter((r) => r.cancelado);
+    const dias = new Set(rua.map((r) => r.data).filter(Boolean));
+    const datas = [...dias].sort();
+
+    // horas: só onde o texto traz um horário reconhecível
+    let horas = 0;
+    let comHorario = 0;
+    rua.forEach((r) => {
+      const h = lerHorasDoTexto(r.tipo);
+      if (h !== null) {
+        horas += h;
+        comHorario += 1;
+      }
+    });
+
+    // pontos que se repetem (agrupados pelo texto, sem horário)
+    const pontos = new Map();
+    rua.forEach((r) => {
+      const p = pontoDoTexto(r.tipo);
+      if (!p) return;
+      let e = pontos.get(p);
+      if (!e) {
+        e = { ponto: p, exemplo: pontoLegivel(r.tipo) || String(r.tipo).replace(/\s+/g, ' ').trim(), acoes: 0, dias: new Set() };
+        pontos.set(p, e);
+      }
+      e.acoes += 1;
+      if (r.data) e.dias.add(r.data);
+    });
+    const pontosRepetidos = [...pontos.values()]
+      .filter((e) => e.acoes >= 2)
+      .map((e) => ({ ...e, dias: e.dias.size }))
+      .sort((a, b) => b.acoes - a.acoes)
+      .slice(0, 10);
+
+    const porDia = new Map();
+    rua.forEach((r) => {
+      if (!r.data) return;
+      if (!porDia.has(r.data)) porDia.set(r.data, []);
+      porDia.get(r.data).push(r.tipo);
+    });
+
+    return {
+      nome: todos[0].responsavel,
+      todos,
+      rua,
+      bastidores,
+      canceladas,
+      dias,
+      primeira: datas[0] || '',
+      ultima: datas[datas.length - 1] || '',
+      horas,
+      comHorario,
+      pontosRepetidos,
+      porDia,
+      gBairro: agruparPorNivel(rua, 'bairro'),
+      gDistrito: agruparPorNivel(rua, 'distrito'),
+      gRegiao: agruparPorNivel(rua, 'regiaoAdm'),
+      periodoCampanha: c.P.periodoCampanha,
+    };
+  }, [mobilizacao, value]);
+
+  if (!d) {
+    return (
+      <div className="bg-white border border-slate-300 p-6 space-y-3">
+        <p className="text-sm text-slate-800">
+          Não encontrei a equipe <strong>{value}</strong> na mobilização de Florianópolis.
+        </p>
+        <button type="button" onClick={onVoltar} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
+          ← Voltar
+        </button>
+      </div>
+    );
+  }
+
+  const anoComp = painel.elComp ? painel.elComp.ano : '';
+  const anoBase = painel.elBase ? painel.elBase.ano : '';
+  const porNorm = new Map(painel.bairrosBase.map((b) => [b.norm, b]));
+  const totalBairros = painel.bairrosBase.length;
+
+  const linhasBairros = d.gBairro.grupos.map((g) => {
+    const b = porNorm.get(g.chave);
+    return {
+      bairro: g.nome,
+      distrito: b ? b.distrito : '',
+      acoes: g.registros,
+      dias: g.dias,
+      ultima: g.ultimaData,
+      votos: b ? b.vComp : null,
+      deltaPct: b ? b.deltaPct : null,
+      vBase: b ? b.vBase : 0,
+    };
+  });
+
+  // Votos nos bairros onde a equipe atuou, comparados com a cidade toda
+  const vCompEq = linhasBairros.reduce((s, l) => s + (l.votos || 0), 0);
+  const vBaseEq = linhasBairros.reduce((s, l) => s + (l.vBase || 0), 0);
+  const deltaEq = vBaseEq > 0 ? ((vCompEq - vBaseEq) / vBaseEq) * 100 : null;
+  const vCompCid = painel.bairrosBase.reduce((s, b) => s + b.vComp, 0);
+  const vBaseCid = painel.bairrosBase.reduce((s, b) => s + b.vBase, 0);
+  const deltaCid = vBaseCid > 0 ? ((vCompCid - vBaseCid) / vBaseCid) * 100 : null;
+
+  // calendário
+  const ini = [d.periodoCampanha.ini, d.primeira].filter(Boolean).sort()[0];
+  const fim = [d.periodoCampanha.fim, d.ultima].filter(Boolean).sort().slice(-1)[0];
+  const semanas = semanasDoPeriodo(ini, fim);
+
+  const baixar = () => {
+    if (!exportRows) return;
+    exportRows(
+      d.todos.map((r) => ({
+        Data: r.data,
+        Equipe: r.responsavel,
+        'Ação / local': r.tipo,
+        'Horas lidas do texto': lerHorasDoTexto(r.tipo) ?? '',
+        Bairros: r.bairros.join(' / '),
+        Distritos: r.distritos.join(' / '),
+        'Regiões': r.regioesAdm.join(' / '),
+        'Contado em': NIVEL_CONTADO_EM[r.nivel] || '',
+        Tipo: r.categoria === 'bastidores' ? 'Bastidores' : 'Rua',
+        Situação: r.cancelado ? 'Cancelada / parcial' : 'Realizada',
+      })),
+      `tabulum_equipe_${norm(d.nome).toLowerCase()}.csv`
+    );
+  };
+
+  const nota = (g) =>
+    g.semDetalhe.registros > 0
+      ? `${fmtInt(g.semDetalhe.registros)} ${g.semDetalhe.registros === 1 ? 'ação não informa' : 'ações não informam'} este nível e não ${g.semDetalhe.registros === 1 ? 'aparece' : 'aparecem'} na tabela.`
+      : undefined;
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white border border-slate-300 border-l-4 border-l-amber-500 p-4 space-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-bold uppercase text-slate-500">{ROTULO_FICHA_FLORIPA.equipe}</p>
+            <h1 className="text-2xl font-extrabold uppercase text-slate-900">{d.nome}</h1>
+            <p className="text-xs text-slate-600 mt-0.5">
+              {d.primeira ? `Na rua de ${fmtDataBr(d.primeira)} a ${fmtDataBr(d.ultima)}` : 'Sem datas registradas'} • Mobilização de rua em Florianópolis
+            </p>
+          </div>
+          <div className="flex gap-2 print:hidden">
+            {exportRows && (
+              <button type="button" onClick={baixar} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
+                Baixar CSV
+              </button>
+            )}
+            <button type="button" onClick={() => window.print()} className="px-3 py-1.5 text-xs font-bold bg-white border border-slate-300 hover:bg-amber-100">
+              Imprimir / PDF
+            </button>
+            <button type="button" onClick={onVoltar} className="px-3 py-1.5 text-xs font-bold bg-teal-700 text-white hover:bg-teal-800">
+              ← Voltar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+        <Cartao
+          titulo="Ações de rua"
+          valor={fmtInt(d.rua.length)}
+          sub={`${fmtInt(d.dias.size)} dias de rua`}
+          borda="border-t-amber-500"
+          corValor="text-amber-800"
+        />
+        <Cartao
+          titulo="Bairros alcançados"
+          valor={`${fmtInt(d.gBairro.grupos.length)} / ${fmtInt(totalBairros)}`}
+          sub={`${fmtInt(d.gDistrito.grupos.length)} distritos • ${fmtInt(d.gRegiao.grupos.length)} regiões`}
+          borda="border-t-teal-700"
+          corValor="text-teal-800"
+        />
+        <Cartao
+          titulo="Horas de ação (somadas)"
+          valor={`≈ ${fmtInt(Math.round(d.horas))} h`}
+          sub={`lidas do texto de ${fmtInt(d.comHorario)} de ${fmtInt(d.rua.length)} ações; bancas simultâneas somam`}
+          borda="border-t-rose-700"
+          corValor="text-rose-800"
+        />
+        <Cartao
+          titulo={`Votos ${anoComp} onde atuou`}
+          valor={fmtInt(vCompEq)}
+          sub={`${anoBase}: ${fmtInt(vBaseEq)} • ${deltaEq === null ? 'sem base' : fmtSignedPct(deltaEq)} (cidade toda: ${deltaCid === null ? '—' : fmtSignedPct(deltaCid)})`}
+          borda="border-t-teal-700"
+          corValor="text-teal-800"
+        />
+        <Cartao
+          titulo="Fora da rua"
+          valor={fmtInt(d.bastidores.length)}
+          sub={`bastidores (à parte) • ${fmtInt(d.canceladas.length)} canceladas`}
+          borda="border-t-slate-500"
+          corValor="text-slate-700"
+        />
+      </div>
+
+      <p className="text-[11px] text-slate-500 px-1">
+        Os votos mostram onde a equipe esteve e como a votação se comportou ali. É uma comparação, não prova de causa: outras ações do mandato também atuaram nos mesmos bairros.
+      </p>
+
+      <Secao titulo="Calendário de dias de rua" nota="Cada quadrado é um dia; a cor mostra quantas ações a equipe fez. Passe o mouse para ver quais.">
+        <div className="overflow-x-auto">
+          <div className="inline-block">
+            <div className="grid grid-cols-7 gap-1 mb-1">
+              {SEMANA.map((n, i) => (
+                <div key={i} className="w-9 text-center text-[10px] font-bold text-slate-500">{n}</div>
+              ))}
+            </div>
+            {semanas.map((sem) => (
+              <div key={sem[0]} className="grid grid-cols-7 gap-1 mb-1">
+                {sem.map((dia) => {
+                  const lista = d.porDia.get(dia) || [];
+                  const fora = dia < d.periodoCampanha.ini || dia > d.periodoCampanha.fim;
+                  return (
+                    <div
+                      key={dia}
+                      title={lista.length ? `${fmtDataBr(dia)}: ${lista.length} ${lista.length === 1 ? 'ação' : 'ações'}\n${lista.map((x) => String(x).replace(/\s+/g, ' ').slice(0, 70)).join('\n')}` : fmtDataBr(dia)}
+                      className={`w-9 h-8 flex flex-col items-center justify-center text-[10px] leading-tight ${corDoDia(lista.length)} ${fora ? 'opacity-50' : ''}`}
+                    >
+                      <span className="font-bold">{lista.length || ''}</span>
+                      <span className="text-[8px] opacity-80">{dia.slice(8, 10)}/{dia.slice(5, 7)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+      </Secao>
+
+      <Secao titulo="Onde atuou" nota="Clique no nome para abrir a ficha. Cada ação conta uma vez em cada nível.">
+        <div className="space-y-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">Regiões de Florianópolis</p>
+            <Tabela
+              linhas={d.gRegiao.grupos}
+              max={10}
+              colunas={[
+                { titulo: 'Região', render: (g) => <Link onClick={() => openEntityFicha('regiaoAdm', g.nome)}>{g.nome}</Link> },
+                { titulo: 'Ações', alinha: 'right', render: (g) => fmtInt(g.registros) },
+                { titulo: 'Dias', alinha: 'right', render: (g) => fmtInt(g.dias) },
+              ]}
+            />
+            {nota(d.gRegiao) && <p className="mt-1 text-[11px] text-slate-500">{nota(d.gRegiao)}</p>}
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">Distritos</p>
+            <Tabela
+              linhas={d.gDistrito.grupos}
+              max={10}
+              colunas={[
+                { titulo: 'Distrito', render: (g) => <Link onClick={() => openEntityFicha('distrito', g.nome)}>{g.nome}</Link> },
+                { titulo: 'Ações', alinha: 'right', render: (g) => fmtInt(g.registros) },
+                { titulo: 'Dias', alinha: 'right', render: (g) => fmtInt(g.dias) },
+              ]}
+            />
+            {nota(d.gDistrito) && <p className="mt-1 text-[11px] text-slate-500">{nota(d.gDistrito)}</p>}
+          </div>
+          <div>
+            <p className="text-[11px] font-bold uppercase text-slate-500 mb-1">Bairros</p>
+            <Tabela
+              linhas={linhasBairros}
+              max={15}
+              colunas={[
+                { titulo: 'Bairro', render: (l) => <Link onClick={() => openEntityFicha('bairro', l.bairro)}>{l.bairro}</Link> },
+                { titulo: 'Distrito', render: (l) => (l.distrito ? <Link onClick={() => openEntityFicha('distrito', l.distrito)}>{l.distrito}</Link> : '—') },
+                { titulo: 'Ações', alinha: 'right', render: (l) => fmtInt(l.acoes) },
+                { titulo: 'Dias', alinha: 'right', render: (l) => fmtInt(l.dias) },
+                { titulo: 'Última', nowrap: true, render: (l) => fmtDataBr(l.ultima) },
+                { titulo: `Votos ${anoComp}`, alinha: 'right', render: (l) => (l.votos === null ? '—' : fmtInt(l.votos)) },
+                { titulo: 'Variação', alinha: 'right', nowrap: true, render: (l) => (l.deltaPct === null ? '—' : fmtSignedPct(l.deltaPct)) },
+              ]}
+            />
+            {nota(d.gBairro) && <p className="mt-1 text-[11px] text-slate-500">{nota(d.gBairro)}</p>}
+          </div>
+        </div>
+      </Secao>
+
+      {d.pontosRepetidos.length > 0 && (
+        <Secao
+          titulo="Pontos em que mais voltou"
+          nota="Locais que aparecem repetidos no cronograma, agrupados pelo texto (sem os horários). Grafias diferentes do mesmo lugar ficam em linhas separadas."
+        >
+          <Tabela
+            linhas={d.pontosRepetidos}
+            max={10}
+            colunas={[
+              { titulo: 'Ponto', render: (p) => p.exemplo },
+              { titulo: 'Ações', alinha: 'right', render: (p) => fmtInt(p.acoes) },
+              { titulo: 'Dias', alinha: 'right', render: (p) => fmtInt(p.dias) },
+            ]}
+          />
+        </Secao>
+      )}
+
+      <Secao titulo="Cronograma completo" nota="Todas as atividades da equipe, inclusive bastidores e canceladas.">
+        <Tabela
+          linhas={[...d.todos].sort((a, b) => String(a.data).localeCompare(String(b.data)))}
+          max={15}
+          colunas={[
+            { titulo: 'Data', nowrap: true, render: (r) => fmtDataBr(r.data) },
+            { titulo: 'Ação / local', render: (r) => r.tipo },
+            { titulo: 'Horas', alinha: 'right', render: (r) => { const h = lerHorasDoTexto(r.tipo); return h === null ? '—' : fmtHoras(h); } },
+            { titulo: 'Contado em', render: (r) => <span className="text-slate-600">{NIVEL_CONTADO_EM[r.nivel] || '—'}</span> },
+            {
+              titulo: 'Situação',
+              render: (r) =>
+                r.cancelado ? (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase bg-rose-100 text-rose-800">cancelada</span>
+                ) : r.categoria === 'bastidores' ? (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase bg-slate-200 text-slate-700">bastidores</span>
+                ) : (
+                  <span className="text-slate-600">realizada</span>
+                ),
+            },
+          ]}
+        />
+      </Secao>
+    </div>
+  );
+}
+
+/* Porteiro: escolhe a ficha certa conforme o tipo */
+export function FichaFloripa(props) {
+  return props.type === 'equipe' ? <FichaEquipe {...props} /> : <FichaTerritorio {...props} />;
 }
