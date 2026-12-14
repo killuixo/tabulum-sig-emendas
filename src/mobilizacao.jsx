@@ -1968,7 +1968,7 @@ export function MobilizacaoView({
                 onRowClick={(e) => { setFiltrosFloripa({ equipe: e.equipe }); setAbaFloripa('cronograma'); }}
                 pageSize={30}
                 columns={[
-                  { key: 'equipe', label: 'Equipe', align: 'left', render: (e) => <strong className="text-rose-700 hover:underline">{e.equipe}</strong> },
+                  { key: 'equipe', label: 'Equipe', align: 'left', render: (e) => <NomeFicha tipo="equipe" nome={e.equipe} onOpen={openEntityFicha} className="font-bold text-rose-700 hover:underline text-left" /> },
                   { key: 'acoes', label: 'Ações Realizadas', align: 'right', render: (e) => <strong className="text-amber-800">{fmtInt(e.acoes)}</strong> },
                   { key: 'dias', label: 'Dias Ativos', align: 'center', render: (e) => fmtInt(e.dias) },
                   { key: 'bairrosQtd', label: 'Bairros Alcançados', align: 'center', render: (e) => fmtInt(e.bairrosQtd) },
@@ -1985,7 +1985,7 @@ export function MobilizacaoView({
                 columns={[
                   { key: 'data', label: 'Data', align: 'left', render: (a) => <strong>{fmtDataBr(a.data)}</strong> },
                   { key: 'dia', label: 'Dia', align: 'left' },
-                  { key: 'equipe', label: 'Equipe', align: 'left', render: (a) => <strong className="text-rose-700">{a.equipe}</strong> },
+                  { key: 'equipe', label: 'Equipe', align: 'left', render: (a) => <NomeFicha tipo="equipe" nome={a.equipe} onOpen={openEntityFicha} className="font-bold text-rose-700 hover:underline text-left" /> },
                   {
                     key: 'acao', label: 'Ação / Local', align: 'left', nowrap: false,
                     render: (a) => (
