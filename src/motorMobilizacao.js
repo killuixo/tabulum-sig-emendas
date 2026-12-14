@@ -1154,3 +1154,85 @@ export function faixaDeTotais(mobilizacao, eleitoral = null) {
     },
   };
 }
+
+/* ===========================================================================
+   LEITURA DO TEXTO DAS AÇÕES DE FLORIANÓPOLIS
+   O texto da coluna "ação" é livre: costuma trazer o LOCAL e o HORÁRIO, como
+   "Esquina Democrática (10h às 16h)" ou "Feira do Pântano do Sul 07h30 - 12h30".
+   =========================================================================== */
+
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const HORA = '(\\d{1,2})(?:\\s*h\\s*(\\d{2})?|:(\\d{2}))?';
+// "10h as 16h", "07h30 - 12h30", "8~12h", "14 - 18hs"
+const RE_HORARIO = new RegExp(`(?:^|[^\\d:])${HORA}\\s*(?:as|a|-|–|~|ate)\\s*${HORA}\\s*(?:hs|horas|h)?(?![\\d:])`, 'g');
+// "14h18h" (sem separador)
+const RE_HORARIO_COLADO = /(?:^|[^\d:])(\d{1,2})h(\d{1,2})h(?!\d)/g;
+
+/**
+ * Horas de uma ação, lidas do texto. Devolve número de horas ou null se não houver
+ * um horário reconhecível (entre 30 min e 14 h). Nunca inventa: sem horário, null.
+ */
+export function lerHorasDoTexto(texto) {
+  const t = semAcento(texto);
+  const valido = (minIni, minFim) => {
+    const d = minFim - minIni;
+    return d >= 30 && d <= 14 * 60 ? d / 60 : null;
+  };
+  for (const m of t.matchAll(RE_HORARIO)) {
+    // Exige uma marca de hora ("h", "hs" ou ":") no trecho: "12 a 15 metros" não é horário.
+    if (!/h|:/.test(m[0])) continue;
+    const h1 = Number(m[1]);
+    const m1 = Number(m[2] || m[3] || 0);
+    const h2 = Number(m[4]);
+    const m2 = Number(m[5] || m[6] || 0);
+    if (h1 > 23 || h2 > 24 || m1 > 59 || m2 > 59) continue;
+    const r = valido(h1 * 60 + m1, h2 * 60 + m2);
+    if (r !== null) return r;
+  }
+  for (const m of t.matchAll(RE_HORARIO_COLADO)) {
+    const r = valido(Number(m[1]) * 60, Number(m[2]) * 60);
+    if (r !== null) return r;
+  }
+  return null;
+}
+
+/**
+ * "Ponto" de uma ação: o texto sem horários, para agrupar o que se repete.
+ * Ex.: "Esquina Democrática (10h as 16h)" e "Esquina democrática 13h15-14h30"
+ * viram o mesmo ponto. A junção é só por texto (grafias diferentes ficam separadas).
+ */
+export function pontoDoTexto(texto) {
+  let t = semAcento(texto);
+  t = t.replace(/\([^)]*\d+\s*h[^)]*\)/g, ' ');
+  t = t.replace(RE_HORARIO, ' ').replace(RE_HORARIO_COLADO, ' ');
+  t = t.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  return t;
+}
+
+/**
+ * O texto da ação sem o horário, mantendo a escrita original (maiúsculas e acentos).
+ * Ex.: "TICAN (10h as 16h)" -> "TICAN".  Serve para mostrar o ponto de forma legível.
+ */
+export function pontoLegivel(texto) {
+  const original = String(texto || '');
+  const base = Array.from(original)
+    .map((ch) => (ch.length === 1 ? ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0) || ch : ch))
+    .join('')
+    .toLowerCase();
+  if (base.length !== original.length) return original.replace(/\s+/g, ' ').trim();
+  const apagar = new Array(original.length).fill(false);
+  const marcar = (re) => {
+    for (const m of base.matchAll(re)) for (let i = m.index; i < m.index + m[0].length; i += 1) apagar[i] = true;
+  };
+  marcar(/\([^)]*\d+\s*h[^)]*\)/g);
+  marcar(RE_HORARIO);
+  marcar(RE_HORARIO_COLADO);
+  return original
+    .split('')
+    .map((ch, i) => (apagar[i] ? ' ' : ch))
+    .join('')
+    .replace(/\(\s*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–,;:]+|[\s\-–,;:]+$/g, '')
+    .trim();
+}
