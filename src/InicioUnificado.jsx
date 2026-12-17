@@ -886,7 +886,16 @@ export function InicioDashboard({
               >
                 <td className="py-2 px-3">
                   <span className="font-bold text-teal-800 hover:underline block">{r.nome}</span>
-                  {r.regiao && <span className="text-[10px] text-slate-500 uppercase">{r.regiao}</span>}
+                  {r.regiao && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); openEntityFicha('regiao', r.regiao); }}
+                      title="Abrir a ficha da região"
+                      className="text-[10px] text-slate-500 uppercase hover:text-teal-800 hover:underline text-left"
+                    >
+                      {r.regiao}
+                    </button>
+                  )}
                 </td>
                 <td className="py-2 px-3 text-right whitespace-nowrap text-slate-800">
                   {renderDir(r)}
