@@ -166,15 +166,26 @@ const BadgeResultado = ({ mapa, chave }) => {
 };
 
 // Nome que abre a ficha completa (o resto da linha continua filtrando).
-function NomeFicha({ tipo, nome, onOpen, className = 'font-bold text-teal-800 hover:underline text-left', children }) {
-  if (!onOpen || !nome) return <strong className="text-teal-800">{children || nome}</strong>;
+// comoSpan: usar DENTRO de um botão/cartão clicável (não se aninha botão em botão).
+function NomeFicha({ tipo, nome, onOpen, className = 'font-bold text-teal-800 hover:underline text-left', comoSpan = false, children }) {
+  if (!onOpen || !nome) return comoSpan ? <span className={className.replace(/hover:\S+/g, '')}>{children || nome}</span> : <strong className="text-teal-800">{children || nome}</strong>;
+  const abrir = (e) => { e.stopPropagation(); onOpen(tipo, nome); };
+  if (comoSpan) {
+    return (
+      <span
+        role="link"
+        tabIndex={0}
+        onClick={abrir}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(e); } }}
+        title="Abrir a ficha. Clique no resto do cartão para filtrar."
+        className={`${className} cursor-pointer`}
+      >
+        {children || nome}
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); onOpen(tipo, nome); }}
-      title="Abrir a ficha. Clique no resto da linha para filtrar."
-      className={className}
-    >
+    <button type="button" onClick={abrir} title="Abrir a ficha. Clique no resto da linha para filtrar." className={className}>
       {children || nome}
     </button>
   );
@@ -600,7 +611,7 @@ function MapaFloripaSVG({
 }
 
 /* ------------------ ficha completa do bairro selecionado ------------------ */
-function FichaBairroModal({ bairro, dados, onClose, onAbrirFicha }) {
+function FichaBairroModal({ bairro, dados, onClose, onAbrirFicha, onOpen }) {
   if (!bairro || !dados) return null;
 
   const colegiosBairro = dados.colegiosFiltrados.filter((c) => c.bairroNorm === bairro.norm);
@@ -610,7 +621,9 @@ function FichaBairroModal({ bairro, dados, onClose, onAbrirFicha }) {
       <div className="bg-teal-800 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-2">
         <div>
           <span className="inline-block bg-amber-300 text-slate-900 px-2 py-0.5 text-[10px] font-bold uppercase mb-1">
-            Ficha Completa do Bairro • {bairro.regiao} • Distrito {bairro.distrito}
+            Ficha Completa do Bairro •{' '}
+            <NomeFicha tipo="regiaoAdm" nome={bairro.regiao} onOpen={onOpen} className="underline decoration-dotted hover:decoration-solid text-left" /> • Distrito{' '}
+            <NomeFicha tipo="distrito" nome={bairro.distrito} onOpen={onOpen} className="underline decoration-dotted hover:decoration-solid text-left" />
           </span>
           <h3 className="text-lg sm:text-2xl font-extrabold uppercase leading-tight">{bairro.bairro}</h3>
         </div>
@@ -724,7 +737,7 @@ function FichaBairroModal({ bairro, dados, onClose, onAbrirFicha }) {
                 empty="Nenhuma ação de mobilização registrada neste bairro no período."
                 columns={[
                   { key: 'data', label: 'Data', align: 'left', render: (a) => fmtDataBr(a.data) },
-                  { key: 'equipe', label: 'Equipe', align: 'left', render: (a) => <strong className="text-rose-700">{a.equipe}</strong> },
+                  { key: 'equipe', label: 'Equipe', align: 'left', render: (a) => <NomeFicha tipo="equipe" nome={a.equipe} onOpen={onOpen} className="font-bold text-rose-700 hover:underline text-left" /> },
                   { key: 'acao', label: 'Ação / Local', align: 'left', nowrap: false },
                 ]}
               />
@@ -1054,8 +1067,11 @@ export function FloripaDashboard({
                 className="hover:bg-amber-50/60 cursor-pointer transition-colors"
               >
                 <td className="py-2 px-3">
-                  <span className="font-bold text-teal-800 hover:underline block">{b.bairro}</span>
-                  <span className="text-[10px] text-slate-500 uppercase">{b.regiao} • {b.distrito}</span>
+                  <NomeFicha tipo="bairro" nome={b.bairro} onOpen={openEntityFicha} className="font-bold text-teal-800 hover:underline block text-left" />
+                  <span className="text-[10px] text-slate-500 uppercase">
+                    <NomeFicha tipo="regiaoAdm" nome={b.regiao} onOpen={openEntityFicha} className="uppercase hover:text-teal-800 hover:underline" /> •{' '}
+                    <NomeFicha tipo="distrito" nome={b.distrito} onOpen={openEntityFicha} className="uppercase hover:text-teal-800 hover:underline" />
+                  </span>
                 </td>
                 <td className="py-2 px-3 text-right whitespace-nowrap text-slate-800">{renderDir(b)}</td>
               </tr>
@@ -1279,6 +1295,14 @@ export function FloripaDashboard({
           bairro={bairroSelecionado}
           dados={dados}
           onClose={() => setBairroSelNorm('')}
+          onOpen={
+            openEntityFicha
+              ? (t, v) => {
+                  setBairroSelNorm('');
+                  openEntityFicha(t, v);
+                }
+              : undefined
+          }
           onAbrirFicha={
             openEntityFicha
               ? () => {
