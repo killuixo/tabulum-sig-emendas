@@ -188,15 +188,26 @@ export function prepararMobilizacao(payload) {
 }
 
 // Nome que abre a ficha completa (o resto da linha continua filtrando).
-function NomeFicha({ tipo, nome, onOpen, className = 'font-bold text-teal-800 hover:underline text-left', children }) {
-  if (!onOpen || !nome) return <strong className="text-teal-800">{children || nome}</strong>;
+// comoSpan: usar DENTRO de um botão/cartão clicável (não se aninha botão em botão).
+function NomeFicha({ tipo, nome, onOpen, className = 'font-bold text-teal-800 hover:underline text-left', comoSpan = false, children }) {
+  if (!onOpen || !nome) return comoSpan ? <span className={className.replace(/hover:\S+/g, '')}>{children || nome}</span> : <strong className="text-teal-800">{children || nome}</strong>;
+  const abrir = (e) => { e.stopPropagation(); onOpen(tipo, nome); };
+  if (comoSpan) {
+    return (
+      <span
+        role="link"
+        tabIndex={0}
+        onClick={abrir}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(e); } }}
+        title="Abrir a ficha. Clique no resto do cartão para filtrar."
+        className={`${className} cursor-pointer`}
+      >
+        {children || nome}
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={(e) => { e.stopPropagation(); onOpen(tipo, nome); }}
-      title="Abrir a ficha. Clique no resto da linha para filtrar."
-      className={className}
-    >
+    <button type="button" onClick={abrir} title="Abrir a ficha. Clique no resto da linha para filtrar." className={className}>
       {children || nome}
     </button>
   );
@@ -978,7 +989,7 @@ export function MobilizacaoPerfil({
             {resumoFloripa.porRegiao.map((rg) => (
               <div key={rg.regiao} className="border border-slate-200 p-2 bg-slate-50/50">
                 <div className="flex justify-between items-baseline gap-1">
-                  <span className="font-bold text-slate-800">{rg.regiao}</span>
+                  <NomeFicha tipo="regiaoAdm" nome={rg.regiao} onOpen={openEntityFicha} className="font-bold text-slate-800 hover:text-teal-800 hover:underline text-left" />
                   <span className="font-extrabold text-amber-800">{fmtInt(rg.acoes)}</span>
                 </div>
                 <div className="h-1.5 bg-slate-200 mt-1 mb-1">
@@ -1852,7 +1863,7 @@ export function MobilizacaoView({
                     }`}
                   >
                     <div className="flex justify-between items-baseline">
-                      <span className="font-bold text-slate-900">{rg.regiao}</span>
+                      <NomeFicha tipo="regiaoAdm" nome={rg.regiao} onOpen={openEntityFicha} comoSpan className="font-bold text-slate-900 hover:text-teal-800 hover:underline" />
                       <span className="font-extrabold text-amber-800">{fmtInt(rg.acoes)}</span>
                     </div>
                     <div className="h-2 bg-slate-200 my-1.5">
@@ -2195,7 +2206,7 @@ export function MobilizacaoView({
                         }`}
                       >
                         <div className="flex justify-between items-baseline gap-1">
-                          <span className="font-bold text-slate-900 truncate">{rg.regiao}</span>
+                          <NomeFicha tipo="regiao" nome={rg.regiao} onOpen={openEntityFicha} comoSpan className="font-bold text-slate-900 truncate hover:text-teal-800 hover:underline" />
                           <span className="font-extrabold text-amber-800">{fmtInt(rg.ativacoes)}</span>
                         </div>
                         <div className="h-2 bg-slate-200 my-1.5">
