@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { norm } from './eleitoral.jsx';
+import { normalizarBairroLead } from './motorFloripa.js';
 import { fmtInt, fmtPct, RESULTADOS_LEADS } from './motorUnificado.js';
 import { useFonteDados } from './useFonteDados.js';
 
@@ -9,6 +10,23 @@ import { useFonteDados } from './useFonteDados.js';
 
 const CACHE_KEY = 'tabulum_leads_cache_v1';
 const SESSION_PASS_KEY = 'tabulum_leads_nominal_pass';
+
+// Bairro de Florianópolis que abre a ficha do bairro. Só vira link quando o texto do lead
+// corresponde a um dos 56 bairros oficiais (e o município é Florianópolis).
+export function BairroLink({ nome, municipio = 'Florianópolis', openEntityFicha }) {
+  const oficial = norm(municipio) === 'FLORIANOPOLIS' ? normalizarBairroLead(nome) : '';
+  if (!oficial || !openEntityFicha) return <>{nome}</>;
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); openEntityFicha('bairro', oficial); }}
+      title="Abrir a ficha do bairro"
+      className="text-teal-800 font-semibold hover:underline text-left"
+    >
+      {nome}
+    </button>
+  );
+}
 
 function formatarLinkZap(tel) {
   const digits = String(tel || '').replace(/\D/g, '');
@@ -382,7 +400,9 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                 <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs">
                   {porBairro.slice(0, 20).map(([bairro, qtd]) => (
                     <div key={bairro} className="px-3 py-1.5 flex justify-between gap-2">
-                      <span className="truncate font-medium text-slate-800">{bairro}</span>
+                      <span className="truncate font-medium text-slate-800">
+                      <BairroLink nome={bairro} openEntityFicha={openEntityFicha} />
+                    </span>
                       <strong className="text-teal-800 whitespace-nowrap">{fmtInt(qtd)}</strong>
                     </div>
                   ))}
@@ -549,7 +569,9 @@ export function LeadsPerfil({ type, value, leads, eleitoral, openEntityFicha }) 
                             {type !== 'municipio' && (
                               <td className="py-1.5 px-2.5 text-teal-800 font-medium whitespace-nowrap">{c.municipio || '—'}</td>
                             )}
-                            <td className="py-1.5 px-2.5 text-slate-600">{c.bairro || '—'}</td>
+                            <td className="py-1.5 px-2.5 text-slate-600">
+                              {c.bairro ? <BairroLink nome={c.bairro} municipio={c.municipio} openEntityFicha={openEntityFicha} /> : '—'}
+                            </td>
                             <td className="py-1.5 px-2.5 whitespace-nowrap">
                               {linkZap ? (
                                 <a
@@ -849,7 +871,9 @@ export function LeadsListaView({ dados, leads, openEntityFicha, exportRows }) {
                     )}
                   </td>
                   <td className="py-2 px-3 text-center text-slate-600">{g.uf || '—'}</td>
-                  <td className="py-2 px-3 text-slate-700">{g.bairro || <span className="text-slate-300">—</span>}</td>
+                  <td className="py-2 px-3 text-slate-700">
+                      {g.bairro ? <BairroLink nome={g.bairro} municipio={g.municipio} openEntityFicha={openEntityFicha} /> : <span className="text-slate-300">—</span>}
+                    </td>
                   <td className="py-2 px-3 text-slate-700">{g.tema || <span className="text-slate-300">—</span>}</td>
                   <td className="py-2 px-3 text-slate-700">{g.origem || '—'}</td>
                   <td className="py-2 px-3 text-right font-extrabold text-teal-700">{fmtInt(g.qtd)}</td>
