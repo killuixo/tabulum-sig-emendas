@@ -900,7 +900,20 @@ export function AgendaPerfil({ type, value, agenda, eleitoral, openEntityFicha }
                         {ev.municipio || '—'}
                       </td>
                     )}
-                    <td className="py-1.5 px-2 whitespace-nowrap text-rose-700 font-medium">{ev.articulador || '—'}</td>
+                    <td className="py-1.5 px-2 whitespace-nowrap text-rose-700 font-medium">
+                    {ev.articulador && openEntityFicha ? (
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); openEntityFicha('articulador', ev.articulador); }}
+                        title="Abrir a ficha do articulador"
+                        className="font-medium text-rose-700 hover:underline text-left"
+                      >
+                        {ev.articulador}
+                      </button>
+                    ) : (
+                      ev.articulador || '—'
+                    )}
+                  </td>
                     <td className="py-1.5 px-2 whitespace-nowrap text-right text-slate-600">{ev.duracao ? `${ev.duracao}m` : '—'}</td>
                   </tr>
                 ))}
