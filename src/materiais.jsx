@@ -1265,17 +1265,43 @@ export function MateriaisPerfil({
             },
             {
               key: 'destino', label: 'Destino / Local', align: 'left',
-              render: (p) => p.munNome && openEntityFicha ? (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); openEntityFicha('municipio', p.munNome); }}
-                  className="font-bold text-teal-800 hover:underline text-left"
-                >
-                  {p.destino || p.munNome}
-                </button>
-              ) : (p.destino || <span className="text-slate-400 italic">Retirada (s/ destino)</span>),
+              render: (p) => (
+                <span>
+                  {p.munNome && openEntityFicha ? (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); openEntityFicha('municipio', p.munNome); }}
+                      className="font-bold text-teal-800 hover:underline text-left"
+                    >
+                      {p.destino || p.munNome}
+                    </button>
+                  ) : (p.destino || <span className="text-slate-400 italic">Retirada (s/ destino)</span>)}
+                  {p.munNorm === 'FLORIANOPOLIS' && p.bairroFloripa && openEntityFicha && (
+                    <span className="block text-[10px] text-slate-500">
+                      Bairro:{' '}
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); openEntityFicha('bairro', p.bairroFloripa); }}
+                        title="Abrir a ficha do bairro"
+                        className="font-semibold text-teal-800 hover:underline"
+                      >
+                        {p.bairroFloripa}
+                      </button>
+                    </span>
+                  )}
+                </span>
+              ),
             },
-            { key: 'articulador', label: 'Articulador', align: 'left', render: (p) => <strong className="text-rose-700">{p.articulador || '—'}</strong> },
+            { key: 'articulador', label: 'Articulador', align: 'left', render: (p) => (p.articulador && openEntityFicha ? (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); openEntityFicha('articulador', p.articulador); }}
+                title="Abrir a ficha do articulador"
+                className="font-bold text-rose-700 hover:underline text-left"
+              >
+                {p.articulador}
+              </button>
+            ) : <strong className="text-rose-700">{p.articulador || '—'}</strong>) },
             { key: 'lideranca', label: 'Liderança / Retirante', align: 'left', render: (p) => p.lideranca || '—' },
             { key: 'qtdEnviada', label: 'Enviado', align: 'right', render: (p) => (p.status === 'ENVIADO' ? <strong className="text-amber-800">{fmtInt(p.qtdEnviada)}</strong> : <span className="text-slate-300">0</span>) },
             { key: 'qtdSolicitada', label: 'Solicitado', align: 'right', render: (p) => fmtInt(p.qtdSolicitada) },
