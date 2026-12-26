@@ -1,5 +1,6 @@
 import { norm, tituloMunicipio, chavesPadrao, RESULTADOS } from './eleitoral.jsx';
 import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
+import { padronizarComCache, filtrarRegistros, agruparPorNivel } from './motorMobilizacao.js';
 import {
   CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO,
   classificarCirculoPorVotos, calcularEvolucaoCirculo,
@@ -126,6 +127,7 @@ export const FILTROS_PADRAO = {
   resEmenda: [],
   resAgenda: [],
   resLeads: [],
+  resMob: [],
   resTrafego: [],
   quadrante4: '',
 };
@@ -145,13 +147,15 @@ export const MODOS_MAPA = [
   { key: 'matriz_diarias', label: 'Diárias × Votos', tipo: 'matriz', campoY: 'diariasAgenda', labelY: 'diárias', tituloY: 'Diárias na Cidade (Agenda)', fmtY: fmtDec },
   { key: 'matriz_emendas', label: 'Emendas × Votos', tipo: 'matriz', campoY: 'emendas', labelY: 'emendas', tituloY: 'Valor em Emendas', fmtY: fmtBRLCompact },
   { key: 'matriz_leads', label: 'Leads × Votos', tipo: 'matriz', campoY: 'leads', labelY: 'leads', tituloY: 'Leads Cadastrados', fmtY: fmtInt },
+  { key: 'matriz_mobilizacao', label: 'Mobilização × Votos', tipo: 'matriz', campoY: 'mobilizacao', labelY: 'ações', tituloY: 'Mobilização de Rua (ações / ativações)', fmtY: fmtInt },
   { key: 'matriz_trafego', label: 'Tráfego Online × Votos', tipo: 'matriz', campoY: 'coberturaTrafego', labelY: 'cobertura digital', tituloY: 'Tráfego Online (% Eleitorado RGI)', fmtY: (v) => fmtPct(v, 1) },
   { key: 'matriz_circulos', label: 'Círculos × Votos', tipo: 'matriz', campoY: 'circuloOrdem', labelY: 'círculo', tituloY: 'Círculo Territorial (Estratégia)', fmtY: (v) => (v === 3 ? 'Consolidação' : v === 2 ? 'Expansão' : 'Semeadura') },
-  { key: 'matriz_combinado', label: 'Atuação Total × Votos', tipo: 'matriz', campoY: 'indice', labelY: 'atuação', tituloY: 'Atuação Total (Agenda + Emenda + Leads + Tráfego)', fmtY: (v) => `${Math.round(v)} pts` },
+  { key: 'matriz_combinado', label: 'Atuação Total × Votos', tipo: 'matriz', campoY: 'indice', labelY: 'atuação', tituloY: 'Atuação Total (Agenda + Emenda + Leads + Mobilização + Tráfego)', fmtY: (v) => `${Math.round(v)} pts` },
   { key: 'conv_circulos', label: 'Evolução dos Círculos', tipo: 'circulos' },
   { key: 'conv_emendas', label: 'Conversão das Emendas', tipo: 'emendas' },
   { key: 'conv_agendas', label: 'Conversão das Agendas', tipo: 'agendas' },
   { key: 'conv_leads', label: 'Conversão dos Leads', tipo: 'leads' },
+  { key: 'conv_mobilizacao', label: 'Conversão da Mobilização', tipo: 'mobilizacao' },
   { key: 'conv_trafego', label: 'Conversão do Tráfego', tipo: 'trafego' },
   { key: 'quad_presenca', label: 'Presença × Emendas', tipo: 'quadrantes' },
 ];
@@ -238,6 +242,44 @@ export const RESULTADOS_LEADS = {
     texto: '#881337',
     badge: 'bg-rose-200 text-rose-950 border border-rose-300',
     desc: 'Não tem leads cadastrados e os votos não cresceram',
+  },
+};
+
+export const RESULTADOS_MOBILIZACAO = {
+  mob_cresceu: {
+    label: 'Mobilizado e cresceu',
+    cor: '#0F766E',
+    texto: '#ffffff',
+    badge: 'bg-teal-700 text-white',
+    desc: 'Teve mobilização de rua e os votos cresceram acima da média do estado',
+  },
+  mob_pouco: {
+    label: 'Mobilizado, cresceu pouco',
+    cor: '#CA8A04',
+    texto: '#0f172a',
+    badge: 'bg-amber-400 text-slate-950',
+    desc: 'Teve mobilização de rua; os votos cresceram, mas abaixo da média do estado',
+  },
+  mob_caiu: {
+    label: 'Mobilizado e não cresceu',
+    cor: '#9F1239',
+    texto: '#ffffff',
+    badge: 'bg-rose-800 text-white',
+    desc: 'Teve mobilização de rua e os votos ficaram estáveis ou caíram',
+  },
+  cresceu_sem_mob: {
+    label: 'Cresceu sem mobilização',
+    cor: '#5EEAD4',
+    texto: '#0f172a',
+    badge: 'bg-teal-200 text-teal-950 border border-teal-500',
+    desc: 'Não teve mobilização de rua registrada, mas os votos cresceram (base espontânea)',
+  },
+  sem_mob_sem_cresc: {
+    label: 'Sem mobilização e sem crescimento',
+    cor: '#FECDD3',
+    texto: '#881337',
+    badge: 'bg-rose-200 text-rose-950 border border-rose-300',
+    desc: 'Sem mobilização de rua registrada e sem crescimento de votos',
   },
 };
 
@@ -590,6 +632,7 @@ export function calcularPainelUnificado({
   leads = null,
   estrategia = null,
   trafego = null,
+  mobilizacao = null,
   filtros = FILTROS_PADRAO,
   modoMapa = 'matriz_agendas',
   metricaX = 'vComp',
@@ -889,6 +932,30 @@ export function calcularPainelUnificado({
     g.diariasAgenda = Math.round(diarias * 10) / 10;
   });
 
+  // MOBILIZAÇÃO por município: mesmo motor da aba Mobilização, só ações de rua (sem bastidores e sem
+  // canceladas) e o mesmo corte de datas da agenda. Interior = ativações (com estimativa semanal);
+  // Florianópolis = ações. Cada evento conta uma vez no município.
+  const mobMap = new Map();
+  {
+    const cacheMob = mobilizacao ? padronizarComCache(mobilizacao) : null;
+    if (cacheMob) {
+      let ini = dataIniEfetiva;
+      let fim = dataFimEfetiva;
+      if (!ini && !fim && anosAgendaAtivos.size) {
+        const anos = [...anosAgendaAtivos].map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+        if (anos.length) {
+          ini = `${anos[0]}-01-01`;
+          fim = `${anos[anos.length - 1]}-12-31`;
+        }
+      }
+      const recorte = filtrarRegistros(cacheMob.P.registros, { dataIni: ini, dataFim: fim, bastidores: 'separado', interior: 'incluir' });
+      agruparPorNivel(recorte.registros, 'municipio').grupos.forEach((g) => {
+        mobMap.set(g.chave, { nome: g.nome, qtd: g.quantidade, registros: g.registros });
+      });
+    }
+  }
+  const temBaseMobilizacao = mobMap.size > 0;
+
   const scSet = eleitoral ? new Set(eleitoral.porNorm.keys()) : new Set();
   const ldMap = new Map();
   let leadsForaSC = 0;
@@ -987,6 +1054,8 @@ export function calcularPainelUnificado({
     const emendas = em ? em.total : 0;
     const pago = em ? em.pago : 0;
     const leadsQtd = ld ? ld.qtd : 0;
+    const mobItem = mobMap.get(k);
+    const mobQtd = mobItem ? mobItem.qtd : 0;
 
     let leadsTopTema = '';
     let topTemaQtd = 0;
@@ -1018,6 +1087,10 @@ export function calcularPainelUnificado({
     const resLeads = leadsQtd > 0
       ? (cresceu ? (acimaMedia ? 'lead_cresceu' : 'lead_pouco') : 'lead_nao_cresceu')
       : (cresceu ? 'cresceu_sem_lead' : 'sem_lead_sem_cresc');
+
+    const resMob = mobQtd > 0
+      ? (cresceu ? (acimaMedia ? 'mob_cresceu' : 'mob_pouco') : 'mob_caiu')
+      : (cresceu ? 'cresceu_sem_mob' : 'sem_mob_sem_cresc');
 
     const rgiNome = RGI_LOOKUP_NORM.get(k) || '';
     const regTraf = temBaseTrafego && rgiNome && trafego.regiaoPorNorm ? trafego.regiaoPorNorm.get(norm(rgiNome)) : null;
@@ -1098,22 +1171,26 @@ export function calcularPainelUnificado({
       trafegoForte,
       resAgenda,
       resLeads,
+      resMob,
+      mobilizacao: mobQtd,
       resTrafego,
       quad4,
       indice: 0,
     });
   });
 
-  // Índice de Atuação Total (0 a 100) combinando Agendas + Emendas + Leads + Tráfego Online
+  // Índice de Atuação Total (0 a 100) combinando Agendas + Emendas + Leads + Mobilização + Tráfego Online
   const temBaseLeads = Boolean(leads && leads.grupos && leads.grupos.length > 0);
   const sAg = scoreAtivos(cidadesBase.map((r) => r.agendas));
   const sEm = scoreAtivos(cidadesBase.map((r) => r.emendas));
   const sLd = scoreAtivos(cidadesBase.map((r) => r.leads));
   const sTr = scoreAtivos(cidadesBase.map((r) => r.coberturaTrafego));
+  const sMo = scoreAtivos(cidadesBase.map((r) => r.mobilizacao));
   cidadesBase.forEach((r, i) => {
     let soma = sAg[i] + sEm[i];
     let div = 2;
     if (temBaseLeads) { soma += sLd[i]; div += 1; }
+    if (temBaseMobilizacao) { soma += sMo[i]; div += 1; }
     if (temBaseTrafego) { soma += sTr[i]; div += 1; }
     r.indice = soma / div;
   });
@@ -1125,6 +1202,8 @@ export function calcularPainelUnificado({
   Object.keys(RESULTADOS_AGENDAS).forEach((k) => { contagemAgendas[k] = 0; });
   const contagemLeads = {};
   Object.keys(RESULTADOS_LEADS).forEach((k) => { contagemLeads[k] = 0; });
+  const contagemMob = {};
+  Object.keys(RESULTADOS_MOBILIZACAO).forEach((k) => { contagemMob[k] = 0; });
   const contagemTrafego = {};
   Object.keys(RESULTADOS_TRAFEGO).forEach((k) => { contagemTrafego[k] = 0; });
   const contagemCirculos = { semeadura: 0, expansao: 0, consolidacao: 0 };
@@ -1136,6 +1215,7 @@ export function calcularPainelUnificado({
     contagemEmendas[r.resEmenda] += 1;
     contagemAgendas[r.resAgenda] += 1;
     contagemLeads[r.resLeads] += 1;
+    contagemMob[r.resMob] += 1;
     contagemTrafego[r.resTrafego] += 1;
     contagemCirculos[r.circulo] = (contagemCirculos[r.circulo] || 0) + 1;
     contagemEvolucaoCirculo[r.evolucaoCirculo] = (contagemEvolucaoCirculo[r.evolucaoCirculo] || 0) + 1;
@@ -1147,6 +1227,7 @@ export function calcularPainelUnificado({
     f.resEmenda.length > 0 ||
     f.resAgenda.length > 0 ||
     f.resLeads.length > 0 ||
+    (f.resMob && f.resMob.length > 0) ||
     (f.resTrafego && f.resTrafego.length > 0) ||
     circulosSet.size > 0 ||
     evolCircSet.size > 0 ||
@@ -1157,6 +1238,7 @@ export function calcularPainelUnificado({
     if (f.resEmenda.length && !f.resEmenda.includes(r.resEmenda)) return false;
     if (f.resAgenda.length && !f.resAgenda.includes(r.resAgenda)) return false;
     if (f.resLeads.length && !f.resLeads.includes(r.resLeads)) return false;
+    if (f.resMob && f.resMob.length && !f.resMob.includes(r.resMob)) return false;
     if (f.resTrafego && f.resTrafego.length && !f.resTrafego.includes(r.resTrafego)) return false;
     if (circulosSet.size && !circulosSet.has(r.circulo)) return false;
     if (evolCircSet.size && !evolCircSet.has(r.evolucaoCirculo)) return false;
@@ -1221,6 +1303,8 @@ export function calcularPainelUnificado({
   const comEmenda = cidadesFiltradas.filter((r) => r.emendas > 0);
   const semEmenda = cidadesFiltradas.filter((r) => r.emendas === 0);
   const comLeads = cidadesFiltradas.filter((r) => r.leads > 0);
+  const comMobilizacao = cidadesFiltradas.filter((r) => r.mobilizacao > 0);
+  const totalMobilizacao = cidadesFiltradas.reduce((s, r) => s + r.mobilizacao, 0);
   const semLeads = cidadesFiltradas.filter((r) => r.leads === 0);
   const comTrafegoForte = cidadesFiltradas.filter((r) => r.trafegoForte);
   const semTrafegoForte = cidadesFiltradas.filter((r) => !r.trafegoForte);
@@ -1237,6 +1321,9 @@ export function calcularPainelUnificado({
   const ganhoMedianoSemDiaria = median(semDiaria.map((r) => r.delta));
   const crescTipicoComEmenda = median(comEmenda.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoSemEmenda = median(semEmenda.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
+  const semMobilizacao = cidadesFiltradas.filter((r) => !(r.mobilizacao > 0));
+  const crescTipicoComMobilizacao = median(comMobilizacao.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
+  const crescTipicoSemMobilizacao = median(semMobilizacao.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoComLeads = median(comLeads.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoSemLeads = median(semLeads.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
   const crescTipicoComTrafego = median(comTrafegoForte.filter((r) => r.deltaPct !== null).map((r) => r.deltaPct));
@@ -1254,6 +1341,9 @@ export function calcularPainelUnificado({
     : null;
   const taxaCresceramEmendas = comEmenda.length
     ? (comEmenda.filter((r) => r.delta > 0).length / comEmenda.length) * 100
+    : null;
+  const taxaCresceramMobilizacao = comMobilizacao.length
+    ? (comMobilizacao.filter((r) => r.delta > 0).length / comMobilizacao.length) * 100
     : null;
   const taxaCresceramLeads = comLeads.length
     ? (comLeads.filter((r) => r.delta > 0).length / comLeads.length) * 100
@@ -1286,6 +1376,8 @@ export function calcularPainelUnificado({
   const rhoEmDelta = spearman(cidadesFiltradas.map((r) => r.emendas), cidadesFiltradas.map((r) => r.delta));
   const rhoLdVotos = spearman(cidadesFiltradas.map((r) => r.leads), cidadesFiltradas.map((r) => r.vComp));
   const rhoLdDelta = spearman(cidadesFiltradas.map((r) => r.leads), cidadesFiltradas.map((r) => r.delta));
+  const rhoMoVotos = spearman(cidadesFiltradas.map((r) => r.mobilizacao), cidadesFiltradas.map((r) => r.vComp));
+  const rhoMoDelta = spearman(cidadesFiltradas.map((r) => r.mobilizacao), cidadesFiltradas.map((r) => r.delta));
   const rhoTrVotos = spearman(cidadesFiltradas.map((r) => r.coberturaTrafego), cidadesFiltradas.map((r) => r.vComp));
   const rhoTrDelta = spearman(cidadesFiltradas.map((r) => r.coberturaTrafego), cidadesFiltradas.map((r) => r.delta));
   const rhoCombDelta = spearman(cidadesFiltradas.map((r) => r.indice), cidadesFiltradas.map((r) => r.delta));
@@ -1295,8 +1387,9 @@ export function calcularPainelUnificado({
     diarias: descreverRelacao(rhoDiaDelta, 'diárias do mandato na cidade'),
     emendas: descreverRelacao(rhoEmDelta, 'recursos de emendas'),
     leads: descreverRelacao(rhoLdDelta, 'leads cadastrados'),
+    mobilizacao: descreverRelacao(rhoMoDelta, 'ações de mobilização de rua'),
     trafego: descreverRelacao(rhoTrDelta, 'cobertura de tráfego online (BN3)'),
-    combinado: descreverRelacao(rhoCombDelta, 'visitas, emendas, leads e tráfego juntos'),
+    combinado: descreverRelacao(rhoCombDelta, 'visitas, emendas, leads, mobilização e tráfego juntos'),
     diretoriosPsol: diretoriosPsolInsight,
     crescTipicoVisitados,
     crescTipicoNaoVisitados,
@@ -1308,6 +1401,8 @@ export function calcularPainelUnificado({
     crescTipicoSemEmenda,
     crescTipicoComLeads,
     crescTipicoSemLeads,
+    crescTipicoComMobilizacao,
+    crescTipicoSemMobilizacao,
     crescTipicoComTrafego,
     crescTipicoSemTrafego,
     ganhoMedianoComTrafego,
@@ -1318,6 +1413,7 @@ export function calcularPainelUnificado({
     taxaCresceramDiaria,
     taxaCresceramEmendas,
     taxaCresceramLeads,
+    taxaCresceramMobilizacao,
     taxaCresceramTrafego,
     corteCoberturaTrafego,
     notaTecnica: {
@@ -1330,6 +1426,8 @@ export function calcularPainelUnificado({
       rhoEmDelta,
       rhoLdVotos,
       rhoLdDelta,
+      rhoMoVotos,
+      rhoMoDelta,
       rhoTrVotos,
       rhoTrDelta,
       rhoCombDelta,
@@ -1407,6 +1505,8 @@ export function calcularPainelUnificado({
         visitados: 0,
         comEmenda: 0,
         comLeads: 0,
+        comMobilizacao: 0,
+        mobilizacao: 0,
         agendas: 0,
         horas: 0,
         diariasAgenda: 0,
@@ -1425,6 +1525,8 @@ export function calcularPainelUnificado({
     if (r.agendas > 0) g.visitados += 1;
     if (r.emendas > 0) g.comEmenda += 1;
     if (r.leads > 0) g.comLeads += 1;
+    if (r.mobilizacao > 0) g.comMobilizacao += 1;
+    g.mobilizacao += r.mobilizacao;
     g.agendas += r.agendas;
     g.horas += r.horas;
     g.diariasAgenda = Math.round((g.diariasAgenda + r.diariasAgenda) * 10) / 10;
@@ -1598,6 +1700,8 @@ export function calcularPainelUnificado({
     contagemEmendas,
     contagemAgendas,
     contagemLeads,
+    contagemMob,
+    temBaseMobilizacao,
     contagemTrafego,
     contagemCirculos,
     contagemEvolucaoCirculo,
@@ -1615,6 +1719,8 @@ export function calcularPainelUnificado({
       comDiaria: comDiaria.length,
       comEmenda: comEmenda.length,
       comLeads: comLeads.length,
+      comMobilizacao: comMobilizacao.length,
+      mobilizacaoTotal: totalMobilizacao,
       comTrafegoForte: comTrafegoForte.length,
       comAmbos: comAmbos.length,
       emendaSemVisita: contagemQuadrantes.Q2,
@@ -1637,6 +1743,7 @@ export function calcularPainelUnificado({
       coberturaVotosVisita: totalVotosComp > 0 ? (visitados.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
       coberturaVotosEmenda: totalVotosComp > 0 ? (comEmenda.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
       coberturaVotosLeads: totalVotosComp > 0 ? (comLeads.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
+      coberturaVotosMobilizacao: totalVotosComp > 0 ? (comMobilizacao.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
       coberturaVotosTrafego: totalVotosComp > 0 ? (comTrafegoForte.reduce((s, r) => s + r.vComp, 0) / totalVotosComp) * 100 : null,
       envTotalTrafego: temBaseTrafego ? (trafego.totalEnvCampanha || 0) : 0,
       investimentoTrafego: temBaseTrafego && trafego.campanha ? (trafego.campanha.investimento || 0) : 0,
