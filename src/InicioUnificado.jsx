@@ -6,7 +6,7 @@ import { DIRETORIO_POR_NORM } from './diretoriosPsol.jsx';
 import { BadgeCirculo, BadgeEvolucaoCirculo } from './estrategia.jsx';
 import {
   fmtInt, fmtDec, fmtBRL, fmtBRLCompact, fmtHoras, fmtPct, fmtSigned, fmtSignedPct, fmtDataBr, dinheiroCsv,
-  MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_TRAFEGO,
+  MODOS_MAPA, METRICAS_ELEITORAIS, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_MOBILIZACAO, RESULTADOS_TRAFEGO,
   CIRCULOS_TERRITORIAIS, EVOLUCAO_CIRCULO, QUADRANTES_4, MATRIZ_3X3,
 } from './motorUnificado.js';
 import { baixarSvgPng, corTextoSobre } from './utilitarios.js';
@@ -74,6 +74,19 @@ const DeltaVotos = ({ v, pct }) => {
 
 const BadgeAgenda = ({ resultado }) => {
   const r = RESULTADOS_AGENDAS[resultado];
+  if (!r) return <span className="text-slate-400">—</span>;
+  return (
+    <span
+      className={`inline-block px-2 py-0.5 text-[10px] font-bold uppercase whitespace-nowrap ${r.badge}`}
+      title={r.desc}
+    >
+      {r.label}
+    </span>
+  );
+};
+
+const BadgeMobilizacao = ({ resultado }) => {
+  const r = RESULTADOS_MOBILIZACAO[resultado];
   if (!r) return <span className="text-slate-400">—</span>;
   return (
     <span
@@ -208,11 +221,12 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
     (filtros.resEmenda && filtros.resEmenda.length > 0) ||
     (filtros.resAgenda && filtros.resAgenda.length > 0) ||
     (filtros.resLeads && filtros.resLeads.length > 0) ||
+    (filtros.resMob && filtros.resMob.length > 0) ||
     (filtros.resTrafego && filtros.resTrafego.length > 0) ||
     Boolean(filtros.quadrante4);
 
   const limparAtalhos = () =>
-    setFiltros({ circulos: [], evolucaoCirculo: [], resEmenda: [], resAgenda: [], resLeads: [], resTrafego: [], quadrante4: '' });
+    setFiltros({ circulos: [], evolucaoCirculo: [], resEmenda: [], resAgenda: [], resLeads: [], resMob: [], resTrafego: [], quadrante4: '' });
 
   return (
     <div className="border-t border-slate-200 bg-slate-50/95 print:hidden">
@@ -372,6 +386,35 @@ export function BarraAtalhosConversao({ dados, filtros, setFiltros }) {
                   <span>{r.label}</span>
                   <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
                     {(dados.contagemLeads && dados.contagemLeads[k]) || 0}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Linha 4B: Conversão da Mobilização de Rua */}
+        {dados.temBaseMobilizacao && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-extrabold uppercase text-amber-800 mr-1 min-w-[118px]">
+              Mobilização ({dados.elBase.ano}→{dados.elComp.ano}):
+            </span>
+            {Object.entries(RESULTADOS_MOBILIZACAO).map(([k, r]) => {
+              const ativo = (filtros.resMob || []).includes(k);
+              return (
+                <button
+                  key={k}
+                  onClick={() => toggleLista('resMob', k)}
+                  title={r.desc}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border rounded-xs transition-colors ${
+                    ativo ? '' : 'bg-white border-slate-300 text-slate-800 hover:bg-amber-50'
+                  }`}
+                  style={ativo ? { background: r.cor, borderColor: r.cor, color: corTextoSobre(r.cor) } : undefined}
+                >
+                  {!ativo && <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: r.cor }} />}
+                  <span>{r.label}</span>
+                  <span className={`text-[11px] font-extrabold ${ativo ? 'opacity-90' : 'text-slate-500'}`}>
+                    {(dados.contagemMob && dados.contagemMob[k]) || 0}
                   </span>
                 </button>
               );
@@ -632,6 +675,10 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
       const c = RESULTADOS_LEADS[r.resLeads];
       return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
     }
+    if (modoMapa === 'conv_mobilizacao') {
+      const c = RESULTADOS_MOBILIZACAO[r.resMob];
+      return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
+    }
     if (modoMapa === 'conv_trafego') {
       const c = RESULTADOS_TRAFEGO[r.resTrafego];
       return { fill: c ? c.cor : '#ffffff', opacity: 1, stroke: '#334155', sw: 0.65 };
@@ -740,6 +787,11 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                     ) : null}
                   </p>
                 )}
+                {dados.temBaseMobilizacao && (
+                  <p>
+                    <strong className="text-amber-800">Mobilização:</strong> {fmtInt(hover.r.mobilizacao)}
+                  </p>
+                )}
                 {dados.temBaseTrafego && (
                   <p>
                     <strong className="text-teal-800">Tráfego (RGI):</strong>{' '}
@@ -783,6 +835,8 @@ function MapaUnicoSC({ dados, mapGeoJson, modoMapa, celulaAtiva, mostrarPinsPsol
                   <BadgeAgenda resultado={hover.r.resAgenda} />
                 ) : modoMapa === 'conv_leads' ? (
                   <BadgeLeads resultado={hover.r.resLeads} />
+                ) : modoMapa === 'conv_mobilizacao' ? (
+                  <BadgeMobilizacao resultado={hover.r.resMob} />
                 ) : modoMapa === 'conv_trafego' ? (
                   <BadgeTrafego resultado={hover.r.resTrafego} />
                 ) : (
@@ -961,6 +1015,15 @@ export function InicioDashboard({
               setFiltros({ resLeads: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
             },
           }))
+        : modoMapa === 'conv_mobilizacao'
+        ? Object.entries(RESULTADOS_MOBILIZACAO).map(([k, r]) => ({
+            k, label: r.label, desc: r.desc, cor: r.cor, qtd: (dados.contagemMob && dados.contagemMob[k]) || 0,
+            ativo: (filtros.resMob || []).includes(k),
+            onClick: () => {
+              const atual = filtros.resMob || [];
+              setFiltros({ resMob: atual.includes(k) ? atual.filter((x) => x !== k) : [...atual, k] });
+            },
+          }))
         : modoMapa === 'conv_trafego'
         ? Object.entries(RESULTADOS_TRAFEGO).map(([k, r]) => ({
             k, label: r.label, desc: r.desc, cor: r.cor, qtd: (dados.contagemTrafego && dados.contagemTrafego[k]) || 0,
@@ -1067,9 +1130,11 @@ export function InicioDashboard({
 
       {/* 1. Cartões de Resumo Principal */}
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${
-        dados.temBaseLeads && dados.temBaseTrafego
+        [dados.temBaseLeads, dados.temBaseTrafego, dados.temBaseMobilizacao].filter(Boolean).length >= 3
+          ? 'lg:grid-cols-4 xl:grid-cols-7'
+          : [dados.temBaseLeads, dados.temBaseTrafego, dados.temBaseMobilizacao].filter(Boolean).length === 2
           ? 'lg:grid-cols-3 xl:grid-cols-6'
-          : dados.temBaseLeads || dados.temBaseTrafego
+          : [dados.temBaseLeads, dados.temBaseTrafego, dados.temBaseMobilizacao].filter(Boolean).length === 1
           ? 'lg:grid-cols-5'
           : 'lg:grid-cols-4'
       } gap-3.5`}>
@@ -1101,6 +1166,14 @@ export function InicioDashboard({
             value={`${fmtInt(R.leadsTotal)} leads`}
             destaque="tealLight"
             sub={`${fmtInt(R.comLeads)} cidades • cobrem ${fmtPct(R.coberturaVotosLeads, 0)} dos votos`}
+          />
+        )}
+        {dados.temBaseMobilizacao && (
+          <CartaoKpi
+            label="Mobilização de Rua"
+            value={`${fmtInt(R.mobilizacaoTotal)} ações`}
+            destaque="amber"
+            sub={`em ${fmtInt(R.comMobilizacao)} cidades • cobrem ${fmtPct(R.coberturaVotosMobilizacao, 0)} dos votos`}
           />
         )}
         {dados.temBaseTrafego && (
@@ -1324,6 +1397,26 @@ export function InicioDashboard({
                 </div>
               )}
 
+              {/* Comparação 3A: Mobilização de Rua */}
+              {dados.temBaseMobilizacao && I.mobilizacao && (
+                <div className="p-2.5 bg-amber-50/60 border-l-4 border-amber-500 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold uppercase text-[11px] text-amber-900">Efeito da Mobilização de Rua</span>
+                    {badgeRelacao(I.mobilizacao)}
+                  </div>
+                  <p className="leading-snug">
+                    Cidades com mobilização de rua cresceram <strong>{fmtSignedPct(I.crescTipicoComMobilizacao)}</strong>, contra{' '}
+                    <strong>{fmtSignedPct(I.crescTipicoSemMobilizacao)}</strong> nas sem mobilização.
+                  </p>
+                  {I.taxaCresceramMobilizacao !== null && (
+                    <p className="text-[11px] text-slate-600">
+                      {fmtPct(I.taxaCresceramMobilizacao, 0)} das {fmtInt(dados.resumoGeral.comMobilizacao)} cidades com mobilização aumentaram a votação.
+                      Poucas cidades têm mobilização registrada, então vale ler com cautela.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* Comparação 3B: Tráfego Online (BN3) */}
               {dados.temBaseTrafego && I.trafego && (
                 <div className="p-2.5 bg-teal-50/70 border-l-4 border-teal-700 space-y-1">
@@ -1389,6 +1482,9 @@ export function InicioDashboard({
                     {dados.temBaseLeads && (
                       <li>Leads × Variação de votos: <strong>{I.notaTecnica.rhoLdDelta !== null ? I.notaTecnica.rhoLdDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     )}
+                    {dados.temBaseMobilizacao && (
+                      <li>Mobilização de rua × Variação de votos: <strong>{I.notaTecnica.rhoMoDelta !== null ? I.notaTecnica.rhoMoDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
+                    )}
                     {dados.temBaseTrafego && (
                       <li>Tráfego Online (Cob. RGI) × Variação de votos: <strong>{I.notaTecnica.rhoTrDelta !== null ? I.notaTecnica.rhoTrDelta.toFixed(2).replace('.', ',') : '—'}</strong></li>
                     )}
@@ -1435,6 +1531,9 @@ export function InicioDashboard({
               { key: 'roiAtual', label: 'ROI (R$/voto)', align: 'right', render: (r) => (r.roiAtual !== null ? fmtBRL(r.roiAtual) : '—') },
               ...(dados.temBaseLeads
                 ? [{ key: 'leads', label: 'Leads', align: 'right', render: (r) => (r.leads ? <strong className="text-teal-700">{fmtInt(r.leads)}</strong> : '0') }]
+                : []),
+              ...(dados.temBaseMobilizacao
+                ? [{ key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (r) => (r.mobilizacao ? <strong className="text-amber-800">{fmtInt(r.mobilizacao)}</strong> : '0') }]
                 : []),
               ...(dados.temBaseTrafego
                 ? [{ key: 'coberturaTrafego', label: 'Tráfego (RGI)', align: 'right', render: (r) => (r.semLeituraTrafego ? <span className="text-slate-400">&lt;1k</span> : <strong className="text-teal-800">{fmtPct(r.coberturaTrafego, 1)}</strong>) }]
@@ -1715,6 +1814,9 @@ export function InicioDashboard({
               ...(dados.temBaseLeads
                 ? [{ key: 'leads', label: 'Leads', align: 'right', render: (g) => (g.leads ? <strong className="text-teal-700">{fmtInt(g.leads)}</strong> : '—') }]
                 : []),
+              ...(dados.temBaseMobilizacao
+                ? [{ key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (g) => (g.mobilizacao ? <strong className="text-amber-800">{fmtInt(g.mobilizacao)}</strong> : '—') }]
+                : []),
               { key: 'vComp', label: `Votos ${anoComp}`, align: 'right', render: (g) => <strong>{fmtInt(g.vComp)}</strong> },
               { key: 'delta', label: 'Variação', align: 'right', render: (g) => <DeltaVotos v={g.delta} pct={g.deltaPct} /> },
             ]}
@@ -1839,6 +1941,12 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
     ...(dados.temBaseLeads
       ? [{ key: 'resLeads', label: 'Leads × Votos', align: 'left', render: (r) => <BadgeLeads resultado={r.resLeads} /> }]
       : []),
+    ...(dados.temBaseMobilizacao
+      ? [
+          { key: 'mobilizacao', label: 'Mobilização', align: 'right', render: (r) => (r.mobilizacao ? <strong className="text-amber-800">{fmtInt(r.mobilizacao)}</strong> : <span className="text-slate-300">0</span>) },
+          { key: 'resMob', label: 'Mobilização × Votos', align: 'left', render: (r) => <BadgeMobilizacao resultado={r.resMob} /> },
+        ]
+      : []),
     ...(dados.temBaseTrafego
       ? [
           { key: 'coberturaTrafego', label: 'Tráfego (Cob. RGI)', align: 'right', render: (r) => (r.semLeituraTrafego ? <span className="text-slate-300">&lt;1k</span> : <strong className="text-teal-800">{fmtPct(r.coberturaTrafego, 1)}</strong>) },
@@ -1887,6 +1995,7 @@ export function MunicipiosUnificadosView({ dados, eleitoral, openEntityFicha, ex
           Horas: r.horas.toFixed(1).replace('.', ','),
           'Última visita': fmtDataBr(r.ultimaVisita),
           ...(dados.temBaseLeads ? { Leads: r.leads, 'Principal tema (Leads)': r.leadsTopTema } : {}),
+          ...(dados.temBaseMobilizacao ? { 'Mobilização (ações/ativações)': r.mobilizacao, 'Mobilização × Votos': (RESULTADOS_MOBILIZACAO[r.resMob] || {}).label || '' } : {}),
           'Emendas (qtd)': r.emendasQtd,
           'Valor destinado': dinheiroCsv(r.emendas),
           'Valor pago': dinheiroCsv(r.pago),
