@@ -1604,7 +1604,7 @@ export function MobilizacaoView({
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase text-slate-500">Mobilização do mandato — totais gerais</p>
               <p className="text-sm text-slate-900">
-                <strong className="text-amber-800">{fmtInt(faixa.florianopolis.acoes)}</strong> ações de rua em Florianópolis ({fmtInt(faixa.florianopolis.bairros)} bairros)
+                <strong className="text-amber-800">{fmtInt(faixa.florianopolis.acoes)}</strong> ações de rua das equipes de Florianópolis ({fmtInt(faixa.florianopolis.bairros)} bairros)
                 {' • '}
                 <strong className="text-teal-800">{fmtInt(faixa.interior.ativacoes)}</strong> ativações em {fmtInt(faixa.interior.municipios)} municípios do interior
                 {faixa.interior.municipiosComEstimativa > 0 ? ' (inclui estimativa pelo ritmo semanal)' : ''}
@@ -1634,7 +1634,7 @@ export function MobilizacaoView({
           <p className="text-sm text-slate-900">
             <strong>Total: {fmtInt(faixa.florianopolis.acoes + (somarNoTotal.interior ? faixa.interior.ativacoes : 0) + (somarNoTotal.bastidores ? faixa.bastidores : 0))}</strong>{' '}
             <span className="text-slate-600">
-              ({['ações de rua em Florianópolis', somarNoTotal.interior ? 'ativações do interior' : '', somarNoTotal.bastidores ? 'bastidores' : '']
+              ({['ações de rua das equipes de Florianópolis', somarNoTotal.interior ? 'ativações do interior' : '', somarNoTotal.bastidores ? 'bastidores' : '']
                 .filter(Boolean)
                 .join(' + ')}
               ).{' '}
