@@ -29,7 +29,7 @@ import { PlanilhaGeralView } from './PlanilhaGeralView.jsx';
 import { useTrafegoData } from './motorTrafego.js';
 import { TrafegoView, TrafegoPerfil, TrafegoStatus } from './TrafegoView.jsx';
 import {
-  FILTROS_PADRAO, PERIODOS_AGENDA, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_TRAFEGO, QUADRANTES_4,
+  FILTROS_PADRAO, PERIODOS_AGENDA, RESULTADOS_EMENDAS, RESULTADOS_AGENDAS, RESULTADOS_LEADS, RESULTADOS_MOBILIZACAO, RESULTADOS_TRAFEGO, QUADRANTES_4,
   calcularPainelUnificado, fmtInt, fmtDec, fmtDataBr,
 } from './motorUnificado.js';
 import {
@@ -550,11 +550,12 @@ export default function App() {
         leads,
         estrategia,
         trafego,
+        mobilizacao,
         filtros,
         modoMapa,
         metricaX,
       }),
-    [normalizedEmendas, eleitoral, agenda, leads, estrategia, trafego, filtros, modoMapa, metricaX]
+    [normalizedEmendas, eleitoral, agenda, leads, estrategia, trafego, mobilizacao, filtros, modoMapa, metricaX]
   );
 
   // Mapa completo sem filtro de território para garantir que a Ficha do Município sempre exiba Estratégia/Diárias/ROI
@@ -567,6 +568,7 @@ export default function App() {
         leads,
         estrategia,
         trafego,
+        mobilizacao,
         filtros: {
           ...FILTROS_PADRAO,
           baseKey: filtros.baseKey,
@@ -588,6 +590,7 @@ export default function App() {
       leads,
       estrategia,
       trafego,
+      mobilizacao,
       filtros.baseKey,
       filtros.compKey,
       filtros.periodoAgenda,
@@ -1091,6 +1094,7 @@ export default function App() {
     filtros.resEmenda.forEach((k) => list.push({ id: `re_${k}`, label: `Emendas: ${RESULTADOS_EMENDAS[k]?.label || k}`, onRemove: () => setFiltros({ resEmenda: filtros.resEmenda.filter((x) => x !== k) }) }));
     filtros.resAgenda.forEach((k) => list.push({ id: `ra_${k}`, label: `Agendas: ${RESULTADOS_AGENDAS[k]?.label || k}`, onRemove: () => setFiltros({ resAgenda: filtros.resAgenda.filter((x) => x !== k) }) }));
     (filtros.resLeads || []).forEach((k) => list.push({ id: `rl_${k}`, label: `Leads: ${RESULTADOS_LEADS[k]?.label || k}`, onRemove: () => setFiltros({ resLeads: filtros.resLeads.filter((x) => x !== k) }) }));
+    (filtros.resMob || []).forEach((k) => list.push({ id: `rm_${k}`, label: `Mobilização: ${RESULTADOS_MOBILIZACAO[k]?.label || k}`, onRemove: () => setFiltros({ resMob: filtros.resMob.filter((x) => x !== k) }) }));
     (filtros.resTrafego || []).forEach((k) => list.push({ id: `rt_${k}`, label: `Tráfego: ${RESULTADOS_TRAFEGO[k]?.label || k}`, onRemove: () => setFiltros({ resTrafego: filtros.resTrafego.filter((x) => x !== k) }) }));
     if (filtros.quadrante4) list.push({ id: 'q4', label: QUADRANTES_4[filtros.quadrante4]?.label || filtros.quadrante4, onRemove: () => setFiltros({ quadrante4: '' }) });
     return list;
